@@ -73,10 +73,15 @@
         .input-error { border-color: #dc3545 !important; background-color: #f8d7da !important; }
         .form-row { display: flex; gap: 15px; align-items: flex-end;}
         .form-row .form-group { flex: 1; margin-bottom: 0;}
-        .botones-accion { display: flex; gap: 10px; margin-top: 20px; }
-        .btn-principal { background-color: #0d6efd; color: white; padding: 12px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; flex: 2; font-weight: bold;}
-        .btn-secundario { background-color: #dc3545; color: white; padding: 12px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 1rem; flex: 1; font-weight: bold;}
+        .botones-accion { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .btn-principal { background-color: #0d6efd; color: white; padding: 12px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 2; font-weight: bold;}
+        .btn-secundario { background-color: #dc3545; color: white; padding: 12px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 1; font-weight: bold;}
+        .btn-cpos-directo { background-color: #198754; color: white; padding: 12px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 1.5; font-weight: bold;}
         
+        .box-modo-temporal { background: #fff3cd; border: 1px solid #ffecb5; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.85rem; color: #664d03; }
+        .box-modo-temporal label.chk-label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px; font-weight: bold; color: #664d03; }
+        .box-modo-temporal input[type="checkbox"] { width: auto; cursor: pointer; }
+
         #box-firma-personal { display: none; background: #e8f0fe; border: 1px solid #b6d4fe; padding: 10px 12px; border-radius: 5px; margin-bottom: 12px; font-size: 0.85rem; color: #084298; font-weight: bold; }
         #box-firma-personal label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
         #box-firma-personal input { width: auto; cursor: pointer; }
@@ -183,12 +188,28 @@
             </div>
 
             <div class="formulario">
-                <h2 style="margin-top: 0; font-size: 1.4rem; margin-bottom: 5px;">Instalaciones - Registro</h2>
+                <h2 style="margin-top: 0; font-size: 1.4rem; margin-bottom: 10px;">Instalaciones - Registro</h2>
                 <div id="indicador-recorte">
                     <span>🎯 <b>Recorte Mágico:</b> Enmarca el texto para la casilla <span id="campo-objetivo" style="text-decoration:underline;"></span></span>
                 </div>
 
                 <form id="param-form">
+                    <!-- BLOQUE TEMPORAL PARA LOTE TCRS / RECONEXIÓN -->
+                    <div class="box-modo-temporal">
+                        <div class="form-group" style="margin-bottom: 4px;">
+                            <label style="color:#664d03;">Tipo de Solicitud</label>
+                            <select id="tipo_solicitud">
+                                <option value="INSTALACION">Instalación Nueva (Flujo Normal)</option>
+                                <option value="CAMBIO_RAZON">Cambio de Razón Social (TCRS)</option>
+                                <option value="RECONEXION">Reconexión</option>
+                            </select>
+                        </div>
+                        <label class="chk-label">
+                            <input type="checkbox" id="chk-modo-tcrs">
+                            Guardar en hoja temporal "TCRS" (Sin generar expediente en Drive)
+                        </label>
+                    </div>
+
                     <div class="form-section-title">Datos del RIF</div>
                     <div class="form-group" style="margin-bottom:12px;">
                         <label>Nombre del Comercio / Razón Social</label>
@@ -353,7 +374,8 @@
                     </div>
 
                     <div class="botones-accion">
-                        <button type="button" id="btn-limpiar" class="btn-secundario">Limpiar Todo</button>
+                        <button type="button" id="btn-limpiar" class="btn-secundario">Limpiar</button>
+                        <button type="button" id="btn-copiar-cpos-carga" class="btn-cpos-directo" onclick="copiarDatosCPOSDesdeCarga()">📋 Copiar (CPOS)</button>
                         <button type="submit" id="btn-procesar" class="btn-principal">Guardar Expediente</button>
                     </div>
                 </form>
@@ -626,6 +648,73 @@
             document.getElementById(`nav-${vista}`).classList.add('active');
         }
 
+        // Control de Tipo de Solicitud y Modo Temporal TCRS
+        function actualizarBotonGuardar() {
+            const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
+            document.getElementById('btn-procesar').innerText = modoTcrs ? "Guardar en TCRS (Sin Drive)" : "Guardar Expediente";
+        }
+
+        document.getElementById('tipo_solicitud').addEventListener('change', (e) => {
+            const esEspecial = (e.target.value === 'CAMBIO_RAZON' || e.target.value === 'RECONEXION');
+            document.getElementById('chk-modo-tcrs').checked = esEspecial;
+            actualizarBotonGuardar();
+        });
+        document.getElementById('chk-modo-tcrs').addEventListener('change', actualizarBotonGuardar);
+
+        // Generador común de texto para CPOS (usado tanto en Nueva Instalación como en Modal)
+        function armarTextoCPOS(d) {
+            const rifLimpio = (d.rif || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            const tipoPersona = (rifLimpio.startsWith('V') || rifLimpio.startsWith('E')) ? 'NATURAL' : 'JURÍDICA';
+            const prefijoRif = rifLimpio.charAt(0);
+            const numeroRif = rifLimpio.substring(1);
+
+            let txtConst = "";
+            if (d.const_circ || d.const_fecha || d.const_tomo || d.const_numero || d.const_expediente) {
+                txtConst = `Documento Constitutivo: ${d.const_circ || ''} | Fecha: ${d.const_fecha || ''} | Tomo: ${d.const_tomo || ''} | Nro: ${d.const_numero || ''} | Exp: ${d.const_expediente || ''}\n`;
+            }
+
+            let textoCrm = `--- INFORMACIÓN DE COMERCIO (${tipoPersona}) ---\nTipo Persona: ${tipoPersona === 'NATURAL' ? 'Natural' : 'Jurídica'}\nTipo: ${prefijoRif} | Nro. Documento RIF: ${numeroRif}\n`;
+            if (tipoPersona === 'NATURAL') {
+                textoCrm += `Cédula de Contacto: ${d.contacto_cedula}\nNombres y Apellidos / Firma: ${d.comercio}\nContacto: ${d.contacto_nombre}\n`;
+            } else {
+                textoCrm += `Razón Social: ${d.comercio}\nRazón Comercial: ${d.comercio}\nRepresentante / Contacto: ${d.contacto_nombre} (C.I: ${d.contacto_cedula})\n`;
+            }
+            textoCrm += `Correo: ${d.correo}\nTeléfono: ${d.telefono}\nContribuyente Especial: ${d.contribuyente}\nActividad Comercial: ${d.actividad}\nDirección: ${d.direccion}\n` + txtConst + `------------------------------------------\nAfiliado: ${d.afiliado} | Banco: ${d.banco} | Cuenta: ${d.cuenta} | POS: ${d.modelo}\nSerial: ${d.serial}`;
+            return textoCrm;
+        }
+
+        function copiarDatosCPOSDesdeCarga() {
+            const seriales = Array.from(document.querySelectorAll('.serial-input')).map(i => i.value.trim()).filter(Boolean).join(', ');
+            const textoCrm = armarTextoCPOS({
+                rif: document.getElementById('rif').value,
+                comercio: document.getElementById('comercio').value,
+                contacto_cedula: document.getElementById('contacto_cedula').value,
+                contacto_nombre: document.getElementById('contacto_nombre').value,
+                correo: document.getElementById('correo').value,
+                telefono: document.getElementById('telefono').value,
+                contribuyente: document.getElementById('contribuyente').value,
+                actividad: document.getElementById('actividad').value,
+                direccion: document.getElementById('direccion').value,
+                afiliado: document.getElementById('afiliado').value,
+                banco: document.getElementById('banco').value,
+                cuenta: document.getElementById('cuenta').value,
+                modelo: document.getElementById('modelo').value,
+                serial: seriales,
+                const_circ: document.getElementById('const_circ').value,
+                const_fecha: document.getElementById('const_fecha').value,
+                const_tomo: document.getElementById('const_tomo').value,
+                const_numero: document.getElementById('const_numero').value,
+                const_expediente: document.getElementById('const_expediente').value
+            });
+
+            navigator.clipboard.writeText(textoCrm).then(() => {
+                const btn = document.getElementById('btn-copiar-cpos-carga');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = "✅ ¡Copiado!";
+                setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+            }).catch(err => { alert("Error al copiar: " + err); });
+        }
+
         // ==========================================
         // VISTA 2: CONSULTA (FILTROS, PAGINACIÓN, TABLA)
         // ==========================================
@@ -830,45 +919,28 @@
         function copiarDatosCPOS() {
             const idUnico = document.getElementById('edit_id').value;
             const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
-            
-            const rif = document.getElementById('edit_rif').value;
-            const tipoPersona = (rif.toUpperCase().startsWith('V') || rif.toUpperCase().startsWith('E')) ? 'NATURAL' : 'JURÍDICA';
-            const prefijoRif = rif.charAt(0).toUpperCase(); 
-            const numeroRif = rif.substring(1); 
-            
-            const tomo = document.getElementById('edit_const_tomo').value.trim();
-            const numero = document.getElementById('edit_const_numero').value.trim();
-            const expediente = document.getElementById('edit_const_expediente').value.trim();
-            const circ = reg ? (reg.const_circ || '') : '';
-            const fechaConst = reg ? (reg.const_fecha || '') : '';
 
-            // Aplica tanto para Jurídica como para Firma Personal si existen datos de Registro Mercantil
-            let txtConst = "";
-            if (circ || fechaConst || tomo || numero || expediente) {
-                txtConst = `Documento Constitutivo: ${circ} | Fecha: ${fechaConst} | Tomo: ${tomo} | Nro: ${numero} | Exp: ${expediente}\n`;
-            }
-
-            const comercio = document.getElementById('edit_comercio').value;
-            const contacto_cedula = document.getElementById('edit_contacto_cedula').value;
-            const contacto_nombre = document.getElementById('edit_contacto_nombre').value;
-            const correo = document.getElementById('edit_correo').value;
-            const telefono = document.getElementById('edit_telefono').value;
-            const contribuyente = document.getElementById('edit_contribuyente').value;
-            const actividad = document.getElementById('edit_actividad').value;
-            const direccion = document.getElementById('edit_direccion').value;
-            const afiliado = document.getElementById('edit_afiliado').value;
-            const banco = document.getElementById('edit_banco').value;
-            const cuenta = document.getElementById('edit_cuenta').value;
-            const modelo = document.getElementById('edit_modelo').value;
-            const serial = document.getElementById('edit_serial').value;
-
-            let textoCrm = `--- INFORMACIÓN DE COMERCIO (${tipoPersona}) ---\nTipo Persona: ${tipoPersona === 'NATURAL' ? 'Natural' : 'Jurídica'}\nTipo: ${prefijoRif} | Nro. Documento RIF: ${numeroRif}\n`;
-            if (tipoPersona === 'NATURAL') { 
-                textoCrm += `Cédula de Contacto: ${contacto_cedula}\nNombres y Apellidos / Firma: ${comercio}\nContacto: ${contacto_nombre}\n`; 
-            } else { 
-                textoCrm += `Razón Social: ${comercio}\nRazón Comercial: ${comercio}\nRepresentante / Contacto: ${contacto_nombre} (C.I: ${contacto_cedula})\n`; 
-            }
-            textoCrm += `Correo: ${correo}\nTeléfono: ${telefono}\nContribuyente Especial: ${contribuyente}\nActividad Comercial: ${actividad}\nDirección: ${direccion}\n` + txtConst + `------------------------------------------\nAfiliado: ${afiliado} | Banco: ${banco} | Cuenta: ${cuenta} | POS: ${modelo}\nSerial: ${serial}`;
+            const textoCrm = armarTextoCPOS({
+                rif: document.getElementById('edit_rif').value,
+                comercio: document.getElementById('edit_comercio').value,
+                contacto_cedula: document.getElementById('edit_contacto_cedula').value,
+                contacto_nombre: document.getElementById('edit_contacto_nombre').value,
+                correo: document.getElementById('edit_correo').value,
+                telefono: document.getElementById('edit_telefono').value,
+                contribuyente: document.getElementById('edit_contribuyente').value,
+                actividad: document.getElementById('edit_actividad').value,
+                direccion: document.getElementById('edit_direccion').value,
+                afiliado: document.getElementById('edit_afiliado').value,
+                banco: document.getElementById('edit_banco').value,
+                cuenta: document.getElementById('edit_cuenta').value,
+                modelo: document.getElementById('edit_modelo').value,
+                serial: document.getElementById('edit_serial').value,
+                const_circ: reg ? (reg.const_circ || '') : '',
+                const_fecha: reg ? (reg.const_fecha || '') : '',
+                const_tomo: document.getElementById('edit_const_tomo').value.trim(),
+                const_numero: document.getElementById('edit_const_numero').value.trim(),
+                const_expediente: document.getElementById('edit_const_expediente').value.trim()
+            });
 
             navigator.clipboard.writeText(textoCrm).then(() => {
                 const btn = document.getElementById('btn-copiar-cpos');
@@ -1054,17 +1126,29 @@
         }
         document.querySelectorAll('.form-group input, .form-group textarea').forEach(bindFocusEvent);
 
+        function limpiarFormularioCarga() {
+            const tipoActual = document.getElementById('tipo_solicitud').value;
+            const modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
+            form.reset();
+            // Mantiene seleccionado el modo temporal para agilizar la carga en lote
+            document.getElementById('tipo_solicitud').value = tipoActual;
+            document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
+            actualizarBotonGuardar();
+
+            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+            archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
+            previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
+            indicadorRecorte.style.display = 'none'; activeInputId = null; activeDocumentId = null;
+            document.getElementById('box-firma-personal').style.display = 'none';
+            document.getElementById('chk-firma-personal').checked = false;
+            document.getElementById('seccion-constitutivo').style.display = 'none';
+            document.getElementById('pdf-controls').style.display = 'none';
+            const serialesCont = document.getElementById('seriales-container'); while (serialesCont.children.length > 1) { serialesCont.removeChild(serialesCont.lastChild); }
+        }
+
         document.getElementById('btn-limpiar').addEventListener('click', () => {
             if(confirm("¿Seguro de borrar toda la información y archivos?")) {
-                form.reset(); document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
-                archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
-                previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
-                indicadorRecorte.style.display = 'none'; activeInputId = null; activeDocumentId = null;
-                document.getElementById('box-firma-personal').style.display = 'none';
-                document.getElementById('chk-firma-personal').checked = false;
-                document.getElementById('seccion-constitutivo').style.display = 'none';
-                document.getElementById('pdf-controls').style.display = 'none';
-                const serialesCont = document.getElementById('seriales-container'); while (serialesCont.children.length > 1) { serialesCont.removeChild(serialesCont.lastChild); }
+                limpiarFormularioCarga();
             }
         });
 
@@ -1326,16 +1410,26 @@
             e.preventDefault();
             if (!validarDatos()) return;
 
-            btnProcesar.innerText = "⏳ Creando expediente en Drive y guardando datos..."; btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
+            const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
+            const tipoSolicitud = document.getElementById('tipo_solicitud').value;
 
-            const filePromises = archivosMemoria.map(a => { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve({ nombre: a.file.name || 'doc_' + Date.now(), mimeType: a.file.type, base64: reader.result.split(',')[1] }); reader.onerror = reject; reader.readAsDataURL(a.file); }); });
-            const archivosBase64 = await Promise.all(filePromises);
+            btnProcesar.innerText = modoTcrs ? "⏳ Guardando en hoja TCRS..." : "⏳ Creando expediente en Drive y guardando datos...";
+            btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
+
+            // Si está en modo temporal TCRS, NO procesamos ni enviamos archivos a Drive
+            let archivosBase64 = [];
+            if (!modoTcrs) {
+                const filePromises = archivosMemoria.map(a => { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve({ nombre: a.file.name || 'doc_' + Date.now(), mimeType: a.file.type, base64: reader.result.split(',')[1] }); reader.onerror = reject; reader.readAsDataURL(a.file); }); });
+                archivosBase64 = await Promise.all(filePromises);
+            }
             
             const inputsSeriales = document.querySelectorAll('.serial-input'); const arrSeriales = [];
             inputsSeriales.forEach(si => { let v = si.value.replace(/\s/g, '').toUpperCase(); if(v !== "") arrSeriales.push(v); });
 
             const datosParaGuardar = {
-                accion: "guardar", usuario_actual: SESSION.usuario, comercio: document.getElementById('comercio').value,
+                accion: modoTcrs ? "guardar_lote_tcrs" : "guardar",
+                tipo_solicitud: tipoSolicitud,
+                usuario_actual: SESSION.usuario, comercio: document.getElementById('comercio').value,
                 direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
                 contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
                 contacto_cedula: document.getElementById('contacto_cedula').value, afiliado: document.getElementById('afiliado').value,
@@ -1353,18 +1447,10 @@
                 const resultado = await response.json();
                 
                 if(resultado.status === "exito") {
-                    alert("✅ Solicitudes guardadas con éxito en la base de datos.");
-                    
-                    form.reset(); document.getElementById('comercio').style.border = "1px solid #ccc";
-                    archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
-                    previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height); activeInputId = null;
-                    document.getElementById('box-firma-personal').style.display = 'none';
-                    document.getElementById('chk-firma-personal').checked = false;
-                    document.getElementById('seccion-constitutivo').style.display = 'none';
-                    document.getElementById('pdf-controls').style.display = 'none';
-                    const serialesCont = document.getElementById('seriales-container'); while (serialesCont.children.length > 1) { serialesCont.removeChild(serialesCont.lastChild); }
+                    alert(modoTcrs ? "✅ Guardado en hoja temporal TCRS (Sin expediente en Drive)." : "✅ Solicitudes guardadas con éxito en la base de datos.");
+                    limpiarFormularioCarga();
                 } else { alert("Error en el script: " + resultado.mensaje); }
-            } catch (error) { alert("Fallo de conexión. " + error); } finally { btnProcesar.innerText = "Guardar Expediente"; btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
+            } catch (error) { alert("Fallo de conexión. " + error); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
         });
     </script>
 </body>
