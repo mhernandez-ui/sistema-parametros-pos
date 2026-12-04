@@ -82,6 +82,9 @@
         .box-modo-temporal label.chk-label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px; font-weight: bold; color: #664d03; }
         .box-modo-temporal input[type="checkbox"] { width: auto; cursor: pointer; }
 
+        .selector-origen-box { background: #fff3cd; border: 2px solid #ffc107; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: bold; color: #664d03; }
+        .selector-origen-box select { padding: 5px 8px; border: 1px solid #d39e00; border-radius: 4px; font-weight: bold; background: #fff; cursor: pointer; }
+
         #box-firma-personal { display: none; background: #e8f0fe; border: 1px solid #b6d4fe; padding: 10px 12px; border-radius: 5px; margin-bottom: 12px; font-size: 0.85rem; color: #084298; font-weight: bold; }
         #box-firma-personal label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
         #box-firma-personal input { width: auto; cursor: pointer; }
@@ -385,8 +388,18 @@
         <!-- VISTA DE CONSULTA (TABLA Y FILTROS) -->
         <div id="vista-consulta" class="vista vista-tabla">
             <div class="tabla-contenedor">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <h2 style="margin-top: 0; color: #0d6efd;">Gestión de Solicitudes</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
+                        <h2 style="margin: 0; color: #0d6efd;">Gestión de Solicitudes</h2>
+                        <!-- SELECTOR PROVISIONAL DE HOJA -->
+                        <div class="selector-origen-box">
+                            <span>📂 Ver Hoja:</span>
+                            <select id="filtro-origen" onchange="cargarSolicitudes()">
+                                <option value="SOLICITUDES">Solicitudes (Normal)</option>
+                                <option value="TCRS">Lote TCRS (Temporal)</option>
+                            </select>
+                        </div>
+                    </div>
                     <div>
                         <button onclick="cargarSolicitudes()" class="btn-principal" style="padding: 8px 15px;">↻ Actualizar Datos</button>
                         <button id="btn-validar-masivo" class="btn-principal" style="background:#198754; display:none; margin-left:10px;" onclick="validarSeleccionadas()">✔️ Validar Seleccionadas</button>
@@ -648,7 +661,6 @@
             document.getElementById(`nav-${vista}`).classList.add('active');
         }
 
-        // Control de Tipo de Solicitud y Modo Temporal TCRS
         function actualizarBotonGuardar() {
             const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
             document.getElementById('btn-procesar').innerText = modoTcrs ? "Guardar en TCRS (Sin Drive)" : "Guardar Expediente";
@@ -661,7 +673,6 @@
         });
         document.getElementById('chk-modo-tcrs').addEventListener('change', actualizarBotonGuardar);
 
-        // Generador común de texto para CPOS (usado tanto en Nueva Instalación como en Modal)
         function armarTextoCPOS(d) {
             const rifLimpio = (d.rif || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
             const tipoPersona = (rifLimpio.startsWith('V') || rifLimpio.startsWith('E')) ? 'NATURAL' : 'JURÍDICA';
@@ -716,18 +727,22 @@
         }
 
         // ==========================================
-        // VISTA 2: CONSULTA (FILTROS, PAGINACIÓN, TABLA)
+        // VISTA 2: CONSULTA (SOPORTA SOLICITUDES Y TCRS)
         // ==========================================
         async function cargarSolicitudes() {
             const tbody = document.getElementById('tbody-solicitudes');
-            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando información... ⏳</td></tr>';
+            const origen = document.getElementById('filtro-origen').value;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;">Cargando información de ${origen}... ⏳</td></tr>`;
             const isMaestro = (SESSION.rol === 'maestro');
             
             document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
             document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
 
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer", usuario_actual: SESSION.usuario, rol: SESSION.rol }) });
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ accion: "leer", origen: origen, usuario_actual: SESSION.usuario, rol: SESSION.rol })
+                });
                 const data = await response.json();
                 
                 if(data.status === "exito") {
@@ -743,6 +758,8 @@
                     }
 
                     aplicarFiltros();
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
                 }
             } catch(e) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
         }
@@ -859,11 +876,12 @@
             if(ids.length === 0) return alert("Selecciona al menos una solicitud que no esté validada.");
             if(!confirm(`¿Estás seguro de validar ${ids.length} solicitud(es)?`)) return;
             
+            const origen = document.getElementById('filtro-origen').value;
             const btn = document.getElementById('btn-validar-masivo');
             btn.innerText = "⏳ Validando..."; btn.disabled = true;
 
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", ids: ids }) });
+                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", origen: origen, ids: ids }) });
                 const data = await response.json();
                 if(data.status === "exito") { alert("Solicitudes validadas con éxito."); cargarSolicitudes(); }
                 else { alert("Error: " + data.mensaje); }
@@ -899,7 +917,7 @@
             document.getElementById('edit_const_expediente').value = reg.const_expediente || '';
             
             const btnDrive = document.getElementById('btn-abrir-drive-edit');
-            if(reg.folderUrl && reg.folderUrl !== "Sin documentos") { btnDrive.href = reg.folderUrl; btnDrive.style.display = 'block'; } 
+            if(reg.folderUrl && reg.folderUrl.startsWith("http")) { btnDrive.href = reg.folderUrl; btnDrive.style.display = 'block'; } 
             else { btnDrive.style.display = 'none'; }
             
             const formInputs = document.querySelectorAll('#form-edicion input, #form-edicion select, #form-edicion textarea');
@@ -952,8 +970,9 @@
 
         async function eliminarRegistro(idUnico) {
             if(!confirm("¿Estás seguro de que deseas ELIMINAR esta solicitud?")) return;
+            const origen = document.getElementById('filtro-origen').value;
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar", id_registro: idUnico }) });
+                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar", origen: origen, id_registro: idUnico }) });
                 const data = await response.json();
                 if(data.status === "exito") { alert("Registro eliminado exitosamente."); cargarSolicitudes(); } 
                 else { alert("Error: " + data.mensaje); }
@@ -962,9 +981,10 @@
 
         document.getElementById('form-edicion').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const origen = document.getElementById('filtro-origen').value;
             const btn = document.getElementById('btn-guardar-edicion'); btn.innerText = "Guardando..."; btn.disabled = true;
             const payload = {
-                accion: "actualizar", id_registro: document.getElementById('edit_id').value,
+                accion: "actualizar", origen: origen, id_registro: document.getElementById('edit_id').value,
                 comercio: document.getElementById('edit_comercio').value, rif: document.getElementById('edit_rif').value,
                 afiliado: document.getElementById('edit_afiliado').value, serial: document.getElementById('edit_serial').value,
                 banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
@@ -972,13 +992,16 @@
                 operadora: document.getElementById('edit_operadora').value, contacto_nombre: document.getElementById('edit_contacto_nombre').value,
                 contacto_cedula: document.getElementById('edit_contacto_cedula').value, telefono: document.getElementById('edit_telefono').value,
                 correo: document.getElementById('edit_correo').value, actividad: document.getElementById('edit_actividad').value,
-                contribuyente: document.getElementById('edit_contribuyente').value, direccion: document.getElementById('edit_direccion').value
+                contribuyente: document.getElementById('edit_contribuyente').value, direccion: document.getElementById('edit_direccion').value,
+                const_tomo: document.getElementById('edit_const_tomo').value,
+                const_numero: document.getElementById('edit_const_numero').value,
+                const_expediente: document.getElementById('edit_const_expediente').value
             };
             try {
                 const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await response.json();
                 if(data.status === "exito") { document.getElementById('modal-edicion').style.display = 'none'; cargarSolicitudes(); } 
-                else { alert("Error al actualizar."); }
+                else { alert("Error al actualizar: " + (data.mensaje || "")); }
             } catch(err) { alert("Error de conexión."); }
             btn.innerText = "💾 Guardar Cambios"; btn.disabled = false;
         });
@@ -1130,7 +1153,6 @@
             const tipoActual = document.getElementById('tipo_solicitud').value;
             const modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
             form.reset();
-            // Mantiene seleccionado el modo temporal para agilizar la carga en lote
             document.getElementById('tipo_solicitud').value = tipoActual;
             document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
             actualizarBotonGuardar();
@@ -1416,7 +1438,6 @@
             btnProcesar.innerText = modoTcrs ? "⏳ Guardando en hoja TCRS..." : "⏳ Creando expediente en Drive y guardando datos...";
             btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
 
-            // Si está en modo temporal TCRS, NO procesamos ni enviamos archivos a Drive
             let archivosBase64 = [];
             if (!modoTcrs) {
                 const filePromises = archivosMemoria.map(a => { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve({ nombre: a.file.name || 'doc_' + Date.now(), mimeType: a.file.type, base64: reader.result.split(',')[1] }); reader.onerror = reject; reader.readAsDataURL(a.file); }); });
