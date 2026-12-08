@@ -20,9 +20,9 @@
         
         .navbar { background: #0d6efd; color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
         .nav-brand { font-size: 1.2rem; font-weight: bold; }
-        .nav-menu button { background: none; border: none; color: white; padding: 8px 15px; cursor: pointer; font-size: 1rem; border-radius: 5px; margin-left: 5px; transition: 0.2s;}
+        .nav-menu button { background: none; border: none; color: white; padding: 8px 14px; cursor: pointer; font-size: 0.95rem; border-radius: 5px; margin-left: 5px; transition: 0.2s;}
         .nav-menu button:hover, .nav-menu button.active { background: rgba(255,255,255,0.2); }
-        .nav-user { font-size: 0.9rem; background: #0a58ca; padding: 5px 10px; border-radius: 20px; margin-left: 15px;}
+        .nav-user { font-size: 0.85rem; background: #0a58ca; padding: 5px 10px; border-radius: 20px; margin-left: 10px;}
 
         #app-container { display: flex; flex: 1; height: calc(100vh - 50px); }
         .vista { display: none; width: 100%; height: 100%; }
@@ -89,12 +89,24 @@
         #box-firma-personal label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
         #box-firma-personal input { width: auto; cursor: pointer; }
 
+        #alerta-inventario-serial { display: none; padding: 8px 12px; border-radius: 5px; font-size: 0.82rem; font-weight: bold; margin-top: 6px; }
+        .inv-ok { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+        .inv-warn { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
+        .inv-info { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
+
         .vista-tabla { flex-direction: column; padding: 20px; background: #f8f9fa; overflow-y: auto; align-items: center;}
         .tabla-contenedor { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; width: 100%; max-width: 1400px;}
         
         .filtros-container { display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 5px; border: 1px solid #dee2e6;}
         .filtros-container input, .filtros-container select { padding: 8px; border: 1px solid #ccc; border-radius: 5px; flex: 1; min-width: 150px; font-size: 0.9rem;}
         
+        .kpi-row { display: flex; gap: 15px; margin: 12px 0; flex-wrap: wrap; }
+        .kpi-card { flex: 1; min-width: 150px; padding: 12px 16px; border-radius: 6px; color: white; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .kpi-total { background: #0d6efd; }
+        .kpi-disp { background: #198754; }
+        .kpi-asig { background: #6c757d; }
+        .kpi-num { font-size: 1.5rem; }
+
         table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 0.85rem;}
         th, td { border: 1px solid #dee2e6; padding: 8px 10px; text-align: left; }
         th { background-color: #e9ecef; color: #495057; }
@@ -144,6 +156,7 @@
             <button class="active" onclick="cambiarVista('carga')" id="nav-carga">Nueva Instalación</button>
             <button onclick="cambiarVista('consulta'); cargarSolicitudes();" id="nav-consulta">Mis Solicitudes</button>
             <button onclick="cambiarVista('tcrs')" id="nav-tcrs">Desinstalaciones / TCRS</button>
+            <button onclick="cambiarVista('inventario'); cargarInventario();" id="nav-inventario">📦 Inventario</button>
             <span class="nav-user" id="user-display">User</span>
             <button onclick="cerrarSesion()" style="background: #dc3545;">Salir</button>
         </div>
@@ -151,7 +164,7 @@
 
     <div id="app-container" style="display: none;">
         
-        <!-- VISTA DE CARGA -->
+        <!-- VISTA 1: CARGA -->
         <div id="vista-carga" class="vista active">
             <div class="visor" id="zona-arrastre">
                 <div class="toolbar">
@@ -197,7 +210,6 @@
                 </div>
 
                 <form id="param-form">
-                    <!-- BLOQUE TEMPORAL PARA LOTE TCRS / RECONEXIÓN -->
                     <div class="box-modo-temporal">
                         <div class="form-group" style="margin-bottom: 4px;">
                             <label style="color:#664d03;">Tipo de Solicitud</label>
@@ -284,7 +296,7 @@
                             <input type="text" id="contacto_cedula" required>
                         </div>
                     </div>
-                    <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-row" style="margin-bottom:6px;">
                         <div class="form-group">
                             <label>Nº Afiliado</label>
                             <input type="text" id="afiliado" required>
@@ -293,13 +305,15 @@
                             <label>Serial(es) Asignado(s)</label>
                             <div id="seriales-container">
                                 <div class="form-row" style="margin-bottom:5px;">
-                                    <input type="text" class="serial-input" id="serial_base" required style="width: 100%;">
+                                    <input type="text" class="serial-input" id="serial_base" required style="width: 100%;" onblur="verificarSerialEnInventario(this.value)">
                                     <button type="button" class="btn-secundario" onclick="agregarSerial()" style="flex:none; width:45px;">➕</button>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="form-row" style="margin-bottom:12px;">
+                    <div id="alerta-inventario-serial"></div>
+
+                    <div class="form-row" style="margin-bottom:12px; margin-top:10px;">
                         <div class="form-group">
                             <label>Teléfono</label>
                             <input type="text" id="telefono">
@@ -385,17 +399,16 @@
             </div>
         </div>
 
-        <!-- VISTA DE CONSULTA (TABLA Y FILTROS) -->
+        <!-- VISTA 2: CONSULTA -->
         <div id="vista-consulta" class="vista vista-tabla">
             <div class="tabla-contenedor">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
                         <h2 style="margin: 0; color: #0d6efd;">Gestión de Solicitudes</h2>
-                        <!-- SELECTOR PROVISIONAL DE HOJA -->
                         <div class="selector-origen-box">
                             <span>📂 Ver Hoja:</span>
                             <select id="filtro-origen" onchange="cargarSolicitudes()">
-                                <option value="SOLICITUDES">Solicitudes (Normal)</option>
+                                <option value="SOLICITUDES">INSTALACIONES (Normal)</option>
                                 <option value="TCRS">Lote TCRS (Temporal)</option>
                             </select>
                         </div>
@@ -522,9 +535,70 @@
                 </div>
             </div>
         </div>
+
+        <!-- VISTA 4: CONTROL DE INVENTARIO -->
+        <div id="vista-inventario" class="vista vista-tabla">
+            <div class="tabla-contenedor">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <h2 style="margin: 0; color: #0d6efd;">📦 Control de Inventario (Agencias y Cooperadores)</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button onclick="document.getElementById('modal-despacho').style.display='flex'" class="btn-principal" style="background:#198754; padding:8px 14px;">➕ Despacho / Ingreso</button>
+                        <button onclick="abrirModalTransferencia('')" class="btn-principal" style="background:#fd7e14; padding:8px 14px;">🔄 Transferir Equipos</button>
+                        <button onclick="cargarInventario()" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
+                    </div>
+                </div>
+
+                <div class="kpi-row">
+                    <div class="kpi-card kpi-total"><span>Total Registrados</span><span class="kpi-num" id="kpi-inv-total">0</span></div>
+                    <div class="kpi-card kpi-disp"><span>Disponibles</span><span class="kpi-num" id="kpi-inv-disp">0</span></div>
+                    <div class="kpi-card kpi-asig"><span>Asignados / Otros</span><span class="kpi-num" id="kpi-inv-asig">0</span></div>
+                </div>
+
+                <div class="filtros-container">
+                    <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación o Banco..." onkeyup="aplicarFiltrosInventario()">
+                    <select id="inv-filtro-estatus" onchange="aplicarFiltrosInventario()">
+                        <option value="">Todos los Estatus</option>
+                        <option value="DISPONIBLE">DISPONIBLE</option>
+                        <option value="ASIGNADO">ASIGNADO</option>
+                        <option value="DAÑADO/DEVUELTO">DAÑADO/DEVUELTO</option>
+                    </select>
+                    <select id="inv-filtro-tipo" onchange="aplicarFiltrosInventario()">
+                        <option value="">Todas las Ubicaciones</option>
+                        <option value="AGENCIA">Agencia Bancaria</option>
+                        <option value="COOPERADOR">Cooperador</option>
+                        <option value="ALMACEN">Almacén Central</option>
+                    </select>
+                    <select id="inv-filtro-operadora" onchange="aplicarFiltrosInventario()">
+                        <option value="">Todas las Operadoras</option>
+                        <option value="DIGITEL">DIGITEL</option>
+                        <option value="MOVISTAR">MOVISTAR</option>
+                        <option value="MOVILNET">MOVILNET</option>
+                    </select>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Serial</th>
+                            <th>Modelo</th>
+                            <th>Operadora (SIM)</th>
+                            <th>Banco</th>
+                            <th>Tipo</th>
+                            <th>Ubicación Actual</th>
+                            <th>Estatus</th>
+                            <th>Última Act.</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-inventario">
+                        <tr><td colspan="9" style="text-align:center;">Haz clic en Actualizar para cargar el inventario...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
-    <!-- MODAL DE EDICIÓN Y DETALLE -->
+    <!-- MODAL DE EDICIÓN DE SOLICITUD -->
     <div id="modal-edicion" class="modal-overlay">
         <div class="modal-content">
             <h3 id="modal-titulo">📝 Detalle de Solicitud</h3>
@@ -535,7 +609,6 @@
                     <div class="form-group"><label>RIF</label><input type="text" id="edit_rif" required></div>
                     <div class="form-group"><label>Nº Afiliado</label><input type="text" id="edit_afiliado" required></div>
                     <div class="form-group"><label>Serial</label><input type="text" id="edit_serial"></div>
-                    
                     <div class="form-group">
                         <label>Banco</label>
                         <select id="edit_banco" required>
@@ -563,7 +636,6 @@
                         </select>
                     </div>
                     <div class="form-group"><label>Cuenta Bancaria (20 Díg.)</label><input type="text" id="edit_cuenta" required></div>
-                    
                     <div class="form-group">
                         <label>Modelo POS</label>
                         <select id="edit_modelo">
@@ -576,38 +648,26 @@
                     </div>
                     <div class="form-group">
                         <label>Comunicación</label>
-                        <select id="edit_comunicacion">
-                            <option value="GPRS">GPRS</option><option value="WIFI">WIFI</option>
-                        </select>
+                        <select id="edit_comunicacion"><option value="GPRS">GPRS</option><option value="WIFI">WIFI</option></select>
                     </div>
-                    
                     <div class="form-group">
                         <label>Operadora</label>
-                        <select id="edit_operadora">
-                            <option value="DIGITEL">Digitel</option><option value="MOVISTAR">Movistar</option><option value="MOVILNET">Movilnet</option>
-                        </select>
+                        <select id="edit_operadora"><option value="DIGITEL">Digitel</option><option value="MOVISTAR">Movistar</option><option value="MOVILNET">Movilnet</option></select>
                     </div>
                     <div class="form-group"><label>Actividad Comercial</label><input type="text" id="edit_actividad"></div>
-                    
                     <div class="form-group"><label>Persona de Contacto</label><input type="text" id="edit_contacto_nombre"></div>
                     <div class="form-group"><label>Cédula de Contacto</label><input type="text" id="edit_contacto_cedula"></div>
                     <div class="form-group"><label>Teléfono</label><input type="text" id="edit_telefono"></div>
                     <div class="form-group"><label>Correo</label><input type="email" id="edit_correo"></div>
-                    
                     <div class="form-group">
                         <label>Tipo Contribuyente</label>
-                        <select id="edit_contribuyente">
-                            <option value="ORDINARIO">Ordinario</option><option value="ESPECIAL">Especial</option>
-                        </select>
+                        <select id="edit_contribuyente"><option value="ORDINARIO">Ordinario</option><option value="ESPECIAL">Especial</option></select>
                     </div>
-
                     <div class="form-group"><label>Reg. Mercantil - Tomo</label><input type="text" id="edit_const_tomo"></div>
                     <div class="form-group"><label>Reg. Mercantil - Número</label><input type="text" id="edit_const_numero"></div>
                     <div class="form-group"><label>Reg. Mercantil - Expediente</label><input type="text" id="edit_const_expediente"></div>
-                    
                     <div class="form-group" style="grid-column: span 2;"><label>Dirección Fiscal</label><textarea id="edit_direccion" rows="2"></textarea></div>
                 </div>
-                
                 <div style="margin-top: 20px; text-align: center; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                     <a id="btn-abrir-drive-edit" href="#" target="_blank" class="btn-principal" style="text-decoration:none; padding:10px; flex:1; background:#0dcaf0; color:black;">📁 Expediente Drive</a>
                     <button type="button" class="btn-principal" id="btn-copiar-cpos" style="background:#198754; flex:1;" onclick="copiarDatosCPOS()">📋 Copiar Datos (CPOS)</button>
@@ -615,6 +675,120 @@
                     <button type="button" class="btn-secundario" style="flex:1;" onclick="document.getElementById('modal-edicion').style.display='none'">Cerrar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL DESPACHO DE INVENTARIO -->
+    <div id="modal-despacho" class="modal-overlay">
+        <div class="modal-content" style="width:550px;">
+            <h3>➕ Despacho desde Almacén Central</h3>
+            <form id="form-despacho">
+                <div class="form-group">
+                    <label>Seriales (uno por línea o separados por coma)</label>
+                    <textarea id="desp_seriales" rows="4" placeholder="Ej:&#10;N950K123456&#10;N950K123457" required></textarea>
+                </div>
+                <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-group">
+                        <label>Modelo POS</label>
+                        <select id="desp_modelo" required>
+                            <option value="N950K">N950K</option><option value="N750">N750</option>
+                            <option value="N950S">N950S</option><option value="N910">N910</option>
+                            <option value="SP600">SP600</option><option value="6210">6210</option>
+                            <option value="7210">7210</option><option value="ME51">ME51</option>
+                            <option value="ME60">ME60</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Operadora (SIM Kiteada)</label>
+                        <select id="desp_operadora" required>
+                            <option value="DIGITEL">DIGITEL</option>
+                            <option value="MOVISTAR">MOVISTAR</option>
+                            <option value="MOVILNET">MOVILNET</option>
+                            <option value="SIN SIM">SIN SIM</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-group">
+                        <label>Tipo de Destino</label>
+                        <select id="desp_tipo" required>
+                            <option value="COOPERADOR">Cooperador</option>
+                            <option value="AGENCIA">Agencia Bancaria</option>
+                            <option value="ALMACEN">Almacén Central</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Banco (Opcional)</label>
+                        <input type="text" id="desp_banco" placeholder="Ej: BANESCO / GENÉRICO">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nombre de Agencia o Cooperador</label>
+                    <input type="text" id="desp_ubicacion" placeholder="Ej: Cooperador Valencia / Agencia Chacao" required>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <input type="text" id="desp_obs" placeholder="Nro. de guía, nota de entrega, etc.">
+                </div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" id="btn-guardar-despacho" class="btn-principal" style="background:#198754;">💾 Registrar Despacho</button>
+                    <button type="button" class="btn-secundario" onclick="document.getElementById('modal-despacho').style.display='none'">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TRANSFERENCIA INTERNA -->
+    <div id="modal-transferencia" class="modal-overlay">
+        <div class="modal-content" style="width:550px;">
+            <h3>🔄 Transferencia Interna / Cambio de Estatus</h3>
+            <form id="form-transferencia">
+                <div class="form-group">
+                    <label>Serial(es) a Transferir (uno por línea o separados por coma)</label>
+                    <textarea id="trans_seriales" rows="3" required></textarea>
+                </div>
+                <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-group">
+                        <label>Nuevo Tipo de Ubicación</label>
+                        <select id="trans_tipo" required>
+                            <option value="AGENCIA">Agencia Bancaria</option>
+                            <option value="COOPERADOR">Cooperador</option>
+                            <option value="ALMACEN">Almacén Central</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nuevo Estatus</label>
+                        <select id="trans_estatus" required>
+                            <option value="DISPONIBLE">DISPONIBLE</option>
+                            <option value="ASIGNADO">ASIGNADO</option>
+                            <option value="DAÑADO/DEVUELTO">DAÑADO/DEVUELTO</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nueva Ubicación (Nombre de Agencia / Cooperador)</label>
+                    <input type="text" id="trans_ubicacion" placeholder="Ej: Agencia Banesco Barquisimeto" required>
+                </div>
+                <div class="form-group">
+                    <label>Motivo / Observación</label>
+                    <input type="text" id="trans_obs" placeholder="Ej: Cooperador entrega equipo a agencia por falta de stock">
+                </div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" id="btn-guardar-transferencia" class="btn-principal" style="background:#fd7e14;">🔄 Aplicar Transferencia</button>
+                    <button type="button" class="btn-secundario" onclick="document.getElementById('modal-transferencia').style.display='none'">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL HISTORIAL DE MOVIMIENTOS -->
+    <div id="modal-historial-inv" class="modal-overlay">
+        <div class="modal-content" style="width:650px;">
+            <h3 id="titulo-historial-inv">📜 Historial del Serial</h3>
+            <div id="contenido-historial-inv" style="max-height:350px; overflow-y:auto;"></div>
+            <div style="margin-top:15px; text-align:right;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-historial-inv').style.display='none'">Cerrar</button>
+            </div>
         </div>
     </div>
 
@@ -628,6 +802,7 @@
         
         let DATA_SOLICITUDES = []; 
         let DATOS_FILTRADOS = [];
+        let DATA_INVENTARIO = [];
         let PAGINA_ACTUAL = 1;
         const ITEMS_POR_PAGINA = 50;
 
@@ -661,6 +836,212 @@
             document.getElementById(`nav-${vista}`).classList.add('active');
         }
 
+        // ==========================================
+        // VERIFICACIÓN DE SERIAL EN INVENTARIO (NUEVA INSTALACIÓN)
+        // ==========================================
+        async function verificarSerialEnInventario(serialVal) {
+            const serial = String(serialVal || '').replace(/\s/g, '').toUpperCase();
+            const alerta = document.getElementById('alerta-inventario-serial');
+            if (serial.length < 6) { alerta.style.display = 'none'; return; }
+
+            alerta.className = 'inv-info';
+            alerta.innerText = '🔍 Verificando disponibilidad en inventario...';
+            alerta.style.display = 'block';
+
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ accion: "consultar_serial_inventario", serial: serial, incluir_historial: false })
+                });
+                const data = await res.json();
+
+                if (data.status === "exito") {
+                    const eq = data.equipo;
+                    if (eq.estatus === "DISPONIBLE") {
+                        alerta.className = 'inv-ok';
+                        alerta.innerText = `✅ DISPONIBLE en ${eq.tipo_ubicacion}: ${eq.ubicacion} | Modelo: ${eq.modelo} | SIM: ${eq.operadora}`;
+                        // Autocompleta Modelo y Operadora si coinciden con las opciones del select
+                        const selMod = document.getElementById('modelo');
+                        if (eq.modelo && Array.from(selMod.options).some(o => o.value === eq.modelo)) selMod.value = eq.modelo;
+                        const selOp = document.getElementById('operadora');
+                        if (eq.operadora && Array.from(selOp.options).some(o => o.value === eq.operadora)) selOp.value = eq.operadora;
+                    } else {
+                        alerta.className = 'inv-warn';
+                        alerta.innerText = `⚠️ ATENCIÓN: Este serial figura como ${eq.estatus} (${eq.tipo_ubicacion}: ${eq.ubicacion}) — ${eq.observaciones}`;
+                    }
+                } else {
+                    alerta.className = 'inv-info';
+                    alerta.innerText = 'ℹ️ Serial no registrado en el control de inventario interno (puedes continuar normalmente).';
+                }
+            } catch (e) {
+                alerta.style.display = 'none';
+            }
+        }
+
+        // ==========================================
+        // MÓDULO: INVENTARIO
+        // ==========================================
+        async function cargarInventario() {
+            const tbody = document.getElementById('tbody-inventario');
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_inventario" }) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    DATA_INVENTARIO = data.datos.reverse();
+                    aplicarFiltrosInventario();
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
+                }
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:red;">Error de conexión.</td></tr>';
+            }
+        }
+
+        function aplicarFiltrosInventario() {
+            const txt = document.getElementById('inv-filtro-buscar').value.toLowerCase();
+            const est = document.getElementById('inv-filtro-estatus').value;
+            const tipo = document.getElementById('inv-filtro-tipo').value;
+            const op = document.getElementById('inv-filtro-operadora').value;
+
+            const filtrados = DATA_INVENTARIO.filter(item => {
+                const mTxt = !txt || item.serial.toLowerCase().includes(txt) || item.ubicacion.toLowerCase().includes(txt) || item.banco.toLowerCase().includes(txt) || item.modelo.toLowerCase().includes(txt);
+                const mEst = !est || item.estatus === est;
+                const mTipo = !tipo || item.tipo_ubicacion === tipo;
+                const mOp = !op || item.operadora === op;
+                return mTxt && mEst && mTipo && mOp;
+            });
+
+            document.getElementById('kpi-inv-total').innerText = filtrados.length;
+            document.getElementById('kpi-inv-disp').innerText = filtrados.filter(i => i.estatus === 'DISPONIBLE').length;
+            document.getElementById('kpi-inv-asig').innerText = filtrados.filter(i => i.estatus !== 'DISPONIBLE').length;
+
+            const tbody = document.getElementById('tbody-inventario');
+            tbody.innerHTML = '';
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">No hay equipos que coincidan con los filtros.</td></tr>';
+                return;
+            }
+
+            filtrados.slice(0, 150).forEach(eq => {
+                const colorEst = eq.estatus === 'DISPONIBLE' ? 'green' : (eq.estatus === 'ASIGNADO' ? '#0d6efd' : '#dc3545');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight:bold;">${eq.serial}</td>
+                    <td>${eq.modelo}</td>
+                    <td>${eq.operadora}</td>
+                    <td>${eq.banco}</td>
+                    <td>${eq.tipo_ubicacion}</td>
+                    <td>${eq.ubicacion}</td>
+                    <td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td>
+                    <td>${eq.fecha}</td>
+                    <td class="acciones-col">
+                        <button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')" title="Ver Historial">📜</button>
+                        <button class="btn-tabla" style="background:#fd7e14; color:white;" onclick="abrirModalTransferencia('${eq.serial}')" title="Transferir">🔄</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function abrirModalTransferencia(serialPrellenado) {
+            document.getElementById('form-transferencia').reset();
+            if (serialPrellenado) document.getElementById('trans_seriales').value = serialPrellenado;
+            document.getElementById('modal-transferencia').style.display = 'flex';
+        }
+
+        async function verHistorialSerial(serial) {
+            document.getElementById('titulo-historial-inv').innerText = `📜 Historial del Serial: ${serial}`;
+            document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Cargando movimientos... ⏳</p>';
+            document.getElementById('modal-historial-inv').style.display = 'flex';
+
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ accion: "consultar_serial_inventario", serial: serial, incluir_historial: true })
+                });
+                const data = await res.json();
+                if (data.status === "exito" && data.historial.length > 0) {
+                    let html = '<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Obs.</th></tr></thead><tbody>';
+                    data.historial.forEach(m => {
+                        html += `<tr><td>${m.fecha}</td><td><b>${m.tipo}</b></td><td>${m.origen}</td><td>${m.destino}</td><td>${m.observaciones}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                    document.getElementById('contenido-historial-inv').innerHTML = html;
+                } else {
+                    document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Sin movimientos registrados.</p>';
+                }
+            } catch (e) {
+                document.getElementById('contenido-historial-inv').innerHTML = '<p style="color:red; text-align:center;">Error al consultar historial.</p>';
+            }
+        }
+
+        document.getElementById('form-despacho').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-guardar-despacho');
+            btn.innerText = "Guardando..."; btn.disabled = true;
+
+            const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+            const payload = {
+                accion: "despachar_inventario",
+                usuario_actual: SESSION.usuario,
+                seriales: seriales,
+                modelo: document.getElementById('desp_modelo').value,
+                operadora: document.getElementById('desp_operadora').value,
+                tipo_ubicacion: document.getElementById('desp_tipo').value,
+                banco: document.getElementById('desp_banco').value.trim().toUpperCase(),
+                ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(),
+                observaciones: document.getElementById('desp_obs').value.trim()
+            };
+
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    let msg = `✅ Se despacharon ${data.agregados} equipo(s).`;
+                    if (data.duplicados.length > 0) msg += `\n⚠️ Omitidos por ya existir: ${data.duplicados.join(', ')}`;
+                    alert(msg);
+                    document.getElementById('form-despacho').reset();
+                    document.getElementById('modal-despacho').style.display = 'none';
+                    cargarInventario();
+                } else { alert("Error: " + data.mensaje); }
+            } catch (err) { alert("Error de conexión."); }
+            btn.innerText = "💾 Registrar Despacho"; btn.disabled = false;
+        });
+
+        document.getElementById('form-transferencia').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-guardar-transferencia');
+            btn.innerText = "Procesando..."; btn.disabled = true;
+
+            const seriales = document.getElementById('trans_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+            const payload = {
+                accion: "transferir_inventario",
+                usuario_actual: SESSION.usuario,
+                seriales: seriales,
+                tipo_ubicacion: document.getElementById('trans_tipo').value,
+                estatus: document.getElementById('trans_estatus').value,
+                ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
+                observaciones: document.getElementById('trans_obs').value.trim()
+            };
+
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    let msg = `✅ Se actualizaron ${data.actualizados} equipo(s).`;
+                    if (data.no_encontrados.length > 0) msg += `\n⚠️ No encontrados en inventario: ${data.no_encontrados.join(', ')}`;
+                    alert(msg);
+                    document.getElementById('modal-transferencia').style.display = 'none';
+                    cargarInventario();
+                } else { alert("Error: " + data.mensaje); }
+            } catch (err) { alert("Error de conexión."); }
+            btn.innerText = "🔄 Aplicar Transferencia"; btn.disabled = false;
+        });
+
+        // ==========================================
+        // RESTO DEL SISTEMA (CARGA, CONSULTA, TCRS)
+        // ==========================================
         function actualizarBotonGuardar() {
             const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
             document.getElementById('btn-procesar').innerText = modoTcrs ? "Guardar en TCRS (Sin Drive)" : "Guardar Expediente";
@@ -697,24 +1078,15 @@
         function copiarDatosCPOSDesdeCarga() {
             const seriales = Array.from(document.querySelectorAll('.serial-input')).map(i => i.value.trim()).filter(Boolean).join(', ');
             const textoCrm = armarTextoCPOS({
-                rif: document.getElementById('rif').value,
-                comercio: document.getElementById('comercio').value,
-                contacto_cedula: document.getElementById('contacto_cedula').value,
-                contacto_nombre: document.getElementById('contacto_nombre').value,
-                correo: document.getElementById('correo').value,
-                telefono: document.getElementById('telefono').value,
-                contribuyente: document.getElementById('contribuyente').value,
-                actividad: document.getElementById('actividad').value,
-                direccion: document.getElementById('direccion').value,
-                afiliado: document.getElementById('afiliado').value,
-                banco: document.getElementById('banco').value,
-                cuenta: document.getElementById('cuenta').value,
-                modelo: document.getElementById('modelo').value,
-                serial: seriales,
-                const_circ: document.getElementById('const_circ').value,
-                const_fecha: document.getElementById('const_fecha').value,
-                const_tomo: document.getElementById('const_tomo').value,
-                const_numero: document.getElementById('const_numero').value,
+                rif: document.getElementById('rif').value, comercio: document.getElementById('comercio').value,
+                contacto_cedula: document.getElementById('contacto_cedula').value, contacto_nombre: document.getElementById('contacto_nombre').value,
+                correo: document.getElementById('correo').value, telefono: document.getElementById('telefono').value,
+                contribuyente: document.getElementById('contribuyente').value, actividad: document.getElementById('actividad').value,
+                direccion: document.getElementById('direccion').value, afiliado: document.getElementById('afiliado').value,
+                banco: document.getElementById('banco').value, cuenta: document.getElementById('cuenta').value,
+                modelo: document.getElementById('modelo').value, serial: seriales,
+                const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
+                const_tomo: document.getElementById('const_tomo').value, const_numero: document.getElementById('const_numero').value,
                 const_expediente: document.getElementById('const_expediente').value
             });
 
@@ -726,9 +1098,6 @@
             }).catch(err => { alert("Error al copiar: " + err); });
         }
 
-        // ==========================================
-        // VISTA 2: CONSULTA (SOPORTA SOLICITUDES Y TCRS)
-        // ==========================================
         async function cargarSolicitudes() {
             const tbody = document.getElementById('tbody-solicitudes');
             const origen = document.getElementById('filtro-origen').value;
@@ -747,7 +1116,6 @@
                 
                 if(data.status === "exito") {
                     DATA_SOLICITUDES = data.datos.reverse(); 
-                    
                     if(isMaestro) {
                         const usuariosSet = [...new Set(DATA_SOLICITUDES.map(item => item.usuario))];
                         const selUsu = document.getElementById('filtro-usuario');
@@ -756,7 +1124,6 @@
                     } else {
                         document.getElementById('filtro-usuario').style.display = 'none';
                     }
-
                     aplicarFiltros();
                 } else {
                     tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
@@ -772,23 +1139,16 @@
             const fch = document.getElementById('filtro-fecha').value; 
 
             DATOS_FILTRADOS = DATA_SOLICITUDES.filter(reg => {
-                let matchTxt = !txt || 
-                               String(reg.comercio).toLowerCase().includes(txt) || 
-                               String(reg.rif).toLowerCase().includes(txt) || 
-                               String(reg.serial).toLowerCase().includes(txt) || 
-                               String(reg.afiliado).toLowerCase().includes(txt);
-                
+                let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt);
                 let matchEst = !est || reg.estatus === est;
                 let matchBnc = !bnc || reg.banco === bnc;
                 let matchUsu = !usu || reg.usuario === usu;
-                
                 let matchFch = true;
                 if (fch) {
                     const fechaCorta = reg.fecha.split(' ')[0]; 
                     const [y, m, d] = fch.split('-'); 
                     matchFch = fechaCorta === `${d}/${m}/${y}`;
                 }
-
                 return matchTxt && matchEst && matchBnc && matchUsu && matchFch;
             });
 
@@ -799,7 +1159,6 @@
         function renderizarTabla() {
             const tbody = document.getElementById('tbody-solicitudes');
             tbody.innerHTML = '';
-            
             if (DATOS_FILTRADOS.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No se encontraron resultados.</td></tr>';
                 document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
@@ -812,47 +1171,26 @@
             document.getElementById('paginacion-info').innerText = `Página ${PAGINA_ACTUAL} de ${totalPaginas} (${DATOS_FILTRADOS.length} registros)`;
 
             const inicio = (PAGINA_ACTUAL - 1) * ITEMS_POR_PAGINA;
-            const fin = inicio + ITEMS_POR_PAGINA;
-            const paginaDatos = DATOS_FILTRADOS.slice(inicio, fin);
-
+            const paginaDatos = DATOS_FILTRADOS.slice(inicio, inicio + ITEMS_POR_PAGINA);
             const isMaestro = (SESSION.rol === 'maestro');
 
             paginaDatos.forEach(reg => {
                 const afiliadoStr = String(reg.afiliado).toUpperCase();
                 const esPendiente = (afiliadoStr === "PENDIENTE") ? "fila-pendiente" : "";
                 const esValidado = (reg.estatus === "VALIDADO");
-                
                 const tr = document.createElement('tr');
                 tr.className = esPendiente;
                 
                 let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
                 let estatusBadge = esValidado ? '<span style="color:green;font-weight:bold;">VALIDADO</span>' : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`;
-                
-                let btnEdit = `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')" title="Editar Solicitud">✏️ Editar</button>`;
-                if(esValidado) {
-                    btnEdit = `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')" title="Ver Detalles">👁️ Ver</button>`;
-                }
+                let btnEdit = esValidado
+                    ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')" title="Ver Detalles">👁️ Ver</button>`
+                    : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')" title="Editar Solicitud">✏️ Editar</button>`;
+                let btnDel = esValidado
+                    ? `<button class="btn-tabla" style="background:#ccc; color:white; cursor:not-allowed;" title="Bloqueado" disabled>🔒</button>`
+                    : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')" title="Eliminar Definitivamente">🗑️ Borrar</button>`;
 
-                let btnDel = `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')" title="Eliminar Definitivamente">🗑️ Borrar</button>`;
-                if(esValidado) {
-                    btnDel = `<button class="btn-tabla" style="background:#ccc; color:white; cursor:not-allowed;" title="Bloqueado" disabled>🔒</button>`;
-                }
-
-                tr.innerHTML = `
-                    ${checkTd}
-                    <td>${reg.fecha}</td>
-                    <td>${reg.usuario}</td>
-                    <td>${reg.comercio}</td>
-                    <td>${reg.rif}</td>
-                    <td style="font-weight:bold;">${reg.afiliado}</td>
-                    <td>${reg.serial}</td>
-                    <td>${reg.banco}</td>
-                    <td>${estatusBadge}</td>
-                    <td class="acciones-col">
-                        ${btnEdit}
-                        ${btnDel}
-                    </td>
-                `;
+                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${estatusBadge}</td><td class="acciones-col">${btnEdit}${btnDel}</td>`;
                 tbody.appendChild(tr);
             });
             
@@ -860,19 +1198,11 @@
             document.getElementById('btn-next-page').disabled = (PAGINA_ACTUAL === totalPaginas);
         }
 
-        function cambiarPagina(delta) {
-            PAGINA_ACTUAL += delta;
-            renderizarTabla();
-        }
-
-        function toggleAll(source) {
-            const checkboxes = document.querySelectorAll('.chk-solicitud:not(:disabled)');
-            for(let i=0; i<checkboxes.length; i++) checkboxes[i].checked = source.checked;
-        }
+        function cambiarPagina(delta) { PAGINA_ACTUAL += delta; renderizarTabla(); }
+        function toggleAll(source) { document.querySelectorAll('.chk-solicitud:not(:disabled)').forEach(c => c.checked = source.checked); }
 
         async function validarSeleccionadas() {
-            const checkboxes = document.querySelectorAll('.chk-solicitud:checked:not(:disabled)');
-            const ids = Array.from(checkboxes).map(chk => chk.value);
+            const ids = Array.from(document.querySelectorAll('.chk-solicitud:checked:not(:disabled)')).map(chk => chk.value);
             if(ids.length === 0) return alert("Selecciona al menos una solicitud que no esté validada.");
             if(!confirm(`¿Estás seguro de validar ${ids.length} solicitud(es)?`)) return;
             
@@ -922,14 +1252,8 @@
             
             const formInputs = document.querySelectorAll('#form-edicion input, #form-edicion select, #form-edicion textarea');
             const btnGuardar = document.getElementById('btn-guardar-edicion');
-            
-            if (esValidado) {
-                formInputs.forEach(input => input.disabled = true);
-                btnGuardar.style.display = 'none';
-            } else {
-                formInputs.forEach(input => input.disabled = false);
-                btnGuardar.style.display = 'inline-block';
-            }
+            formInputs.forEach(input => input.disabled = esValidado);
+            btnGuardar.style.display = esValidado ? 'none' : 'inline-block';
 
             document.getElementById('modal-edicion').style.display = 'flex';
         }
@@ -939,22 +1263,14 @@
             const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
 
             const textoCrm = armarTextoCPOS({
-                rif: document.getElementById('edit_rif').value,
-                comercio: document.getElementById('edit_comercio').value,
-                contacto_cedula: document.getElementById('edit_contacto_cedula').value,
-                contacto_nombre: document.getElementById('edit_contacto_nombre').value,
-                correo: document.getElementById('edit_correo').value,
-                telefono: document.getElementById('edit_telefono').value,
-                contribuyente: document.getElementById('edit_contribuyente').value,
-                actividad: document.getElementById('edit_actividad').value,
-                direccion: document.getElementById('edit_direccion').value,
-                afiliado: document.getElementById('edit_afiliado').value,
-                banco: document.getElementById('edit_banco').value,
-                cuenta: document.getElementById('edit_cuenta').value,
-                modelo: document.getElementById('edit_modelo').value,
-                serial: document.getElementById('edit_serial').value,
-                const_circ: reg ? (reg.const_circ || '') : '',
-                const_fecha: reg ? (reg.const_fecha || '') : '',
+                rif: document.getElementById('edit_rif').value, comercio: document.getElementById('edit_comercio').value,
+                contacto_cedula: document.getElementById('edit_contacto_cedula').value, contacto_nombre: document.getElementById('edit_contacto_nombre').value,
+                correo: document.getElementById('edit_correo').value, telefono: document.getElementById('edit_telefono').value,
+                contribuyente: document.getElementById('edit_contribuyente').value, actividad: document.getElementById('edit_actividad').value,
+                direccion: document.getElementById('edit_direccion').value, afiliado: document.getElementById('edit_afiliado').value,
+                banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
+                modelo: document.getElementById('edit_modelo').value, serial: document.getElementById('edit_serial').value,
+                const_circ: reg ? (reg.const_circ || '') : '', const_fecha: reg ? (reg.const_fecha || '') : '',
                 const_tomo: document.getElementById('edit_const_tomo').value.trim(),
                 const_numero: document.getElementById('edit_const_numero').value.trim(),
                 const_expediente: document.getElementById('edit_const_expediente').value.trim()
@@ -1006,9 +1322,6 @@
             btn.innerText = "💾 Guardar Cambios"; btn.disabled = false;
         });
 
-        // ==========================================
-        // MÓDULO: DESINSTALACIONES Y TCRS
-        // ==========================================
         document.getElementById('form-consulta-parque').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('btn-consultar-parque');
@@ -1020,7 +1333,6 @@
             try {
                 const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await response.json();
-                
                 if (data.status === "exito") {
                     INFO_PARQUE_ACTUAL = data.datos; BANCO_PARQUE_ACTUAL = payload.banco;
                     document.getElementById('tcrs-archivo-nombre').innerText = data.archivo;
@@ -1038,28 +1350,24 @@
         document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
             e.preventDefault();
             if(!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
-
             const btn = document.getElementById('btn-enviar-tcrs');
             btn.innerText = "💾 Guardando Solicitud..."; btn.disabled = true;
 
             const valObj = (keyObj) => { const fKey = Object.keys(INFO_PARQUE_ACTUAL).find(k => k.toLowerCase() === keyObj.toLowerCase()); return fKey ? INFO_PARQUE_ACTUAL[fKey] : ""; };
             const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
 
-            const t_banco = isPlatco ? valObj("Adquirente") : valObj("NOMBRE_BANCO");
-            const t_modelo = valObj("MODELO") || valObj("Modelo");
-            const t_serial = isPlatco ? valObj("Serial fisico") : valObj("SERIAL");
-            const t_razon = isPlatco ? valObj("Establecimiento") : valObj("NOMBRE_AFILIADO");
-            const t_afiliacion = isPlatco ? valObj("Codigo Platco") : valObj("CODIGO_AFILIADO");
-            const t_terminal = isPlatco ? valObj("Terminal") : valObj("NUMPOS");
-            let t_rif = "";
-            if (isPlatco) { const codP = String(valObj("Codigo Platco")); if(codP.length > 3) t_rif = codP.slice(0, -3); } 
-            else { t_rif = valObj("RIF_AFILIADO"); }
-
             const payload = {
-                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, banco: t_banco, modelo: t_modelo,
-                operadora: document.getElementById('tcrs-operadora').value, serialSalida: t_serial,
-                razonSocial: t_razon, afiliacion: t_afiliacion, terminal: t_terminal, rif: t_rif,
-                tipoGestion: document.getElementById('tcrs-gestion').value, telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
+                accion: "guardar_tcrs", usuario_actual: SESSION.usuario,
+                banco: isPlatco ? valObj("Adquirente") : valObj("NOMBRE_BANCO"),
+                modelo: valObj("MODELO") || valObj("Modelo"),
+                operadora: document.getElementById('tcrs-operadora').value,
+                serialSalida: isPlatco ? valObj("Serial fisico") : valObj("SERIAL"),
+                razonSocial: isPlatco ? valObj("Establecimiento") : valObj("NOMBRE_AFILIADO"),
+                afiliacion: isPlatco ? valObj("Codigo Platco") : valObj("CODIGO_AFILIADO"),
+                terminal: isPlatco ? valObj("Terminal") : valObj("NUMPOS"),
+                rif: isPlatco ? (String(valObj("Codigo Platco")).length > 3 ? String(valObj("Codigo Platco")).slice(0, -3) : "") : valObj("RIF_AFILIADO"),
+                tipoGestion: document.getElementById('tcrs-gestion').value,
+                telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
                 correo: document.getElementById('tcrs-correo').value.trim()
             };
 
@@ -1104,16 +1412,11 @@
             const secConst = document.getElementById('seccion-constitutivo');
 
             if (val.startsWith('J') || val.startsWith('G')) {
-                boxFP.style.display = 'none';
-                chkFP.checked = false;
-                secConst.style.display = 'block';
+                boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'block';
             } else if (val.startsWith('V') || val.startsWith('E')) {
-                boxFP.style.display = 'block';
-                secConst.style.display = chkFP.checked ? 'block' : 'none';
+                boxFP.style.display = 'block'; secConst.style.display = chkFP.checked ? 'block' : 'none';
             } else {
-                boxFP.style.display = 'none';
-                chkFP.checked = false;
-                secConst.style.display = 'none';
+                boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'none';
             }
         }
 
@@ -1131,7 +1434,7 @@
         function agregarSerial() {
             const container = document.getElementById('seriales-container');
             const div = document.createElement('div'); div.className = 'form-row'; div.style.marginBottom = '5px';
-            div.innerHTML = `<input type="text" class="serial-input" id="serial_${Date.now()}" required style="width: 100%;">
+            div.innerHTML = `<input type="text" class="serial-input" id="serial_${Date.now()}" required style="width: 100%;" onblur="verificarSerialEnInventario(this.value)">
                              <button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px;">❌</button>`;
             container.appendChild(div); bindFocusEvent(div.querySelector('input'));
         }
@@ -1157,6 +1460,7 @@
             document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
             actualizarBotonGuardar();
 
+            document.getElementById('alerta-inventario-serial').style.display = 'none';
             document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
             archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
             previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1169,9 +1473,7 @@
         }
 
         document.getElementById('btn-limpiar').addEventListener('click', () => {
-            if(confirm("¿Seguro de borrar toda la información y archivos?")) {
-                limpiarFormularioCarga();
-            }
+            if(confirm("¿Seguro de borrar toda la información y archivos?")) limpiarFormularioCarga();
         });
 
         function aplicarZoom() { if (baseCanvasWidth === 0) return; canvasContainer.style.width = (baseCanvasWidth * zoomActual) + 'px'; canvasContainer.style.height = (baseCanvasHeight * zoomActual) + 'px'; }
@@ -1213,7 +1515,10 @@
                 }
                 if(activeInputId === 'afiliado') textoExtraido = textoExtraido.replace(/\s/g, '').toUpperCase();
                 if(activeInputId === 'const_fecha') { const matchF = textoExtraido.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if(matchF) textoExtraido = matchF[0].replace(/\-/g, '/'); }
-                if (textoExtraido) { document.getElementById(activeInputId).value = textoExtraido; }
+                if (textoExtraido) {
+                    document.getElementById(activeInputId).value = textoExtraido;
+                    if (activeInputId.startsWith('serial')) verificarSerialEnInventario(textoExtraido);
+                }
             } catch (error) { console.error("Error OCR:", error); } finally { ocrLoading.style.display = 'none'; }
         }
 
@@ -1249,7 +1554,7 @@
             selectClase.onchange = async function() {
                 if (this.value !== "") {
                     this.classList.remove('pendiente');
-                    if (this.value === 'RIF' || this.value === 'CORREO' || this.value === 'BANCO' || this.value === 'CEDULA' || this.value === 'CONSTITUTIVO') {
+                    if (['RIF', 'CORREO', 'BANCO', 'CEDULA', 'CONSTITUTIVO'].includes(this.value)) {
                         const checkExist = setInterval(() => { const checkArchivo = archivosMemoria.find(a => a.id === id); if (checkArchivo) { clearInterval(checkExist); ejecutarOCRAuto(checkArchivo.renderedUrl, this.value); } }, 200);
                     }
                 } else { this.classList.add('pendiente'); }
@@ -1269,7 +1574,7 @@
                     fileReader.onload = async function() {
                         const typedarray = new Uint8Array(this.result);
                         const pdf = await pdfjsLib.getDocument(typedarray).promise; const page = await pdf.getPage(1);
-                        const scale = 2.5; const viewport = page.getViewport({scale: scale});
+                        const viewport = page.getViewport({scale: 2.5});
                         const tempCanvas = document.createElement('canvas'); tempCanvas.width = viewport.width; tempCanvas.height = viewport.height;
                         await page.render({ canvasContext: tempCanvas.getContext('2d'), viewport: viewport }).promise;
                         resolve({ renderedUrl: tempCanvas.toDataURL('image/png'), isPdf: true, pdfDoc: pdf, totalPages: pdf.numPages });
@@ -1298,7 +1603,6 @@
             document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
             const activeThumb = document.querySelector(`.galeria-item[data-id="${id}"] .thumb`); if(activeThumb) activeThumb.classList.add('active');
             activeDocumentId = id; const archivo = archivosMemoria.find(a => a.id === id);
-            
             if (archivo) {
                 canvasContainer.style.display = 'block';
                 if(archivo.isPdf) {
@@ -1347,7 +1651,10 @@
                     const matchTelefono = textoSinEspacios.match(/(?:0414|0424|0412|0416|0426|02\d{2})\d{7}/);
                     if (matchTelefono) document.getElementById('telefono').value = matchTelefono[0];
                     const matchSerial = textoUpper.replace(/(ASIGNADO|POSVENTA|PUNTO)/g, '').match(/(?:SERIAL|S\/N|SN)[\s\S]{0,35}?([A-Z0-9]{8,15})/);
-                    if (matchSerial && /\d/.test(matchSerial[1])) document.querySelector('.serial-input').value = matchSerial[1];
+                    if (matchSerial && /\d/.test(matchSerial[1])) {
+                        document.querySelector('.serial-input').value = matchSerial[1];
+                        verificarSerialEnInventario(matchSerial[1]);
+                    }
                     const matchAfiliadoGeneral = textoUpper.match(/(?:AFILIACI[OÓ]N|AFILIADO|C[OÓ]DIGO[\s\.]*AFILIACI[OÓ]N)[\s\S]{0,35}?([JGVE]?0?\d{11,14}|\d{8}|PENDIENTE)/);
                     if (matchAfiliadoGeneral) document.getElementById('afiliado').value = matchAfiliadoGeneral[1];
                     if (textoUpper.includes('DIGITEL')) document.getElementById('operadora').value = 'DIGITEL'; else if (textoUpper.includes('MOVISTAR')) document.getElementById('operadora').value = 'MOVISTAR'; else if (textoUpper.includes('MOVILNET')) document.getElementById('operadora').value = 'MOVILNET';
@@ -1444,8 +1751,7 @@
                 archivosBase64 = await Promise.all(filePromises);
             }
             
-            const inputsSeriales = document.querySelectorAll('.serial-input'); const arrSeriales = [];
-            inputsSeriales.forEach(si => { let v = si.value.replace(/\s/g, '').toUpperCase(); if(v !== "") arrSeriales.push(v); });
+            const arrSeriales = Array.from(document.querySelectorAll('.serial-input')).map(si => si.value.replace(/\s/g, '').toUpperCase()).filter(Boolean);
 
             const datosParaGuardar = {
                 accion: modoTcrs ? "guardar_lote_tcrs" : "guardar",
@@ -1468,7 +1774,7 @@
                 const resultado = await response.json();
                 
                 if(resultado.status === "exito") {
-                    alert(modoTcrs ? "✅ Guardado en hoja temporal TCRS (Sin expediente en Drive)." : "✅ Solicitudes guardadas con éxito en la base de datos.");
+                    alert(modoTcrs ? "✅ Guardado en hoja temporal TCRS (e inventario actualizado)." : "✅ Solicitudes guardadas con éxito (e inventario actualizado).");
                     limpiarFormularioCarga();
                 } else { alert("Error en el script: " + resultado.mensaje); }
             } catch (error) { alert("Fallo de conexión. " + error); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
