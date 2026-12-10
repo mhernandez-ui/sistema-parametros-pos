@@ -957,8 +957,17 @@
                 const data = await response.json();
                 if(data.status === "exito") {
                     SESSION.usuario = data.usuario;
-                    SESSION.rol = data.rol;
-                    SESSION.permisos = data.permisos || ["dashboard", "carga", "consulta", "tcrs", "inventario"];
+                    SESSION.rol = String(data.rol || "operador").trim().toLowerCase();
+
+                    const esAdmin = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
+                    const defaultPermisos = esAdmin
+                        ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"]
+                        : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
+
+                    SESSION.permisos = (Array.isArray(data.permisos) && data.permisos.length > 0)
+                        ? data.permisos
+                        : defaultPermisos;
+
                     poblarSelectorTiposVenta(data.tipos_venta);
 
                     document.getElementById('user-display').innerText = `👤 ${data.usuario} (${data.rol})`;
