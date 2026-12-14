@@ -7,6 +7,7 @@
     
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
 
     <style>
@@ -32,8 +33,10 @@
         .visor { flex: 1; border-right: 2px solid #ccc; display: flex; flex-direction: column; background: #e9ecef; position: relative; overflow: hidden;}
         .formulario { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; background: #ffffff; }
         
-        .toolbar { background: #dee2e6; padding: 10px 20px; display: flex; align-items: center; border-bottom: 2px solid #ccc; z-index: 20;}
-        .btn-agregar { background: #198754; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; margin-right: 15px;}
+        .toolbar { background: #dee2e6; padding: 10px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #ccc; z-index: 20; flex-wrap: wrap;}
+        .btn-agregar { background: #198754; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.88rem;}
+        .btn-extraer-pdf { background: #6f42c1; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.88rem; display: none; }
+        .btn-extraer-pdf:hover { background: #59339d; }
         .ocr-toggle { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 0.85rem; color: #495057; cursor: pointer; background: #e9ecef; padding: 5px 10px; border-radius: 5px; border: 1px solid #ced4da;}
 
         #drop-zone-overlay { flex: 1; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: 1.1rem; text-align: center; padding: 20px;}
@@ -56,8 +59,8 @@
         
         #ocr-loading { display: none; position: absolute; top: 20px; right: 20px; background: #ffc107; color: #000; padding: 8px 15px; border-radius: 5px; font-weight: bold; font-size: 0.9rem; z-index: 60;}
         
-        .galeria { height: 110px; flex-shrink: 0; display: flex; gap: 15px; padding: 15px 10px; overflow-x: auto; overflow-y: hidden; background: #f8f9fa; border-top: 1px solid #ccc; z-index: 20;}
-        .galeria-item { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 80px;}
+        .galeria { height: 115px; flex-shrink: 0; display: flex; gap: 15px; padding: 15px 10px; overflow-x: auto; overflow-y: hidden; background: #f8f9fa; border-top: 1px solid #ccc; z-index: 20;}
+        .galeria-item { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 82px;}
         .thumb { width: 60px; height: 60px; object-fit: cover; cursor: pointer; border: 3px solid transparent; border-radius: 5px; background: #fff;}
         .thumb.active { border-color: #0d6efd; transform: scale(1.05);}
         .thumb.pdf-icon { display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; color: #dc3545; background: #fff;}
@@ -231,6 +234,7 @@
             <div class="visor" id="zona-arrastre">
                 <div class="toolbar">
                     <button class="btn-agregar" onclick="document.getElementById('file-input').click()">➕ Agregar Archivo</button>
+                    <button class="btn-extraer-pdf" id="btn-extraer-pdf" onclick="abrirModalExtraerPdf()">✂️ Extraer Páginas</button>
                     <label class="ocr-toggle" title="Activa esto solo si la foto subida es oscura">
                         <input type="checkbox" id="chk-filtro-ocr"> 📸 Mejorar contraste
                     </label>
@@ -271,7 +275,6 @@
                     <span>🎯 <b>Recorte Mágico:</b> Enmarca el texto para la casilla <span id="campo-objetivo" style="text-decoration:underline;"></span></span>
                 </div>
 
-                <!-- CHECKLIST EN VIVO DE DOCUMENTOS -->
                 <div id="checklist-expediente" class="checklist-box checklist-warn"></div>
 
                 <div id="banner-tramite-vinculado"></div>
@@ -704,6 +707,35 @@
         </div>
     </div>
 
+    <!-- MODAL EXTRACTOR DE PÁGINAS PDF -->
+    <div id="modal-extraer-pdf" class="modal-overlay">
+        <div class="modal-content" style="width:460px;">
+            <h3>✂️ Extraer Páginas de PDF</h3>
+            <p id="info-extraer-pdf" style="font-size:0.88rem; color:#495057; margin-top:0;"></p>
+            <div class="form-group">
+                <label>Páginas a extraer (Ej: 1 | 2-4 | 1, 3-5)</label>
+                <input type="text" id="extraer_rango" placeholder="Ej: 1-2">
+            </div>
+            <div class="form-group">
+                <label>Asignar Tipo de Documento</label>
+                <select id="extraer_tipo">
+                    <option value="">Sin etiquetar</option>
+                    <option value="RIF">RIF</option>
+                    <option value="CEDULA">Cédula Identidad</option>
+                    <option value="BANCO">Cert. Bancaria</option>
+                    <option value="CONTRATO">Contrato Físico</option>
+                    <option value="CONSTITUTIVO">Doc. Constitutivo</option>
+                    <option value="CORREO">Correo / Planilla</option>
+                    <option value="OTRO">Otro</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button type="button" id="btn-confirmar-extraer" class="btn-principal" style="background:#6f42c1;" onclick="ejecutarExtraccionPdf()">✂️ Extraer a Galería</button>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-extraer-pdf').style.display='none'">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL COMPLETAR EXPEDIENTE (SUBIR FALTANTES) -->
     <div id="modal-completar-expediente" class="modal-overlay">
         <div class="modal-content" style="width:580px;">
@@ -897,7 +929,8 @@
 
     <script>
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxac4OddtGzzsqdGpdkkAgJ4JMnnd4cN1vTwMGO489JgK16JrEKBkXY8_ft-tZwRmJf/exec";
-        
+        const LIMITE_OPTIMIZACION_BYTES = 5 * 1024 * 1024; // 5 MB
+
         let SESSION = { usuario: "", rol: "", permisos: [] };
         let INFO_PARQUE_ACTUAL = null;
         let BANCO_PARQUE_ACTUAL = "";
@@ -948,14 +981,124 @@
         })();
 
         // ==========================================
+        // OPTIMIZACIÓN AUTOMÁTICA (> 5 MB) Y EXTRACTOR PDF
+        // ==========================================
+        async function optimizarArchivoSiPesado(file) {
+            if (!file || file.size <= LIMITE_OPTIMIZACION_BYTES) return file;
+
+            try {
+                if (file.type.startsWith('image/')) {
+                    const imgUrl = URL.createObjectURL(file);
+                    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = imgUrl; });
+                    URL.revokeObjectURL(imgUrl);
+
+                    const maxDim = 1800;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * ratio); h = Math.round(h * ratio);
+                    }
+                    const c = document.createElement('canvas'); c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+                    if (blob && blob.size < file.size) {
+                        const nuevoNombre = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+                        return new File([blob], nuevoNombre, { type: 'image/jpeg' });
+                    }
+                } else if (file.type === 'application/pdf' && window.PDFLib) {
+                    const arrBuf = await file.arrayBuffer();
+                    const pdfSrc = await pdfjsLib.getDocument({ data: new Uint8Array(arrBuf) }).promise;
+                    const newPdf = await PDFLib.PDFDocument.create();
+
+                    for (let p = 1; p <= pdfSrc.numPages; p++) {
+                        const page = await pdfSrc.getPage(p);
+                        const vp = page.getViewport({ scale: 1.5 });
+                        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+                        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+                        const jpgDataUrl = c.toDataURL('image/jpeg', 0.75);
+                        const jpgImage = await newPdf.embedJpg(jpgDataUrl);
+                        const newPage = newPdf.addPage([vp.width, vp.height]);
+                        newPage.drawImage(jpgImage, { x: 0, y: 0, width: vp.width, height: vp.height });
+                    }
+
+                    const pdfBytes = await newPdf.save();
+                    if (pdfBytes.byteLength < file.size) {
+                        return new File([pdfBytes], file.name, { type: 'application/pdf' });
+                    }
+                }
+            } catch (err) {
+                console.warn("No se pudo optimizar el archivo, se enviará el original:", err);
+            }
+            return file;
+        }
+
+        function parsearRangoPaginas(rangoStr, maxPaginas) {
+            const indices = new Set();
+            const partes = String(rangoStr || '').split(',');
+            for (let parte of partes) {
+                parte = parte.trim();
+                if (!parte) continue;
+                if (parte.includes('-')) {
+                    const [ini, fin] = parte.split('-').map(n => parseInt(n.trim(), 10));
+                    if (isNaN(ini) || isNaN(fin) || ini < 1 || fin > maxPaginas || ini > fin) return null;
+                    for (let i = ini; i <= fin; i++) indices.add(i - 1);
+                } else {
+                    const num = parseInt(parte, 10);
+                    if (isNaN(num) || num < 1 || num > maxPaginas) return null;
+                    indices.add(num - 1);
+                }
+            }
+            return indices.size > 0 ? Array.from(indices).sort((a, b) => a - b) : null;
+        }
+
+        function abrirModalExtraerPdf() {
+            const archivo = archivosMemoria.find(a => a.id === activeDocumentId);
+            if (!archivo || !archivo.isPdf) return alert("Selecciona un archivo PDF en la galería primero.");
+            document.getElementById('info-extraer-pdf').innerHTML = `Archivo activo: <b>${archivo.file.name}</b> (${archivo.totalPages} páginas).`;
+            document.getElementById('extraer_rango').value = String(archivo.currentPage);
+            document.getElementById('extraer_tipo').value = "";
+            document.getElementById('modal-extraer-pdf').style.display = 'flex';
+        }
+
+        async function ejecutarExtraccionPdf() {
+            const archivo = archivosMemoria.find(a => a.id === activeDocumentId);
+            if (!archivo || !archivo.isPdf) return;
+            const rangoStr = document.getElementById('extraer_rango').value.trim();
+            const tipoDoc = document.getElementById('extraer_tipo').value;
+            const indices = parsearRangoPaginas(rangoStr, archivo.totalPages);
+
+            if (!indices) return alert(`Rango inválido. Usa números entre 1 y ${archivo.totalPages} (Ej: 1, 2-4).`);
+
+            const btn = document.getElementById('btn-confirmar-extraer');
+            btn.innerText = "⏳ Extrayendo..."; btn.disabled = true;
+
+            try {
+                const origBytes = await archivo.file.arrayBuffer();
+                const srcDoc = await PDFLib.PDFDocument.load(origBytes);
+                const newDoc = await PDFLib.PDFDocument.create();
+                const copiedPages = await newDoc.copyPages(srcDoc, indices);
+                copiedPages.forEach(p => newDoc.addPage(p));
+                const pdfBytes = await newDoc.save();
+
+                const prefijo = tipoDoc ? `${tipoDoc}_` : 'Extracto_';
+                const nombreNuevo = `${prefijo}p${rangoStr.replace(/\s+/g, '')}_${Date.now().toString().slice(-4)}.pdf`;
+                const nuevoFile = new File([pdfBytes], nombreNuevo, { type: 'application/pdf' });
+
+                document.getElementById('modal-extraer-pdf').style.display = 'none';
+                agregarArchivo(nuevoFile, tipoDoc);
+            } catch (err) {
+                alert("Error al extraer páginas del PDF: " + err.message);
+            }
+            btn.innerText = "✂️ Extraer a Galería"; btn.disabled = false;
+        }
+
+        // ==========================================
         // CHECKLIST DE DOCUMENTOS OBLIGATORIOS
         // ==========================================
         function obtenerDocsRequeridos(rifVal, esFirmaPersonal) {
             const rif = String(rifVal || "").trim().toUpperCase();
             const base = ["RIF", "CEDULA", "BANCO", "CONTRATO"];
-            if (rif.startsWith("J") || rif.startsWith("G") || esFirmaPersonal) {
-                base.push("CONSTITUTIVO");
-            }
+            if (rif.startsWith("J") || rif.startsWith("G") || esFirmaPersonal) base.push("CONSTITUTIVO");
             return base;
         }
 
@@ -1067,9 +1210,7 @@
         }
 
         function prepararArchivosFaltantes(fileList) {
-            Array.from(fileList).forEach(f => {
-                ARCHIVOS_FALTANTES_TEMP.push({ file: f, tipo: "" });
-            });
+            Array.from(fileList).forEach(f => ARCHIVOS_FALTANTES_TEMP.push({ file: f, tipo: "" }));
             renderizarListaFaltantes();
         }
 
@@ -1077,18 +1218,17 @@
             const cont = document.getElementById('lista-archivos-faltantes');
             cont.innerHTML = '';
             ARCHIVOS_FALTANTES_TEMP.forEach((item, idx) => {
+                const mb = (item.file.size / (1024 * 1024)).toFixed(1);
+                const avisoOpt = item.file.size > LIMITE_OPTIMIZACION_BYTES ? ` <span style="color:#fd7e14; font-weight:bold;">(${mb} MB - se optimizará)</span>` : ` (${mb} MB)`;
                 const div = document.createElement('div');
                 div.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:6px; background:#f8f9fa; padding:6px 10px; border-radius:5px; border:1px solid #dee2e6;';
                 div.innerHTML = `
-                    <span style="flex:2; font-size:0.84rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${item.file.name}</span>
+                    <span style="flex:2; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${item.file.name}${avisoOpt}</span>
                     <select onchange="ARCHIVOS_FALTANTES_TEMP[${idx}].tipo = this.value" style="flex:1; padding:5px; border-radius:4px; border:1px solid #0d6efd;">
                         <option value="">¿Tipo?</option>
-                        <option value="RIF">RIF</option>
-                        <option value="CEDULA">Cédula Identidad</option>
-                        <option value="BANCO">Cert. Bancaria</option>
-                        <option value="CONTRATO">Contrato Físico</option>
-                        <option value="CONSTITUTIVO">Doc. Constitutivo</option>
-                        <option value="CORREO">Correo / Planilla</option>
+                        <option value="RIF">RIF</option><option value="CEDULA">Cédula Identidad</option>
+                        <option value="BANCO">Cert. Bancaria</option><option value="CONTRATO">Contrato Físico</option>
+                        <option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option>
                         <option value="OTRO">Otro</option>
                     </select>
                     <button type="button" onclick="ARCHIVOS_FALTANTES_TEMP.splice(${idx},1); renderizarListaFaltantes();" style="background:#dc3545; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">✕</button>
@@ -1102,15 +1242,20 @@
             if (ARCHIVOS_FALTANTES_TEMP.some(i => !i.tipo)) return alert("Selecciona el tipo de documento para cada archivo.");
 
             const btn = document.getElementById('btn-subir-faltantes');
-            btn.innerText = "⏳ Subiendo a Drive..."; btn.disabled = true;
+            btn.innerText = "⏳ Optimizando y subiendo..."; btn.disabled = true;
 
             try {
-                const archivosBase64 = await Promise.all(ARCHIVOS_FALTANTES_TEMP.map(item => new Promise((res, rej) => {
-                    const r = new FileReader();
-                    r.onload = () => res({ nombre: item.file.name, mimeType: item.file.type, tipo: item.tipo, base64: r.result.split(',')[1] });
-                    r.onerror = rej;
-                    r.readAsDataURL(item.file);
-                })));
+                const archivosBase64 = [];
+                for (const item of ARCHIVOS_FALTANTES_TEMP) {
+                    const archivoFinal = await optimizarArchivoSiPesado(item.file);
+                    const b64 = await new Promise((res, rej) => {
+                        const r = new FileReader();
+                        r.onload = () => res(r.result.split(',')[1]);
+                        r.onerror = rej;
+                        r.readAsDataURL(archivoFinal);
+                    });
+                    archivosBase64.push({ nombre: archivoFinal.name, mimeType: archivoFinal.type, tipo: item.tipo, base64: b64 });
+                }
 
                 const yaCargados = new Set(String(REGISTRO_DOCS_ACTUAL.docs_cargados || "").split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
                 ARCHIVOS_FALTANTES_TEMP.forEach(item => yaCargados.add(item.tipo));
@@ -1678,15 +1823,10 @@
             const ids = Array.from(document.querySelectorAll('.chk-solicitud:checked:not(:disabled)')).map(chk => chk.value);
             if(ids.length === 0) return alert("Selecciona al menos una solicitud.");
 
-            // Alerta de confirmación si hay expedientes incompletos seleccionados
-            const incompletas = ids
-                .map(id => DATA_SOLICITUDES.find(r => r.id === id))
-                .filter(r => r && String(r.estatus_expediente || "").toUpperCase().startsWith("INCOMPLETO"));
-
+            const incompletas = ids.map(id => DATA_SOLICITUDES.find(r => r.id === id)).filter(r => r && String(r.estatus_expediente || "").toUpperCase().startsWith("INCOMPLETO"));
             if (incompletas.length > 0) {
                 const detalle = incompletas.map(r => `- ${r.comercio} (${r.estatus_expediente})`).slice(0, 5).join('\n');
-                const msg = `⚠️ ADVERTENCIA: Hay ${incompletas.length} solicitud(es) con EXPEDIENTE INCOMPLETO:\n\n${detalle}\n\n¿Deseas validarlas de todas formas?`;
-                if (!confirm(msg)) return;
+                if (!confirm(`⚠️ ADVERTENCIA: Hay ${incompletas.length} solicitud(es) con EXPEDIENTE INCOMPLETO:\n\n${detalle}\n\n¿Deseas validarlas de todas formas?`)) return;
             } else {
                 if(!confirm(`¿Validar ${ids.length} solicitud(es)?`)) return;
             }
@@ -1831,6 +1971,7 @@
             document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
             actualizarBotonGuardar();
             document.getElementById('alerta-inventario-serial').style.display = 'none';
+            document.getElementById('btn-extraer-pdf').style.display = 'none';
             document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
             archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
             previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1882,17 +2023,20 @@
         function evaluarBanco(num) {
             if (num.length >= 4) { const sel = document.getElementById('banco'); for (let opt of sel.options) if (opt.getAttribute('data-pref') === num.substring(0, 4)) { sel.value = opt.value; break; } }
         }
-        fileInput.addEventListener('change', (e) => { Array.from(e.target.files).forEach(agregarArchivo); fileInput.value = ''; });
+        fileInput.addEventListener('change', (e) => { Array.from(e.target.files).forEach(f => agregarArchivo(f)); fileInput.value = ''; });
         zonaArrastre.addEventListener('dragover', (e) => { e.preventDefault(); overlay.classList.add('dragover'); });
         zonaArrastre.addEventListener('dragleave', () => overlay.classList.remove('dragover'));
-        zonaArrastre.addEventListener('drop', (e) => { e.preventDefault(); overlay.classList.remove('dragover'); Array.from(e.dataTransfer.files).forEach(agregarArchivo); });
+        zonaArrastre.addEventListener('drop', (e) => { e.preventDefault(); overlay.classList.remove('dragover'); Array.from(e.dataTransfer.files).forEach(f => agregarArchivo(f)); });
         document.addEventListener('paste', (e) => { const items = (e.clipboardData || e.originalEvent.clipboardData).items; for (let i in items) if (items[i].kind === 'file') agregarArchivo(items[i].getAsFile()); });
 
-        function agregarArchivo(file) {
+        function agregarArchivo(file, tipoPreseleccionado = "") {
             const url = URL.createObjectURL(file), id = Date.now() + Math.random();
             preRenderizarArchivo(file, url).then((data) => {
                 archivosMemoria.push({ id, file, url, renderedUrl: data.renderedUrl, isPdf: data.isPdf, pdfDoc: data.pdfDoc, totalPages: data.totalPages, currentPage: 1 });
                 mostrarArchivo(id);
+                if (tipoPreseleccionado && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(tipoPreseleccionado)) {
+                    ejecutarOCRAuto(data.renderedUrl, tipoPreseleccionado);
+                }
             });
             overlay.style.display = 'none'; previewContainer.style.display = 'flex'; zoomControls.style.display = 'flex';
             const wrapper = document.createElement('div'); wrapper.className = 'galeria-item'; wrapper.dataset.id = id;
@@ -1901,6 +2045,7 @@
             thumb.onclick = () => mostrarArchivo(id);
             const sel = document.createElement('select'); sel.className = 'doc-tipo pendiente';
             sel.innerHTML = `<option value="">¿Tipo?</option><option value="RIF">RIF</option><option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option><option value="BANCO">Cert. Bancaria</option><option value="CEDULA">Cédula Identidad</option><option value="CONTRATO">Contrato Físico</option><option value="OTRO">Otro</option>`;
+            if (tipoPreseleccionado) { sel.value = tipoPreseleccionado; sel.classList.remove('pendiente'); }
             sel.onchange = function() {
                 evaluarChecklistCarga();
                 if (this.value && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(this.value)) {
@@ -1946,18 +2091,31 @@
             document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
             const at = document.querySelector(`.galeria-item[data-id="${id}"] .thumb`); if(at) at.classList.add('active');
             activeDocumentId = id; const a = archivosMemoria.find(x => x.id === id);
+            const btnExtraer = document.getElementById('btn-extraer-pdf');
             if (a) {
                 canvasContainer.style.display = 'block';
-                if(a.isPdf) { document.getElementById('pdf-controls').style.display = 'flex'; document.getElementById('pdf-page-indicator').innerText = `${a.currentPage} / ${a.totalPages}`; renderPdfPage(a.pdfDoc, a.currentPage); }
-                else { document.getElementById('pdf-controls').style.display = 'none'; const img = new Image(); img.onload = () => { canvas.width = img.width; canvas.height = img.height; baseCanvasWidth = img.width; baseCanvasHeight = img.height; ctx.drawImage(img, 0, 0); resetZoom(); }; img.src = a.renderedUrl; }
+                if(a.isPdf) {
+                    btnExtraer.style.display = 'inline-block';
+                    document.getElementById('pdf-controls').style.display = 'flex';
+                    document.getElementById('pdf-page-indicator').innerText = `${a.currentPage} / ${a.totalPages}`;
+                    renderPdfPage(a.pdfDoc, a.currentPage);
+                } else {
+                    btnExtraer.style.display = 'none';
+                    document.getElementById('pdf-controls').style.display = 'none';
+                    const img = new Image(); img.onload = () => { canvas.width = img.width; canvas.height = img.height; baseCanvasWidth = img.width; baseCanvasHeight = img.height; ctx.drawImage(img, 0, 0); resetZoom(); }; img.src = a.renderedUrl;
+                }
             }
         }
         function eliminarArchivo(id) {
             const idx = archivosMemoria.findIndex(a => a.id === id);
             if (idx > -1) { URL.revokeObjectURL(archivosMemoria[idx].url); archivosMemoria.splice(idx, 1); }
             const item = document.querySelector(`.galeria-item[data-id="${id}"]`); if (item) item.remove();
-            if (archivosMemoria.length === 0) { previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height); activeInputId = null; activeDocumentId = null; document.getElementById('pdf-controls').style.display = 'none'; }
-            else mostrarArchivo(archivosMemoria[archivosMemoria.length - 1].id);
+            if (archivosMemoria.length === 0) {
+                previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none';
+                zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
+                activeInputId = null; activeDocumentId = null; document.getElementById('pdf-controls').style.display = 'none';
+                document.getElementById('btn-extraer-pdf').style.display = 'none';
+            } else mostrarArchivo(archivosMemoria[archivosMemoria.length - 1].id);
             evaluarChecklistCarga();
         }
         async function ejecutarOCRAuto(src, tipoDoc) {
@@ -2062,12 +2220,21 @@
             const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
             const checkExp = evaluarChecklistCarga();
 
-            btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Creando expediente y guardando...";
+            btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Optimizando archivos y guardando...";
             btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
 
             let archivosBase64 = [];
             if (!modoTcrs) {
-                archivosBase64 = await Promise.all(archivosMemoria.map(a => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ nombre: a.file.name || 'doc_' + Date.now(), mimeType: a.file.type, base64: r.result.split(',')[1] }); r.onerror = rej; r.readAsDataURL(a.file); })));
+                for (const a of archivosMemoria) {
+                    const archivoFinal = await optimizarArchivoSiPesado(a.file);
+                    const b64 = await new Promise((res, rej) => {
+                        const r = new FileReader();
+                        r.onload = () => res(r.result.split(',')[1]);
+                        r.onerror = rej;
+                        r.readAsDataURL(archivoFinal);
+                    });
+                    archivosBase64.push({ nombre: archivoFinal.name || 'doc_' + Date.now(), mimeType: archivoFinal.type, base64: b64 });
+                }
             }
 
             const equipos = [];
