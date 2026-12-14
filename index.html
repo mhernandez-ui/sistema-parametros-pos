@@ -74,7 +74,7 @@
         .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 0.95rem; transition: 0.3s;}
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #0d6efd; background-color: #e8f0fe; outline: none; box-shadow: 0 0 8px rgba(13,110,253,0.3);}
         .input-error { border-color: #dc3545 !important; background-color: #f8d7da !important; }
-        .form-row { display: flex; gap: 15px; align-items: flex-end;}
+        .form-row { display: flex; gap: 10px; align-items: flex-end;}
         .form-row .form-group { flex: 1; margin-bottom: 0;}
         .botones-accion { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
         .btn-principal { background-color: #0d6efd; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 2; font-weight: bold;}
@@ -338,15 +338,19 @@
                         <div class="form-group" style="flex: 2;"><label>Persona de Contacto / Representante</label><input type="text" id="contacto_nombre" required></div>
                         <div class="form-group" style="flex: 1;"><label>Cédula de Contacto</label><input type="text" id="contacto_cedula" required></div>
                     </div>
-                    <div class="form-row" style="margin-bottom:6px;">
-                        <div class="form-group"><label>Nº Afiliado</label><input type="text" id="afiliado" required></div>
-                        <div class="form-group" style="flex:2;">
-                            <label>Serial(es) Asignado(s)</label>
-                            <div id="seriales-container">
-                                <div class="form-row" style="margin-bottom:5px;">
-                                    <input type="text" class="serial-input" id="serial_base" required style="width: 100%;" onblur="verificarSerialEnInventario(this.value)">
-                                    <button type="button" class="btn-secundario" onclick="agregarSerial()" style="flex:none; width:45px;">➕</button>
-                                </div>
+
+                    <!-- AFILIADO(S) Y SERIAL(ES) EMPAREJADOS -->
+                    <div class="form-group" style="margin-bottom:6px;">
+                        <div style="display:flex; gap:10px; margin-bottom:4px;">
+                            <label style="flex:1; margin:0;">Nº Afiliado</label>
+                            <label style="flex:1.3; margin:0;">Serial(es) Asignado(s)</label>
+                            <span style="width:45px;"></span>
+                        </div>
+                        <div id="equipos-container">
+                            <div class="form-row equipo-row" style="margin-bottom:6px;">
+                                <input type="text" class="afiliado-input" id="afiliado" placeholder="Nº Afiliado" required style="flex:1;">
+                                <input type="text" class="serial-input" id="serial_base" placeholder="Serial POS" required style="flex:1.3;" onblur="verificarSerialEnInventario(this.value)">
+                                <button type="button" class="btn-cpos-directo" onclick="agregarEquipo()" style="flex:none; width:45px; padding:8px;" title="Agregar otro Afiliado + Serial">➕</button>
                             </div>
                         </div>
                     </div>
@@ -524,7 +528,7 @@
                                 </div>
                             </div>
 
-                            <div class="form-group">
+                            <div class="form-group" id="grupo-tcrs-motivo">
                                 <label>Motivo de Desinstalación</label>
                                 <select id="tcrs-motivo" required>
                                     <option value="">Seleccione un motivo...</option>
@@ -543,9 +547,9 @@
                                 </select>
                             </div>
 
-                            <div class="form-group"><label>Observaciones</label><textarea id="tcrs-observaciones" rows="2" placeholder="Detalles adicionales de la gestión..."></textarea></div>
+                            <div class="form-group" id="grupo-tcrs-obs"><label>Observaciones</label><textarea id="tcrs-observaciones" rows="2" placeholder="Detalles adicionales de la gestión..."></textarea></div>
 
-                            <div class="form-row" style="margin-bottom:12px;">
+                            <div class="form-row" id="grupo-tcrs-contacto" style="margin-bottom:12px;">
                                 <div class="form-group"><label id="lbl-tcrs-tel">Teléfono de Contacto</label><input type="text" id="tcrs-telefono"></div>
                                 <div class="form-group"><label id="lbl-tcrs-correo">Correo de Contacto</label><input type="email" id="tcrs-correo"></div>
                             </div>
@@ -874,14 +878,15 @@
         let PAGINA_ACTUAL = 1;
         const ITEMS_POR_PAGINA = 50;
 
+        // Reconexiones marcadas como soloEntrada (pasan directo a Instalación sin generar Salida)
         const SOLICITUDES_POR_PROCESADORA = {
             CREDICARD: [
-                { val: "RECONEXIÓN", requiereEntrada: true },
+                { val: "RECONEXIÓN", soloEntrada: true },
                 { val: "DESINSTALACIÓN", requiereEntrada: false },
                 { val: "TRASPASO O CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
                 { val: "CORRECTIVO", requiereEntrada: false },
-                { val: "RECONEXIÓN TCRS", requiereEntrada: true },
-                { val: "RECONEXIÓN ASIGNACIÓN", requiereEntrada: true },
+                { val: "RECONEXIÓN TCRS", soloEntrada: true },
+                { val: "RECONEXIÓN ASIGNACIÓN", soloEntrada: true },
                 { val: "DESINSTALACIÓN ASIGNACIÓN", requiereEntrada: false }
             ],
             PLATCO: [
@@ -890,7 +895,7 @@
                 { val: "CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
                 { val: "DESINSTALACIÓN", requiereEntrada: false },
                 { val: "PRESTAMO ST", requiereEntrada: false },
-                { val: "RECONEXIÓN", requiereEntrada: true },
+                { val: "RECONEXIÓN", soloEntrada: true },
                 { val: "REEMPLAZO ST", requiereEntrada: true },
                 { val: "REQUERIMIENTO", requiereEntrada: false },
                 { val: "SUSTITUCIÓN COSTO CERO", requiereEntrada: true },
@@ -996,14 +1001,19 @@
             lista.forEach(item => {
                 const opt = document.createElement('option');
                 opt.value = item.val;
-                opt.textContent = item.val + (item.requiereEntrada ? " (Salida + Entrada)" : "");
-                opt.dataset.entrada = item.requiereEntrada ? "1" : "0";
+                if (item.soloEntrada) {
+                    opt.textContent = item.val + " (Solo Entrada)";
+                    opt.dataset.soloEntrada = "1";
+                } else if (item.requiereEntrada) {
+                    opt.textContent = item.val + " (Salida + Entrada)";
+                    opt.dataset.entrada = "1";
+                } else {
+                    opt.textContent = item.val;
+                }
                 sel.appendChild(opt);
             });
 
             const esCredicard = (procesadora === "CREDICARD");
-            document.getElementById('tcrs-telefono').required = esCredicard;
-            document.getElementById('tcrs-correo').required = esCredicard;
             document.getElementById('lbl-tcrs-tel').innerText = esCredicard ? "Teléfono de Contacto (Obligatorio Credicard)" : "Teléfono de Contacto (Opcional)";
             document.getElementById('lbl-tcrs-correo').innerText = esCredicard ? "Correo de Contacto (Obligatorio Credicard)" : "Correo de Contacto (Opcional)";
             actualizarBotonTCRS();
@@ -1013,12 +1023,29 @@
             const sel = document.getElementById('tcrs-gestion');
             const opt = sel.options[sel.selectedIndex];
             const btn = document.getElementById('btn-enviar-tcrs');
-            if (opt && opt.dataset.entrada === "1") {
+            const esSoloEntrada = opt && opt.dataset.soloEntrada === "1";
+            const esCredicard = (BANCO_PARQUE_ACTUAL === "CREDICARD");
+
+            // Si es Solo Entrada (Reconexión), oculta campos de desinstalación y quita required
+            document.getElementById('grupo-tcrs-motivo').style.display = esSoloEntrada ? "none" : "block";
+            document.getElementById('grupo-tcrs-obs').style.display = esSoloEntrada ? "none" : "block";
+            document.getElementById('grupo-tcrs-contacto').style.display = esSoloEntrada ? "none" : "flex";
+            document.getElementById('tcrs-motivo').required = !esSoloEntrada;
+            document.getElementById('tcrs-telefono').required = !esSoloEntrada && esCredicard;
+            document.getElementById('tcrs-correo').required = !esSoloEntrada && esCredicard;
+
+            if (esSoloEntrada) {
+                btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)";
+                btn.style.background = "#0dcaf0";
+                btn.style.color = "#000";
+            } else if (opt && opt.dataset.entrada === "1") {
                 btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)";
                 btn.style.background = "#0d6efd";
+                btn.style.color = "#fff";
             } else {
                 btn.innerText = "💾 Guardar Desinstalación / Gestión";
                 btn.style.background = "#198754";
+                btn.style.color = "#fff";
             }
         }
 
@@ -1044,13 +1071,37 @@
             } catch(e) { alert("Fallo de conexión."); } finally { btn.innerText = "🔍 Consultar Equipo en Parque"; btn.disabled = false; }
         });
 
+        function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
+            limpiarFormularioCarga();
+            document.getElementById('id_tramite_vinculado').value = idTramite || "";
+            const banner = document.getElementById('banner-tramite-vinculado');
+            banner.innerHTML = idTramite
+                ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`
+                : `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+            banner.style.display = 'block';
+
+            const selTipoSol = document.getElementById('tipo_solicitud');
+            if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
+                const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
+                selTipoSol.appendChild(opt);
+            }
+            selTipoSol.value = tipoGestion;
+            document.getElementById('serial_base').value = serialSalida;
+            const selMod = document.getElementById('modelo');
+            if (modeloSalida && Array.from(selMod.options).some(o => o.value === modeloSalida)) selMod.value = modeloSalida;
+            if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
+
+            cambiarVista('carga');
+        }
+
         document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
             e.preventDefault();
             if(!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
-            const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
 
             const selGestion = document.getElementById('tcrs-gestion');
-            const requiereEntrada = selGestion.options[selGestion.selectedIndex]?.dataset?.entrada === "1";
+            const optSel = selGestion.options[selGestion.selectedIndex];
+            const soloEntrada = optSel?.dataset?.soloEntrada === "1";
+            const requiereEntrada = optSel?.dataset?.entrada === "1";
 
             const valObj = (k) => { const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.toLowerCase() === k.toLowerCase()); return fk ? INFO_PARQUE_ACTUAL[fk] : ""; };
             const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
@@ -1059,6 +1110,17 @@
             const modeloSalida = String(valObj("MODELO") || valObj("Modelo")).trim().toUpperCase();
             const operadoraSalida = document.getElementById('tcrs-operadora').value;
             const tipoGestion = selGestion.value;
+
+            // Si es Reconexión (Solo Entrada), salta directo a Nueva Instalación sin guardar en Desinstalaciones
+            if (soloEntrada) {
+                document.getElementById('form-guardar-tcrs').reset();
+                document.getElementById('tcrs-resultado-box').style.display = 'none';
+                document.getElementById('tcrs-serial-buscar').value = "";
+                pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, "");
+                return;
+            }
+
+            const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
 
             const payload = {
                 accion: "guardar_tcrs", usuario_actual: SESSION.usuario, procesadora: BANCO_PARQUE_ACTUAL,
@@ -1085,24 +1147,7 @@
 
                     if (requiereEntrada) {
                         alert(`✅ Salida registrada (${idTramite}).\n\nAhora carga los datos y recaudos del cliente entrante en Nueva Instalación.`);
-                        limpiarFormularioCarga();
-                        document.getElementById('id_tramite_vinculado').value = idTramite;
-                        const banner = document.getElementById('banner-tramite-vinculado');
-                        banner.innerHTML = `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
-                        banner.style.display = 'block';
-
-                        const selTipoSol = document.getElementById('tipo_solicitud');
-                        if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
-                            const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
-                            selTipoSol.appendChild(opt);
-                        }
-                        selTipoSol.value = tipoGestion;
-                        document.getElementById('serial_base').value = serialSalida;
-                        const selMod = document.getElementById('modelo');
-                        if (modeloSalida && Array.from(selMod.options).some(o => o.value === modeloSalida)) selMod.value = modeloSalida;
-                        if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
-
-                        cambiarVista('carga');
+                        pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite);
                     } else {
                         alert(`✅ Gestión guardada con éxito (${idTramite}).`);
                     }
@@ -1418,13 +1463,14 @@
             return textoCrm;
         }
         function copiarDatosCPOSDesdeCarga() {
+            const afiliados = [...new Set(Array.from(document.querySelectorAll('.afiliado-input')).map(i => i.value.trim()).filter(Boolean))].join(', ');
             const seriales = Array.from(document.querySelectorAll('.serial-input')).map(i => i.value.trim()).filter(Boolean).join(', ');
             const textoCrm = armarTextoCPOS({
                 rif: document.getElementById('rif').value, comercio: document.getElementById('comercio').value,
                 contacto_cedula: document.getElementById('contacto_cedula').value, contacto_nombre: document.getElementById('contacto_nombre').value,
                 correo: document.getElementById('correo').value, telefono: document.getElementById('telefono').value,
                 contribuyente: document.getElementById('contribuyente').value, actividad: document.getElementById('actividad').value,
-                direccion: document.getElementById('direccion').value, afiliado: document.getElementById('afiliado').value,
+                direccion: document.getElementById('direccion').value, afiliado: afiliados,
                 banco: document.getElementById('banco').value, cuenta: document.getElementById('cuenta').value,
                 modelo: document.getElementById('modelo').value, serial: seriales,
                 const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
@@ -1520,7 +1566,6 @@
             document.getElementById('edit_const_numero').value = reg.const_numero || '';
             document.getElementById('edit_const_expediente').value = reg.const_expediente || '';
 
-            // Muestra info específica si proviene de Desinstalaciones
             const boxDes = document.getElementById('box-info-desinstalacion');
             if (esDesinst) {
                 boxDes.innerHTML = `<b>ID Trámite:</b> ${reg.id} &nbsp;|&nbsp; <b>Procesadora:</b> ${reg.procesadora || 'N/A'} &nbsp;|&nbsp; <b>Terminal:</b> ${reg.terminal || 'N/A'}<br><b>Motivo:</b> ${reg.motivo || 'N/A'}<br><b>Observaciones:</b> ${reg.observaciones || 'Ninguna'}`;
@@ -1613,16 +1658,28 @@
             if ((valRif.startsWith('V') || valRif.startsWith('E')) && !document.getElementById('chk-firma-personal').checked) document.getElementById('contacto_nombre').value = e.target.value;
         });
 
-        function agregarSerial() {
-            const container = document.getElementById('seriales-container');
-            const div = document.createElement('div'); div.className = 'form-row'; div.style.marginBottom = '5px';
-            div.innerHTML = `<input type="text" class="serial-input" id="serial_${Date.now()}" required style="width: 100%;" onblur="verificarSerialEnInventario(this.value)"><button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px;">❌</button>`;
-            container.appendChild(div); bindFocusEvent(div.querySelector('input'));
+        function agregarEquipo() {
+            const container = document.getElementById('equipos-container');
+            const afiliadoBase = document.getElementById('afiliado').value.trim();
+            const ts = Date.now();
+            const div = document.createElement('div');
+            div.className = 'form-row equipo-row';
+            div.style.marginBottom = '6px';
+            div.innerHTML = `
+                <input type="text" class="afiliado-input" id="afiliado_${ts}" value="${afiliadoBase}" placeholder="Nº Afiliado" required style="flex:1;">
+                <input type="text" class="serial-input" id="serial_${ts}" placeholder="Serial POS" required style="flex:1.3;" onblur="verificarSerialEnInventario(this.value)">
+                <button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px; padding:8px;" title="Quitar fila">❌</button>
+            `;
+            container.appendChild(div);
+            div.querySelectorAll('input').forEach(bindFocusEvent);
         }
+
         function bindFocusEvent(input) {
             input.addEventListener('focus', (e) => {
                 activeInputId = e.target.id; let labelText = "";
-                if(e.target.parentElement.parentElement && e.target.parentElement.parentElement.previousElementSibling && e.target.parentElement.parentElement.previousElementSibling.tagName === 'LABEL') labelText = e.target.parentElement.parentElement.previousElementSibling.innerText; 
+                if (e.target.classList.contains('afiliado-input')) labelText = "Nº Afiliado";
+                else if (e.target.classList.contains('serial-input')) labelText = "Serial POS";
+                else if(e.target.parentElement.parentElement && e.target.parentElement.parentElement.previousElementSibling && e.target.parentElement.parentElement.previousElementSibling.tagName === 'LABEL') labelText = e.target.parentElement.parentElement.previousElementSibling.innerText; 
                 else if(e.target.parentElement.previousElementSibling && e.target.parentElement.previousElementSibling.tagName === 'LABEL') labelText = e.target.parentElement.previousElementSibling.innerText;
                 else if(e.target.previousElementSibling) labelText = e.target.previousElementSibling.innerText;
                 campoObjetivo.innerText = labelText; indicadorRecorte.style.display = 'block'; input.classList.remove('input-error'); 
@@ -1646,7 +1703,7 @@
             indicadorRecorte.style.display = 'none'; activeInputId = null; activeDocumentId = null;
             document.getElementById('box-firma-personal').style.display = 'none'; document.getElementById('chk-firma-personal').checked = false;
             document.getElementById('seccion-constitutivo').style.display = 'none'; document.getElementById('pdf-controls').style.display = 'none';
-            const serialesCont = document.getElementById('seriales-container'); while (serialesCont.children.length > 1) serialesCont.removeChild(serialesCont.lastChild);
+            const equiposCont = document.getElementById('equipos-container'); while (equiposCont.children.length > 1) equiposCont.removeChild(equiposCont.lastChild);
         }
         document.getElementById('btn-limpiar').addEventListener('click', () => { if(confirm("¿Borrar todo?")) limpiarFormularioCarga(); });
 
@@ -1682,7 +1739,7 @@
                 if(activeInputId === 'telefono') txt = txt.replace(/[^\d\-\s]/g, '');
                 if(activeInputId === 'contacto_cedula') txt = txt.replace(/\D/g, ''); 
                 if(activeInputId.startsWith('serial')) txt = txt.replace(/\s/g, '').toUpperCase().replace(/(ASIGNADO|POSVENTA)/g, '');
-                if(activeInputId === 'afiliado') txt = txt.replace(/\s/g, '').toUpperCase();
+                if(activeInputId.startsWith('afiliado')) txt = txt.replace(/\s/g, '').toUpperCase();
                 if(activeInputId === 'const_fecha') { const mf = txt.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if(mf) txt = mf[0].replace(/\-/g, '/'); }
                 if (txt) { document.getElementById(activeInputId).value = txt; if (activeInputId.startsWith('serial')) verificarSerialEnInventario(txt); }
             } catch (e) { console.error(e); } finally { ocrLoading.style.display = 'none'; }
@@ -1842,13 +1899,29 @@
             let cuentaInput = document.getElementById('cuenta'); cuentaInput.value = cuentaInput.value.replace(/\D/g, '');
             let errores = [];
             if (!/^[JGVE]\d{8,9}$/.test(rifInput.value)) { rifInput.classList.add('input-error'); errores.push("RIF inválido."); }
-            if (!/^(\d{8}|[JGVE]0\d{11,14}|PENDIENTE)$/i.test(document.getElementById('afiliado').value)) { document.getElementById('afiliado').classList.add('input-error'); errores.push("Afiliado inválido."); }
-            const arrSeriales = [];
-            document.querySelectorAll('.serial-input').forEach(si => {
-                let v = si.value.replace(/\s/g, '').toUpperCase();
-                if(v !== "") { if(!/^[A-Z0-9]{8,15}$/.test(v) || !/\d/.test(v)) { si.classList.add('input-error'); errores.push("Serial inválido: " + v); } else arrSeriales.push(v); }
+
+            let equiposValidos = 0;
+            document.querySelectorAll('.equipo-row').forEach((row, idx) => {
+                const afInput = row.querySelector('.afiliado-input');
+                const serInput = row.querySelector('.serial-input');
+                const afVal = afInput.value.replace(/\s/g, '').toUpperCase();
+                const serVal = serInput.value.replace(/\s/g, '').toUpperCase();
+                afInput.value = afVal;
+                serInput.value = serVal;
+
+                if (!/^(\d{8}|[JGVE]0\d{11,14}|PENDIENTE)$/i.test(afVal)) {
+                    afInput.classList.add('input-error');
+                    errores.push(`Afiliado inválido en fila ${idx + 1}: ${afVal || '(vacío)'}`);
+                }
+                if (!/^[A-Z0-9]{8,15}$/.test(serVal) || !/\d/.test(serVal)) {
+                    serInput.classList.add('input-error');
+                    errores.push(`Serial inválido en fila ${idx + 1}: ${serVal || '(vacío)'}`);
+                } else {
+                    equiposValidos++;
+                }
             });
-            if(arrSeriales.length === 0) { document.querySelector('.serial-input').classList.add('input-error'); errores.push("Debes ingresar al menos un serial válido."); }
+
+            if (equiposValidos === 0) errores.push("Debes ingresar al menos un par Afiliado + Serial válido.");
             if (!/^01\d{18}$/.test(cuentaInput.value)) { cuentaInput.classList.add('input-error'); errores.push("Cuenta Bancaria inválida (20 dígitos)."); }
             if (!/^0[1-9]\d{9}$/.test(document.getElementById('telefono').value.replace(/\D/g, ''))) { document.getElementById('telefono').classList.add('input-error'); errores.push("Teléfono inválido."); }
             if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(document.getElementById('correo').value.trim())) { document.getElementById('correo').classList.add('input-error'); errores.push("Correo inválido."); }
@@ -1867,7 +1940,13 @@
             if (!modoTcrs) {
                 archivosBase64 = await Promise.all(archivosMemoria.map(a => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ nombre: a.file.name || 'doc_' + Date.now(), mimeType: a.file.type, base64: r.result.split(',')[1] }); r.onerror = rej; r.readAsDataURL(a.file); })));
             }
-            const arrSeriales = Array.from(document.querySelectorAll('.serial-input')).map(si => si.value.replace(/\s/g, '').toUpperCase()).filter(Boolean);
+
+            const equipos = [];
+            document.querySelectorAll('.equipo-row').forEach(row => {
+                const afiliado = row.querySelector('.afiliado-input').value.replace(/\s/g, '').toUpperCase();
+                const serial = row.querySelector('.serial-input').value.replace(/\s/g, '').toUpperCase();
+                if (serial) equipos.push({ afiliado, serial });
+            });
 
             const payload = {
                 accion: modoTcrs ? "guardar_lote_tcrs" : "guardar",
@@ -1878,9 +1957,12 @@
                 usuario_actual: SESSION.usuario, comercio: document.getElementById('comercio').value,
                 direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
                 contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
-                contacto_cedula: document.getElementById('contacto_cedula').value, afiliado: document.getElementById('afiliado').value,
+                contacto_cedula: document.getElementById('contacto_cedula').value,
+                afiliado: equipos[0] ? equipos[0].afiliado : "",
+                seriales: equipos.map(eq => eq.serial),
+                equipos: equipos,
                 telefono: document.getElementById('telefono').value, correo: document.getElementById('correo').value.trim(),
-                seriales: arrSeriales, actividad: document.getElementById('actividad').value, cuenta: document.getElementById('cuenta').value,
+                actividad: document.getElementById('actividad').value, cuenta: document.getElementById('cuenta').value,
                 banco: document.getElementById('banco').value, modelo: document.getElementById('modelo').value,
                 comunicacion: document.getElementById('comunicacion').value, operadora: document.getElementById('operadora').value,
                 const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
