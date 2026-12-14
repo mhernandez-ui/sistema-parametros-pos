@@ -64,9 +64,19 @@
         .doc-tipo { font-size: 0.7rem; padding: 2px; border-radius: 3px; border: 1px solid #0d6efd; width: 100%; text-align: center; margin-top: 5px;}
         .btn-eliminar { position: absolute; top: -8px; right: 2px; background: #dc3545; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5;}
         
-        #indicador-recorte { background: #cfe2ff; color: #084298; border: 1px solid #b6d4fe; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 0.85rem; font-weight: bold; text-align: center; display: none;}
+        #indicador-recorte { background: #cfe2ff; color: #084298; border: 1px solid #b6d4fe; padding: 10px; border-radius: 5px; margin-bottom: 12px; font-size: 0.85rem; font-weight: bold; text-align: center; display: none;}
         #banner-tramite-vinculado { display: none; background: #d1e7dd; color: #0f5132; border: 2px solid #198754; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; font-weight: bold; }
         #box-info-desinstalacion { display: none; background: #fff3cd; border: 1px solid #ffecb5; color: #664d03; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.5; }
+
+        .checklist-box { padding: 9px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.82rem; border: 1px solid #dee2e6; background: #f8f9fa; }
+        .checklist-ok { background: #d1e7dd; border-color: #badbcc; color: #0f5132; }
+        .checklist-warn { background: #fff3cd; border-color: #ffecb5; color: #664d03; }
+        .chk-pill { display: inline-block; padding: 2px 7px; border-radius: 12px; font-size: 0.76rem; font-weight: bold; margin: 2px 3px 2px 0; }
+        .chk-pill-ok { background: #198754; color: #fff; }
+        .chk-pill-miss { background: #dc3545; color: #fff; }
+
+        .badge-exp-ok { background: #d1e7dd; color: #0f5132; padding: 3px 7px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; }
+        .badge-exp-warn { background: #f8d7da; color: #842029; padding: 3px 7px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; cursor: help; }
         
         .form-section-title { font-size: 0.95rem; color: #0d6efd; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 15px; margin-top: 10px; font-weight: bold;}
         .form-group { margin-bottom: 12px; }
@@ -98,10 +108,10 @@
         .inv-info { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
 
         .vista-tabla { flex-direction: column; padding: 20px; background: #f8f9fa; overflow-y: auto; align-items: center;}
-        .tabla-contenedor { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; width: 100%; max-width: 1400px;}
+        .tabla-contenedor { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; width: 100%; max-width: 1450px;}
         
         .filtros-container { display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 5px; border: 1px solid #dee2e6;}
-        .filtros-container input, .filtros-container select { padding: 8px; border: 1px solid #ccc; border-radius: 5px; flex: 1; min-width: 150px; font-size: 0.9rem;}
+        .filtros-container input, .filtros-container select { padding: 8px; border: 1px solid #ccc; border-radius: 5px; flex: 1; min-width: 140px; font-size: 0.9rem;}
         
         .kpi-row { display: flex; gap: 15px; margin: 12px 0; flex-wrap: wrap; }
         .kpi-card { flex: 1; min-width: 160px; padding: 14px 18px; border-radius: 8px; color: white; font-weight: bold; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
@@ -127,15 +137,17 @@
         .chip-tipo { display: inline-flex; align-items: center; gap: 8px; background: #e8f0fe; color: #084298; border: 1px solid #b6d4fe; padding: 6px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; margin: 4px; }
         .chip-tipo button { background: #dc3545; color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 0.75rem; line-height: 1; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 0.85rem;}
-        th, td { border: 1px solid #dee2e6; padding: 8px 10px; text-align: left; }
+        table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 0.84rem;}
+        th, td { border: 1px solid #dee2e6; padding: 7px 9px; text-align: left; }
         th { background-color: #e9ecef; color: #495057; }
         .fila-pendiente { background-color: #fff3cd !important; }
         .acciones-col { white-space: nowrap; text-align: center; } 
         
-        .btn-tabla { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem; margin-right: 3px; transition: 0.2s;}
+        .btn-tabla { padding: 5px 8px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.78rem; margin-right: 3px; transition: 0.2s;}
         .btn-editar { background: #0d6efd; color: #fff; border: 1px solid #0a58ca;}
         .btn-editar:hover { background: #0b5ed7; }
+        .btn-docs { background: #fd7e14; color: #fff; border: 1px solid #e06d0c; }
+        .btn-docs:hover { background: #e06d0c; }
         .btn-eliminar-registro { background: #dc3545; color: white; border: 1px solid #b02a37;}
         .btn-eliminar-registro:hover { background: #c82333; }
 
@@ -259,6 +271,9 @@
                     <span>🎯 <b>Recorte Mágico:</b> Enmarca el texto para la casilla <span id="campo-objetivo" style="text-decoration:underline;"></span></span>
                 </div>
 
+                <!-- CHECKLIST EN VIVO DE DOCUMENTOS -->
+                <div id="checklist-expediente" class="checklist-box checklist-warn"></div>
+
                 <div id="banner-tramite-vinculado"></div>
 
                 <form id="param-form">
@@ -339,7 +354,6 @@
                         <div class="form-group" style="flex: 1;"><label>Cédula de Contacto</label><input type="text" id="contacto_cedula" required></div>
                     </div>
 
-                    <!-- AFILIADO(S) Y SERIAL(ES) EMPAREJADOS -->
                     <div class="form-group" style="margin-bottom:6px;">
                         <div style="display:flex; gap:10px; margin-bottom:4px;">
                             <label style="flex:1; margin:0;">Nº Afiliado</label>
@@ -455,6 +469,11 @@
                         <option value="CARGADO">CARGADO</option>
                         <option value="VALIDADO">VALIDADO</option>
                     </select>
+                    <select id="filtro-expediente" onchange="aplicarFiltros()">
+                        <option value="">Todos los Expedientes</option>
+                        <option value="COMPLETO">✅ Expediente Completo</option>
+                        <option value="INCOMPLETO">⚠️ Expediente Incompleto</option>
+                    </select>
                     <select id="filtro-banco" onchange="aplicarFiltros()">
                         <option value="">Todos los Bancos</option>
                         <option value="BANCO DE VENEZUELA">Venezuela</option>
@@ -474,11 +493,11 @@
                         <tr>
                             <th id="th-checkbox" style="display:none;"><input type="checkbox" onclick="toggleAll(this)"></th>
                             <th>Fecha</th><th>Usuario</th><th>Tipo</th><th>Comercio</th><th>RIF</th><th>Afiliado</th>
-                            <th>Serial</th><th>Banco</th><th>Estatus</th><th>Acciones</th>
+                            <th>Serial</th><th>Banco</th><th>Expediente</th><th>Estatus</th><th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tbody-solicitudes">
-                        <tr><td colspan="11" style="text-align:center;">Cargando información...</td></tr>
+                        <tr><td colspan="12" style="text-align:center;">Cargando información...</td></tr>
                     </tbody>
                 </table>
                 
@@ -685,6 +704,24 @@
         </div>
     </div>
 
+    <!-- MODAL COMPLETAR EXPEDIENTE (SUBIR FALTANTES) -->
+    <div id="modal-completar-expediente" class="modal-overlay">
+        <div class="modal-content" style="width:580px;">
+            <h3 id="titulo-modal-docs">📎 Actualizar / Completar Expediente</h3>
+            <div id="info-estado-docs" class="checklist-box checklist-warn"></div>
+            <input type="hidden" id="docs_id_registro">
+            <div class="form-group">
+                <label>Seleccionar Archivo(s) Faltante(s)</label>
+                <input type="file" id="docs_file_input" multiple accept="image/*,application/pdf" onchange="prepararArchivosFaltantes(this.files)">
+            </div>
+            <div id="lista-archivos-faltantes" style="margin-bottom:15px;"></div>
+            <div style="display:flex; gap:10px;">
+                <button type="button" id="btn-subir-faltantes" class="btn-principal" style="background:#198754;" onclick="subirArchivosFaltantes()">⬆️ Subir a Drive y Actualizar</button>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-completar-expediente').style.display='none'">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL USUARIO / PERMISOS -->
     <div id="modal-usuario" class="modal-overlay">
         <div class="modal-content" style="width:500px;">
@@ -814,10 +851,7 @@
                     </div>
                 </div>
                 <div class="form-row" style="margin-bottom:12px;">
-                    <div class="form-group">
-                        <label>Tipo de Destino</label>
-                        <select id="desp_tipo" required><option value="COOPERADOR">Cooperador</option><option value="AGENCIA">Agencia Bancaria</option><option value="ALMACEN">Almacén Central</option></select>
-                    </div>
+                    <div class="form-group"><label>Tipo de Destino</label><select id="desp_tipo" required><option value="COOPERADOR">Cooperador</option><option value="AGENCIA">Agencia Bancaria</option><option value="ALMACEN">Almacén Central</option></select></div>
                     <div class="form-group"><label>Banco (Opcional)</label><input type="text" id="desp_banco" placeholder="Ej: BANESCO / GENÉRICO"></div>
                 </div>
                 <div class="form-group"><label>Nombre de Agencia o Cooperador</label><input type="text" id="desp_ubicacion" placeholder="Ej: MEGAPOS / SERVINET / AGENCIA CHACAO" required></div>
@@ -875,10 +909,11 @@
         let DATA_METRICAS = [];
         let DATA_USUARIOS_ADMIN = [];
         let TIPOS_VENTA_ACTIVOS = ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
+        let ARCHIVOS_FALTANTES_TEMP = [];
+        let REGISTRO_DOCS_ACTUAL = null;
         let PAGINA_ACTUAL = 1;
         const ITEMS_POR_PAGINA = 50;
 
-        // Reconexiones marcadas como soloEntrada (pasan directo a Instalación sin generar Salida)
         const SOLICITUDES_POR_PROCESADORA = {
             CREDICARD: [
                 { val: "RECONEXIÓN", soloEntrada: true },
@@ -906,24 +941,53 @@
 
         (function initFechas() {
             const hoy = new Date();
-            const yyyy = hoy.getFullYear();
-            const mm = String(hoy.getMonth() + 1).padStart(2, '0');
-            const dd = String(hoy.getDate()).padStart(2, '0');
+            const yyyy = hoy.getFullYear(), mm = String(hoy.getMonth() + 1).padStart(2, '0'), dd = String(hoy.getDate()).padStart(2, '0');
             document.getElementById('dash-mes').value = `${yyyy}-${mm}`;
             document.getElementById('rep-desde').value = `${yyyy}-${mm}-${dd}`;
             document.getElementById('rep-hasta').value = `${yyyy}-${mm}-${dd}`;
         })();
 
+        // ==========================================
+        // CHECKLIST DE DOCUMENTOS OBLIGATORIOS
+        // ==========================================
+        function obtenerDocsRequeridos(rifVal, esFirmaPersonal) {
+            const rif = String(rifVal || "").trim().toUpperCase();
+            const base = ["RIF", "CEDULA", "BANCO", "CONTRATO"];
+            if (rif.startsWith("J") || rif.startsWith("G") || esFirmaPersonal) {
+                base.push("CONSTITUTIVO");
+            }
+            return base;
+        }
+
+        function evaluarChecklistCarga() {
+            const rifVal = document.getElementById('rif').value;
+            const esFP = document.getElementById('chk-firma-personal').checked;
+            const requeridos = obtenerDocsRequeridos(rifVal, esFP);
+            const cargadosSet = new Set(Array.from(document.querySelectorAll('.galeria-item .doc-tipo')).map(s => s.value).filter(Boolean));
+            const faltantes = requeridos.filter(r => !cargadosSet.has(r));
+
+            const box = document.getElementById('checklist-expediente');
+            let pills = requeridos.map(r => `<span class="chk-pill ${cargadosSet.has(r) ? 'chk-pill-ok' : 'chk-pill-miss'}">${cargadosSet.has(r) ? '✓' : '✕'} ${r}</span>`).join('');
+
+            if (faltantes.length === 0) {
+                box.className = 'checklist-box checklist-ok';
+                box.innerHTML = `<b>✅ Expediente Completo:</b> ${pills}`;
+            } else {
+                box.className = 'checklist-box checklist-warn';
+                box.innerHTML = `<b>⚠️ Recaudos del Expediente:</b> ${pills}`;
+            }
+
+            return {
+                estatus: faltantes.length === 0 ? "COMPLETO" : `INCOMPLETO (Falta: ${faltantes.join(', ')})`,
+                cargados: Array.from(cargadosSet).join(',')
+            };
+        }
+
         function poblarSelectorTiposVenta(lista) {
             TIPOS_VENTA_ACTIVOS = (lista && lista.length) ? lista : ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
-            const sel = document.getElementById('tipo_venta');
-            const valPrevio = sel.value;
+            const sel = document.getElementById('tipo_venta'), valPrevio = sel.value;
             sel.innerHTML = '';
-            TIPOS_VENTA_ACTIVOS.forEach(t => {
-                const opt = document.createElement('option');
-                opt.value = t; opt.textContent = t;
-                sel.appendChild(opt);
-            });
+            TIPOS_VENTA_ACTIVOS.forEach(t => { const opt = document.createElement('option'); opt.value = t; opt.textContent = t; sel.appendChild(opt); });
             if (TIPOS_VENTA_ACTIVOS.includes(valPrevio)) sel.value = valPrevio;
         }
 
@@ -931,12 +995,10 @@
             const modulos = ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"];
             let primerModulo = null;
             modulos.forEach(m => {
-                const btn = document.getElementById(`nav-${m}`);
-                const permitido = SESSION.permisos.includes(m);
+                const btn = document.getElementById(`nav-${m}`), permitido = SESSION.permisos.includes(m);
                 btn.style.display = permitido ? "inline-block" : "none";
                 if (permitido && !primerModulo) primerModulo = m;
             });
-
             if (primerModulo) {
                 cambiarVista(primerModulo);
                 if (primerModulo === "dashboard") cargarMetricas(true);
@@ -945,34 +1007,24 @@
                 if (primerModulo === "reportes") cargarMetricas(false);
                 if (primerModulo === "admin") cargarAdmin();
             }
+            evaluarChecklistCarga();
         }
 
         document.getElementById('form-login').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('btn-login');
-            const errorDiv = document.getElementById('login-error');
+            const btn = document.getElementById('btn-login'), errorDiv = document.getElementById('login-error');
             btn.innerText = "Verificando..."; btn.disabled = true;
-
             const payload = { accion: "login", usuario: document.getElementById('login-user').value.trim(), clave: document.getElementById('login-pass').value.trim() };
-
             try {
                 const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await response.json();
                 if(data.status === "exito") {
                     SESSION.usuario = data.usuario;
                     SESSION.rol = String(data.rol || "operador").trim().toLowerCase();
-
                     const esAdmin = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
-                    const defaultPermisos = esAdmin
-                        ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"]
-                        : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
-
-                    SESSION.permisos = (Array.isArray(data.permisos) && data.permisos.length > 0)
-                        ? data.permisos
-                        : defaultPermisos;
-
+                    const defaultPermisos = esAdmin ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"] : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
+                    SESSION.permisos = (Array.isArray(data.permisos) && data.permisos.length > 0) ? data.permisos : defaultPermisos;
                     poblarSelectorTiposVenta(data.tipos_venta);
-
                     document.getElementById('user-display').innerText = `👤 ${data.usuario} (${data.rol})`;
                     document.getElementById('login-screen').style.display = "none";
                     document.getElementById('navbar').style.display = "flex";
@@ -992,8 +1044,110 @@
         }
 
         // ==========================================
+        // MÓDULO: COMPLETAR EXPEDIENTE (SUBIR FALTANTES)
+        // ==========================================
+        function abrirModalCompletarDocs(idUnico) {
+            const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
+            if (!reg) return;
+            REGISTRO_DOCS_ACTUAL = reg;
+            ARCHIVOS_FALTANTES_TEMP = [];
+            document.getElementById('docs_id_registro').value = reg.id;
+            document.getElementById('docs_file_input').value = '';
+            document.getElementById('lista-archivos-faltantes').innerHTML = '';
+            document.getElementById('titulo-modal-docs').innerText = `📎 Expediente: ${reg.comercio} (${reg.rif})`;
+
+            const req = obtenerDocsRequeridos(reg.rif, Boolean(reg.const_tomo || reg.const_numero));
+            const yaCargados = new Set(String(reg.docs_cargados || "").split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
+            const pills = req.map(r => `<span class="chk-pill ${yaCargados.has(r) ? 'chk-pill-ok' : 'chk-pill-miss'}">${yaCargados.has(r) ? '✓' : '✕'} ${r}</span>`).join('');
+            const infoBox = document.getElementById('info-estado-docs');
+            infoBox.className = reg.estatus_expediente === 'COMPLETO' ? 'checklist-box checklist-ok' : 'checklist-box checklist-warn';
+            infoBox.innerHTML = `<b>Estado Actual:</b> ${reg.estatus_expediente}<br><div style="margin-top:5px;">${pills}</div>`;
+
+            document.getElementById('modal-completar-expediente').style.display = 'flex';
+        }
+
+        function prepararArchivosFaltantes(fileList) {
+            Array.from(fileList).forEach(f => {
+                ARCHIVOS_FALTANTES_TEMP.push({ file: f, tipo: "" });
+            });
+            renderizarListaFaltantes();
+        }
+
+        function renderizarListaFaltantes() {
+            const cont = document.getElementById('lista-archivos-faltantes');
+            cont.innerHTML = '';
+            ARCHIVOS_FALTANTES_TEMP.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:6px; background:#f8f9fa; padding:6px 10px; border-radius:5px; border:1px solid #dee2e6;';
+                div.innerHTML = `
+                    <span style="flex:2; font-size:0.84rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${item.file.name}</span>
+                    <select onchange="ARCHIVOS_FALTANTES_TEMP[${idx}].tipo = this.value" style="flex:1; padding:5px; border-radius:4px; border:1px solid #0d6efd;">
+                        <option value="">¿Tipo?</option>
+                        <option value="RIF">RIF</option>
+                        <option value="CEDULA">Cédula Identidad</option>
+                        <option value="BANCO">Cert. Bancaria</option>
+                        <option value="CONTRATO">Contrato Físico</option>
+                        <option value="CONSTITUTIVO">Doc. Constitutivo</option>
+                        <option value="CORREO">Correo / Planilla</option>
+                        <option value="OTRO">Otro</option>
+                    </select>
+                    <button type="button" onclick="ARCHIVOS_FALTANTES_TEMP.splice(${idx},1); renderizarListaFaltantes();" style="background:#dc3545; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">✕</button>
+                `;
+                cont.appendChild(div);
+            });
+        }
+
+        async function subirArchivosFaltantes() {
+            if (ARCHIVOS_FALTANTES_TEMP.length === 0) return alert("Selecciona al menos un archivo para subir.");
+            if (ARCHIVOS_FALTANTES_TEMP.some(i => !i.tipo)) return alert("Selecciona el tipo de documento para cada archivo.");
+
+            const btn = document.getElementById('btn-subir-faltantes');
+            btn.innerText = "⏳ Subiendo a Drive..."; btn.disabled = true;
+
+            try {
+                const archivosBase64 = await Promise.all(ARCHIVOS_FALTANTES_TEMP.map(item => new Promise((res, rej) => {
+                    const r = new FileReader();
+                    r.onload = () => res({ nombre: item.file.name, mimeType: item.file.type, tipo: item.tipo, base64: r.result.split(',')[1] });
+                    r.onerror = rej;
+                    r.readAsDataURL(item.file);
+                })));
+
+                const yaCargados = new Set(String(REGISTRO_DOCS_ACTUAL.docs_cargados || "").split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
+                ARCHIVOS_FALTANTES_TEMP.forEach(item => yaCargados.add(item.tipo));
+
+                const req = obtenerDocsRequeridos(REGISTRO_DOCS_ACTUAL.rif, Boolean(REGISTRO_DOCS_ACTUAL.const_tomo || REGISTRO_DOCS_ACTUAL.const_numero));
+                const faltantes = req.filter(r => !yaCargados.has(r));
+                const nuevoEstatus = faltantes.length === 0 ? "COMPLETO" : `INCOMPLETO (Falta: ${faltantes.join(', ')})`;
+
+                const payload = {
+                    accion: "subir_faltantes",
+                    origen: document.getElementById('filtro-origen').value,
+                    id_registro: document.getElementById('docs_id_registro').value,
+                    archivos: archivosBase64,
+                    estatus_expediente: nuevoEstatus,
+                    docs_cargados: Array.from(yaCargados).join(',')
+                };
+
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    alert(`✅ Documentos subidos con éxito.\nEstado del expediente: ${nuevoEstatus}`);
+                    document.getElementById('modal-completar-expediente').style.display = 'none';
+                    cargarSolicitudes();
+                } else { alert("Error: " + data.mensaje); }
+            } catch (e) { alert("Error de conexión al subir archivos."); }
+            btn.innerText = "⬆️ Subir a Drive y Actualizar"; btn.disabled = false;
+        }
+
+        // ==========================================
         // MÓDULO: DESINSTALACIONES Y TCRS
         // ==========================================
+        function extraerRifPlatco(codPlatco) {
+            const limpio = String(codPlatco || "").trim().toUpperCase();
+            if (limpio.length <= 3) return limpio;
+            return limpio.slice(0, -3).replace(/^([A-Z])0/, '$1');
+        }
+
         function cargarTiposTCRS(procesadora) {
             const sel = document.getElementById('tcrs-gestion');
             sel.innerHTML = '<option value="">Seleccione tipo de solicitud...</option>';
@@ -1001,18 +1155,11 @@
             lista.forEach(item => {
                 const opt = document.createElement('option');
                 opt.value = item.val;
-                if (item.soloEntrada) {
-                    opt.textContent = item.val + " (Solo Entrada)";
-                    opt.dataset.soloEntrada = "1";
-                } else if (item.requiereEntrada) {
-                    opt.textContent = item.val + " (Salida + Entrada)";
-                    opt.dataset.entrada = "1";
-                } else {
-                    opt.textContent = item.val;
-                }
+                if (item.soloEntrada) { opt.textContent = item.val + " (Solo Entrada)"; opt.dataset.soloEntrada = "1"; }
+                else if (item.requiereEntrada) { opt.textContent = item.val + " (Salida + Entrada)"; opt.dataset.entrada = "1"; }
+                else { opt.textContent = item.val; }
                 sel.appendChild(opt);
             });
-
             const esCredicard = (procesadora === "CREDICARD");
             document.getElementById('lbl-tcrs-tel').innerText = esCredicard ? "Teléfono de Contacto (Obligatorio Credicard)" : "Teléfono de Contacto (Opcional)";
             document.getElementById('lbl-tcrs-correo').innerText = esCredicard ? "Correo de Contacto (Obligatorio Credicard)" : "Correo de Contacto (Opcional)";
@@ -1020,13 +1167,8 @@
         }
 
         function actualizarBotonTCRS() {
-            const sel = document.getElementById('tcrs-gestion');
-            const opt = sel.options[sel.selectedIndex];
-            const btn = document.getElementById('btn-enviar-tcrs');
-            const esSoloEntrada = opt && opt.dataset.soloEntrada === "1";
-            const esCredicard = (BANCO_PARQUE_ACTUAL === "CREDICARD");
-
-            // Si es Solo Entrada (Reconexión), oculta campos de desinstalación y quita required
+            const sel = document.getElementById('tcrs-gestion'), opt = sel.options[sel.selectedIndex], btn = document.getElementById('btn-enviar-tcrs');
+            const esSoloEntrada = opt && opt.dataset.soloEntrada === "1", esCredicard = (BANCO_PARQUE_ACTUAL === "CREDICARD");
             document.getElementById('grupo-tcrs-motivo').style.display = esSoloEntrada ? "none" : "block";
             document.getElementById('grupo-tcrs-obs').style.display = esSoloEntrada ? "none" : "block";
             document.getElementById('grupo-tcrs-contacto').style.display = esSoloEntrada ? "none" : "flex";
@@ -1034,19 +1176,9 @@
             document.getElementById('tcrs-telefono').required = !esSoloEntrada && esCredicard;
             document.getElementById('tcrs-correo').required = !esSoloEntrada && esCredicard;
 
-            if (esSoloEntrada) {
-                btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)";
-                btn.style.background = "#0dcaf0";
-                btn.style.color = "#000";
-            } else if (opt && opt.dataset.entrada === "1") {
-                btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)";
-                btn.style.background = "#0d6efd";
-                btn.style.color = "#fff";
-            } else {
-                btn.innerText = "💾 Guardar Desinstalación / Gestión";
-                btn.style.background = "#198754";
-                btn.style.color = "#fff";
-            }
+            if (esSoloEntrada) { btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)"; btn.style.background = "#0dcaf0"; btn.style.color = "#000"; }
+            else if (opt && opt.dataset.entrada === "1") { btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)"; btn.style.background = "#0d6efd"; btn.style.color = "#fff"; }
+            else { btn.innerText = "💾 Guardar Desinstalación / Gestión"; btn.style.background = "#198754"; btn.style.color = "#fff"; }
         }
 
         document.getElementById('form-consulta-parque').addEventListener('submit', async (e) => {
@@ -1059,8 +1191,7 @@
                 const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await response.json();
                 if (data.status === "exito") {
-                    INFO_PARQUE_ACTUAL = data.datos;
-                    BANCO_PARQUE_ACTUAL = procesadora;
+                    INFO_PARQUE_ACTUAL = data.datos; BANCO_PARQUE_ACTUAL = procesadora;
                     cargarTiposTCRS(procesadora);
                     document.getElementById('tcrs-archivo-nombre').innerText = data.archivo;
                     let htmlTabla = `<table style="width:100%; border-collapse: collapse; font-size:0.85rem;">`;
@@ -1088,60 +1219,21 @@
             selTipoSol.value = tipoGestion;
             document.getElementById('serial_base').value = serialSalida;
             const selMod = document.getElementById('modelo');
-            if (modeloSalida && Array.from(selMod.options).some(o => o.value === modeloSalida)) selMod.value = modeloSalida;
-            if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
-
-            cambiarVista('carga');
-        }
-
-        function extraerRifPlatco(codPlatco) {
-            const limpio = String(codPlatco || "").trim().toUpperCase();
-            if (limpio.length <= 3) return limpio;
-            // Elimina los últimos 3 dígitos y el cero inmediatamente después de la letra inicial
-            return limpio.slice(0, -3).replace(/^([A-Z])0/, '$1');
-        }
-
-        function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
-            limpiarFormularioCarga();
-            document.getElementById('id_tramite_vinculado').value = idTramite || "";
-            const banner = document.getElementById('banner-tramite-vinculado');
-            banner.innerHTML = idTramite
-                ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`
-                : `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
-            banner.style.display = 'block';
-
-            const selTipoSol = document.getElementById('tipo_solicitud');
-            if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
-                const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
-                selTipoSol.appendChild(opt);
-            }
-            selTipoSol.value = tipoGestion;
-            document.getElementById('serial_base').value = serialSalida;
-
-            // Detecta el modelo aunque venga con texto adicional (ej. "New 6210-Vat" -> "6210")
-            const selMod = document.getElementById('modelo');
             if (modeloSalida) {
                 const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
                 if (matchMod) selMod.value = matchMod.value;
             }
             if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
-
             cambiarVista('carga');
         }
 
         document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
             e.preventDefault();
             if(!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
+            const selGestion = document.getElementById('tcrs-gestion'), optSel = selGestion.options[selGestion.selectedIndex];
+            const soloEntrada = optSel?.dataset?.soloEntrada === "1", requiereEntrada = optSel?.dataset?.entrada === "1";
 
-            const selGestion = document.getElementById('tcrs-gestion');
-            const optSel = selGestion.options[selGestion.selectedIndex];
-            const soloEntrada = optSel?.dataset?.soloEntrada === "1";
-            const requiereEntrada = optSel?.dataset?.entrada === "1";
-
-            const valObj = (k) => {
-                const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.trim().toLowerCase() === k.toLowerCase());
-                return fk ? INFO_PARQUE_ACTUAL[fk] : "";
-            };
+            const valObj = (k) => { const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.trim().toLowerCase() === k.toLowerCase()); return fk ? INFO_PARQUE_ACTUAL[fk] : ""; };
             const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
 
             const serialSalida = String(isPlatco ? valObj("SERIAL FISICO") : valObj("SERIAL")).trim().toUpperCase();
@@ -1149,32 +1241,23 @@
             const operadoraSalida = document.getElementById('tcrs-operadora').value;
             const tipoGestion = selGestion.value;
 
-            // Si es Reconexión (Solo Entrada), salta directo a Nueva Instalación sin guardar en Desinstalaciones
             if (soloEntrada) {
-                document.getElementById('form-guardar-tcrs').reset();
-                document.getElementById('tcrs-resultado-box').style.display = 'none';
-                document.getElementById('tcrs-serial-buscar').value = "";
+                document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
                 pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, "");
                 return;
             }
 
             const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
-
             const codPlatco = valObj("COD_PLATCO");
             const payload = {
-                accion: "guardar_tcrs",
-                usuario_actual: SESSION.usuario,
-                procesadora: BANCO_PARQUE_ACTUAL,
+                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, procesadora: BANCO_PARQUE_ACTUAL,
                 banco: isPlatco ? valObj("ADQUIRIENTE PLATCO") : valObj("NOMBRE_BANCO"),
-                modelo: modeloSalida,
-                operadora: operadoraSalida,
-                serialSalida: serialSalida,
+                modelo: modeloSalida, operadora: operadoraSalida, serialSalida: serialSalida,
                 razonSocial: isPlatco ? valObj("NOMBRE COMERCIO") : valObj("NOMBRE_AFILIADO"),
                 afiliacion: isPlatco ? codPlatco : valObj("CODIGO_AFILIADO"),
                 terminal: isPlatco ? "" : valObj("NUMPOS"),
                 rif: isPlatco ? extraerRifPlatco(codPlatco) : valObj("RIF_AFILIADO"),
-                tipoGestion: tipoGestion,
-                motivo: document.getElementById('tcrs-motivo').value,
+                tipoGestion: tipoGestion, motivo: document.getElementById('tcrs-motivo').value,
                 observaciones: document.getElementById('tcrs-observaciones').value.trim(),
                 telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
                 correo: document.getElementById('tcrs-correo').value.trim()
@@ -1185,17 +1268,12 @@
                 const data = await response.json();
                 if (data.status === "exito") {
                     const idTramite = data.id_tramite || "";
-                    document.getElementById('form-guardar-tcrs').reset();
-                    document.getElementById('tcrs-resultado-box').style.display = 'none';
-                    document.getElementById('tcrs-serial-buscar').value = "";
-
+                    document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
                     if (requiereEntrada) {
                         alert(`✅ Salida registrada (${idTramite}).\n\nAhora carga los datos y recaudos del cliente entrante en Nueva Instalación.`);
                         pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite);
-                    } else {
-                        alert(`✅ Gestión guardada con éxito (${idTramite}).`);
-                    }
-                } else { alert(data.mensaje); }
+                    } else alert(`✅ Gestión guardada con éxito (${idTramite}).`);
+                } else alert(data.mensaje);
             } catch(e) { alert("Fallo de conexión."); } finally { actualizarBotonTCRS(); btn.disabled = false; }
         });
 
@@ -1208,12 +1286,7 @@
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_admin" }) });
                 const data = await res.json();
-                if (data.status === "exito") {
-                    DATA_USUARIOS_ADMIN = data.usuarios || [];
-                    poblarSelectorTiposVenta(data.tipos_venta);
-                    renderizarAdminUsuarios();
-                    renderizarAdminTipos();
-                }
+                if (data.status === "exito") { DATA_USUARIOS_ADMIN = data.usuarios || []; poblarSelectorTiposVenta(data.tipos_venta); renderizarAdminUsuarios(); renderizarAdminTipos(); }
             } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error al cargar.</td></tr>'; }
         }
         function renderizarAdminUsuarios() {
@@ -1528,7 +1601,7 @@
         }
         async function cargarSolicitudes() {
             const tbody = document.getElementById('tbody-solicitudes'), origen = document.getElementById('filtro-origen').value;
-            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
             const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
             document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
             document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
@@ -1544,24 +1617,29 @@
                         usuariosSet.forEach(u => selUsu.innerHTML += `<option value="${u}">${u}</option>`);
                     } else document.getElementById('filtro-usuario').style.display = 'none';
                     aplicarFiltros();
-                } else tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-            } catch(e) { tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
+                } else tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
+            } catch(e) { tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
         }
         function aplicarFiltros() {
             const txt = document.getElementById('filtro-buscar').value.toLowerCase(), est = document.getElementById('filtro-estatus').value;
+            const expF = document.getElementById('filtro-expediente').value;
             const bnc = document.getElementById('filtro-banco').value, usu = document.getElementById('filtro-usuario').value, fch = document.getElementById('filtro-fecha').value; 
             DATOS_FILTRADOS = DATA_SOLICITUDES.filter(reg => {
                 let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt);
                 let matchFch = true;
                 if (fch) { const [y, m, d] = fch.split('-'); matchFch = reg.fecha.split(' ')[0] === `${d}/${m}/${y}`; }
-                return matchTxt && (!est || reg.estatus === est) && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
+                let matchExp = true;
+                if (expF === "COMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase() === "COMPLETO";
+                if (expF === "INCOMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase().startsWith("INCOMPLETO");
+                return matchTxt && (!est || reg.estatus === est) && matchExp && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
             });
             PAGINA_ACTUAL = 1; renderizarTabla();
         }
         function renderizarTabla() {
             const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
+            const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
             if (DATOS_FILTRADOS.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;">No se encontraron resultados.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No se encontraron resultados.</td></tr>';
                 document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
                 document.getElementById('btn-prev-page').disabled = true; document.getElementById('btn-next-page').disabled = true; return;
             }
@@ -1575,9 +1653,19 @@
                 if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
                 let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
                 let estatusBadge = esValidado ? '<span style="color:green;font-weight:bold;">VALIDADO</span>' : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`;
-                let btnEdit = esValidado ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver</button>` : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')">✏️ Editar</button>`;
-                let btnDel = esValidado ? `<button class="btn-tabla" style="background:#ccc; color:white;" disabled>🔒</button>` : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')">🗑️ Borrar</button>`;
-                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.78rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${estatusBadge}</td><td class="acciones-col">${btnEdit}${btnDel}</td>`;
+                
+                let expHtml = '<span style="color:#6c757d; font-size:0.75rem;">N/A</span>';
+                if (!esDesinst) {
+                    const estExp = String(reg.estatus_expediente || "");
+                    if (estExp === "COMPLETO") expHtml = `<span class="badge-exp-ok">✅ Completo</span>`;
+                    else if (estExp.startsWith("INCOMPLETO")) expHtml = `<span class="badge-exp-warn" title="${estExp}">⚠️ Incompleto</span>`;
+                    else expHtml = `<span style="color:#6c757d; font-size:0.75rem;">${estExp || 'Sin verif.'}</span>`;
+                }
+
+                let btnDocs = (!esDesinst) ? `<button class="btn-tabla btn-docs" onclick="abrirModalCompletarDocs('${reg.id}')" title="Subir documentos faltantes">📎 Docs</button>` : '';
+                let btnEdit = esValidado ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver</button>` : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')">✏️</button>`;
+                let btnDel = esValidado ? `<button class="btn-tabla" style="background:#ccc; color:white;" disabled>🔒</button>` : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')">🗑️</button>`;
+                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${btnDocs}${btnEdit}${btnDel}</td>`;
                 tbody.appendChild(tr);
             });
             document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
@@ -1585,10 +1673,24 @@
         }
         function cambiarPagina(delta) { PAGINA_ACTUAL += delta; renderizarTabla(); }
         function toggleAll(source) { document.querySelectorAll('.chk-solicitud:not(:disabled)').forEach(c => c.checked = source.checked); }
+
         async function validarSeleccionadas() {
             const ids = Array.from(document.querySelectorAll('.chk-solicitud:checked:not(:disabled)')).map(chk => chk.value);
             if(ids.length === 0) return alert("Selecciona al menos una solicitud.");
-            if(!confirm(`¿Validar ${ids.length} solicitud(es)?`)) return;
+
+            // Alerta de confirmación si hay expedientes incompletos seleccionados
+            const incompletas = ids
+                .map(id => DATA_SOLICITUDES.find(r => r.id === id))
+                .filter(r => r && String(r.estatus_expediente || "").toUpperCase().startsWith("INCOMPLETO"));
+
+            if (incompletas.length > 0) {
+                const detalle = incompletas.map(r => `- ${r.comercio} (${r.estatus_expediente})`).slice(0, 5).join('\n');
+                const msg = `⚠️ ADVERTENCIA: Hay ${incompletas.length} solicitud(es) con EXPEDIENTE INCOMPLETO:\n\n${detalle}\n\n¿Deseas validarlas de todas formas?`;
+                if (!confirm(msg)) return;
+            } else {
+                if(!confirm(`¿Validar ${ids.length} solicitud(es)?`)) return;
+            }
+
             const origen = document.getElementById('filtro-origen').value, btn = document.getElementById('btn-validar-masivo');
             btn.innerText = "⏳ Validando..."; btn.disabled = true;
             try {
@@ -1597,12 +1699,10 @@
                 if(data.status === "exito") { alert("Solicitudes validadas."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
             } catch(e) { alert("Fallo de conexión."); } finally { btn.innerText = "✔️ Validar Seleccionadas"; btn.disabled = false; }
         }
+
         function verDetalleYEditar(idUnico) {
             const reg = DATA_SOLICITUDES.find(r => r.id === idUnico); if(!reg) return;
-            const origen = document.getElementById('filtro-origen').value;
-            const esDesinst = (origen === "DESINSTALACIONES");
-            const esValidado = (reg.estatus === 'VALIDADO');
-
+            const origen = document.getElementById('filtro-origen').value, esDesinst = (origen === "DESINSTALACIONES"), esValidado = (reg.estatus === 'VALIDADO');
             document.getElementById('modal-titulo').innerText = esValidado ? "👁️ Detalle de Solicitud (Solo Lectura)" : "📝 Editar Solicitud";
             ['id','comercio','rif','afiliado','banco','cuenta','modelo','comunicacion','operadora','contacto_nombre','contacto_cedula','telefono','correo','actividad','contribuyente','direccion'].forEach(k => { document.getElementById('edit_' + k).value = reg[k] || ''; });
             document.getElementById('edit_serial').value = reg.serial !== 'undefined' ? reg.serial : '';
@@ -1614,12 +1714,10 @@
             if (esDesinst) {
                 boxDes.innerHTML = `<b>ID Trámite:</b> ${reg.id} &nbsp;|&nbsp; <b>Procesadora:</b> ${reg.procesadora || 'N/A'} &nbsp;|&nbsp; <b>Terminal:</b> ${reg.terminal || 'N/A'}<br><b>Motivo:</b> ${reg.motivo || 'N/A'}<br><b>Observaciones:</b> ${reg.observaciones || 'Ninguna'}`;
                 boxDes.style.display = 'block';
-                document.getElementById('edit_cuenta').required = false;
-                document.getElementById('edit_rif').required = false;
+                document.getElementById('edit_cuenta').required = false; document.getElementById('edit_rif').required = false;
             } else {
                 boxDes.style.display = 'none';
-                document.getElementById('edit_cuenta').required = true;
-                document.getElementById('edit_rif').required = true;
+                document.getElementById('edit_cuenta').required = true; document.getElementById('edit_rif').required = true;
             }
 
             const btnDrive = document.getElementById('btn-abrir-drive-edit');
@@ -1694,6 +1792,7 @@
             if (val.startsWith('J') || val.startsWith('G')) { boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'block'; }
             else if (val.startsWith('V') || val.startsWith('E')) { boxFP.style.display = 'block'; secConst.style.display = chkFP.checked ? 'block' : 'none'; }
             else { boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'none'; }
+            evaluarChecklistCarga();
         }
         document.getElementById('rif').addEventListener('input', actualizarVisibilidadConstitutivo);
         document.getElementById('chk-firma-personal').addEventListener('change', actualizarVisibilidadConstitutivo);
@@ -1704,18 +1803,10 @@
 
         function agregarEquipo() {
             const container = document.getElementById('equipos-container');
-            const afiliadoBase = document.getElementById('afiliado').value.trim();
-            const ts = Date.now();
-            const div = document.createElement('div');
-            div.className = 'form-row equipo-row';
-            div.style.marginBottom = '6px';
-            div.innerHTML = `
-                <input type="text" class="afiliado-input" id="afiliado_${ts}" value="${afiliadoBase}" placeholder="Nº Afiliado" required style="flex:1;">
-                <input type="text" class="serial-input" id="serial_${ts}" placeholder="Serial POS" required style="flex:1.3;" onblur="verificarSerialEnInventario(this.value)">
-                <button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px; padding:8px;" title="Quitar fila">❌</button>
-            `;
-            container.appendChild(div);
-            div.querySelectorAll('input').forEach(bindFocusEvent);
+            const afiliadoBase = document.getElementById('afiliado').value.trim(), ts = Date.now();
+            const div = document.createElement('div'); div.className = 'form-row equipo-row'; div.style.marginBottom = '6px';
+            div.innerHTML = `<input type="text" class="afiliado-input" id="afiliado_${ts}" value="${afiliadoBase}" placeholder="Nº Afiliado" required style="flex:1;"><input type="text" class="serial-input" id="serial_${ts}" placeholder="Serial POS" required style="flex:1.3;" onblur="verificarSerialEnInventario(this.value)"><button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px; padding:8px;" title="Quitar fila">❌</button>`;
+            container.appendChild(div); div.querySelectorAll('input').forEach(bindFocusEvent);
         }
 
         function bindFocusEvent(input) {
@@ -1732,8 +1823,7 @@
         document.querySelectorAll('.form-group input, .form-group textarea').forEach(bindFocusEvent);
 
         function limpiarFormularioCarga() {
-            const tipoVentaActual = document.getElementById('tipo_venta').value;
-            const modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
+            const tipoVentaActual = document.getElementById('tipo_venta').value, modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
             form.reset();
             document.getElementById('id_tramite_vinculado').value = "";
             document.getElementById('banner-tramite-vinculado').style.display = "none";
@@ -1748,6 +1838,7 @@
             document.getElementById('box-firma-personal').style.display = 'none'; document.getElementById('chk-firma-personal').checked = false;
             document.getElementById('seccion-constitutivo').style.display = 'none'; document.getElementById('pdf-controls').style.display = 'none';
             const equiposCont = document.getElementById('equipos-container'); while (equiposCont.children.length > 1) equiposCont.removeChild(equiposCont.lastChild);
+            evaluarChecklistCarga();
         }
         document.getElementById('btn-limpiar').addEventListener('click', () => { if(confirm("¿Borrar todo?")) limpiarFormularioCarga(); });
 
@@ -1811,6 +1902,7 @@
             const sel = document.createElement('select'); sel.className = 'doc-tipo pendiente';
             sel.innerHTML = `<option value="">¿Tipo?</option><option value="RIF">RIF</option><option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option><option value="BANCO">Cert. Bancaria</option><option value="CEDULA">Cédula Identidad</option><option value="CONTRATO">Contrato Físico</option><option value="OTRO">Otro</option>`;
             sel.onchange = function() {
+                evaluarChecklistCarga();
                 if (this.value && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(this.value)) {
                     const ck = setInterval(() => { const a = archivosMemoria.find(x => x.id === id); if (a) { clearInterval(ck); ejecutarOCRAuto(a.renderedUrl, this.value); } }, 200);
                 }
@@ -1818,6 +1910,7 @@
             const btnDel = document.createElement('button'); btnDel.className = 'btn-eliminar'; btnDel.innerHTML = '×';
             btnDel.onclick = (e) => { e.stopPropagation(); eliminarArchivo(id); };
             wrapper.appendChild(btnDel); wrapper.appendChild(thumb); wrapper.appendChild(sel); galeria.appendChild(wrapper);
+            evaluarChecklistCarga();
         }
         function preRenderizarArchivo(file, url) {
             return new Promise((resolve) => {
@@ -1865,6 +1958,7 @@
             const item = document.querySelector(`.galeria-item[data-id="${id}"]`); if (item) item.remove();
             if (archivosMemoria.length === 0) { previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height); activeInputId = null; activeDocumentId = null; document.getElementById('pdf-controls').style.display = 'none'; }
             else mostrarArchivo(archivosMemoria[archivosMemoria.length - 1].id);
+            evaluarChecklistCarga();
         }
         async function ejecutarOCRAuto(src, tipoDoc) {
             ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo Datos... 🔍"; btnProcesar.disabled = true;
@@ -1946,23 +2040,12 @@
 
             let equiposValidos = 0;
             document.querySelectorAll('.equipo-row').forEach((row, idx) => {
-                const afInput = row.querySelector('.afiliado-input');
-                const serInput = row.querySelector('.serial-input');
-                const afVal = afInput.value.replace(/\s/g, '').toUpperCase();
-                const serVal = serInput.value.replace(/\s/g, '').toUpperCase();
-                afInput.value = afVal;
-                serInput.value = serVal;
-
-                if (!/^(\d{8}|[JGVE]0\d{11,14}|PENDIENTE)$/i.test(afVal)) {
-                    afInput.classList.add('input-error');
-                    errores.push(`Afiliado inválido en fila ${idx + 1}: ${afVal || '(vacío)'}`);
-                }
-                if (!/^[A-Z0-9]{8,15}$/.test(serVal) || !/\d/.test(serVal)) {
-                    serInput.classList.add('input-error');
-                    errores.push(`Serial inválido en fila ${idx + 1}: ${serVal || '(vacío)'}`);
-                } else {
-                    equiposValidos++;
-                }
+                const afInput = row.querySelector('.afiliado-input'), serInput = row.querySelector('.serial-input');
+                const afVal = afInput.value.replace(/\s/g, '').toUpperCase(), serVal = serInput.value.replace(/\s/g, '').toUpperCase();
+                afInput.value = afVal; serInput.value = serVal;
+                if (!/^(\d{8}|[JGVE]0\d{11,14}|PENDIENTE)$/i.test(afVal)) { afInput.classList.add('input-error'); errores.push(`Afiliado inválido en fila ${idx + 1}: ${afVal || '(vacío)'}`); }
+                if (!/^[A-Z0-9]{8,15}$/.test(serVal) || !/\d/.test(serVal)) { serInput.classList.add('input-error'); errores.push(`Serial inválido en fila ${idx + 1}: ${serVal || '(vacío)'}`); }
+                else equiposValidos++;
             });
 
             if (equiposValidos === 0) errores.push("Debes ingresar al menos un par Afiliado + Serial válido.");
@@ -1977,6 +2060,8 @@
             e.preventDefault();
             if (!validarDatos()) return;
             const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
+            const checkExp = evaluarChecklistCarga();
+
             btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Creando expediente y guardando...";
             btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
 
@@ -1998,6 +2083,8 @@
                 id_tramite: document.getElementById('id_tramite_vinculado').value,
                 tipo_venta: document.getElementById('tipo_venta').value,
                 origen: document.getElementById('origen_venta').value.trim().toUpperCase(),
+                estatus_expediente: checkExp.estatus,
+                docs_cargados: checkExp.cargados,
                 usuario_actual: SESSION.usuario, comercio: document.getElementById('comercio').value,
                 direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
                 contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
@@ -2018,7 +2105,7 @@
                 const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const resultado = await response.json();
                 if(resultado.status === "exito") {
-                    alert(modoTcrs ? "✅ Guardado en hoja temporal TCRS (e inventario actualizado)." : "✅ Solicitud guardada con éxito (e inventario actualizado).");
+                    alert((modoTcrs ? "✅ Guardado en hoja temporal TCRS." : "✅ Solicitud guardada con éxito.") + `\nEstado del expediente: ${checkExp.estatus}`);
                     limpiarFormularioCarga();
                 } else { alert(resultado.mensaje); }
             } catch (error) { alert("Fallo de conexión."); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
