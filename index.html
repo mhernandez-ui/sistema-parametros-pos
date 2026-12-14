@@ -703,6 +703,36 @@
                         <button type="button" id="btn-guardar-tipos" onclick="guardarTiposVentaBackend()" class="btn-cpos-directo" style="width:100%;">💾 Guardar Tipos de Venta</button>
                     </div>
                 </div>
+
+                <!-- BLOQUE 3: LOG DE ACTIVIDAD / AUDITORÍA IT -->
+                <div class="dash-card" style="margin-top:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <h3 style="margin:0; border:none; padding:0;">🛡️ Registro de Actividad (Auditoría IT)</h3>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <input type="text" id="log-filtro-buscar" placeholder="🔍 Filtrar usuario, acción o serial..." onkeyup="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
+                            <select id="log-filtro-modulo" onchange="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
+                                <option value="">Todos los Módulos</option>
+                                <option value="ACCESO">ACCESO</option>
+                                <option value="INSTALACIONES">INSTALACIONES</option>
+                                <option value="DESINSTALACIONES">DESINSTALACIONES</option>
+                                <option value="EXPEDIENTES">EXPEDIENTES</option>
+                                <option value="INVENTARIO">INVENTARIO</option>
+                                <option value="ADMIN">ADMIN</option>
+                            </select>
+                            <button type="button" onclick="cargarLogs()" class="btn-principal" style="flex:none; padding:6px 12px; font-size:0.85rem;">↻ Cargar Logs</button>
+                        </div>
+                    </div>
+                    <div style="max-height:360px; overflow-y:auto;">
+                        <table>
+                            <thead>
+                                <tr><th>Fecha</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Referencia</th><th>Detalle</th></tr>
+                            </thead>
+                            <tbody id="tbody-admin-logs">
+                                <tr><td colspan="7" style="text-align:center;">Cargando auditoría...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -941,6 +971,7 @@
         let DATA_INVENTARIO = [];
         let DATA_METRICAS = [];
         let DATA_USUARIOS_ADMIN = [];
+        let DATA_LOGS = [];
         let TIPOS_VENTA_ACTIVOS = ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
         let ARCHIVOS_FALTANTES_TEMP = [];
         let REGISTRO_DOCS_ACTUAL = null;
@@ -1266,6 +1297,8 @@
 
                 const payload = {
                     accion: "subir_faltantes",
+                    usuario_actual: SESSION.usuario,
+                    rol_actual: SESSION.rol,
                     origen: document.getElementById('filtro-origen').value,
                     id_registro: document.getElementById('docs_id_registro').value,
                     archivos: archivosBase64,
@@ -1395,7 +1428,7 @@
             const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
             const codPlatco = valObj("COD_PLATCO");
             const payload = {
-                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, procesadora: BANCO_PARQUE_ACTUAL,
+                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, procesadora: BANCO_PARQUE_ACTUAL,
                 banco: isPlatco ? valObj("ADQUIRIENTE PLATCO") : valObj("NOMBRE_BANCO"),
                 modelo: modeloSalida, operadora: operadoraSalida, serialSalida: serialSalida,
                 razonSocial: isPlatco ? valObj("NOMBRE COMERCIO") : valObj("NOMBRE_AFILIADO"),
@@ -1423,7 +1456,7 @@
         });
 
         // ==========================================
-        // MÓDULO: ADMINISTRACIÓN
+        // MÓDULO: ADMINISTRACIÓN Y LOGS DE AUDITORÍA
         // ==========================================
         async function cargarAdmin() {
             const tbody = document.getElementById('tbody-admin-usuarios');
@@ -1433,7 +1466,49 @@
                 const data = await res.json();
                 if (data.status === "exito") { DATA_USUARIOS_ADMIN = data.usuarios || []; poblarSelectorTiposVenta(data.tipos_venta); renderizarAdminUsuarios(); renderizarAdminTipos(); }
             } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error al cargar.</td></tr>'; }
+            cargarLogs();
         }
+
+        async function cargarLogs() {
+            const tbody = document.getElementById('tbody-admin-logs');
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Cargando auditoría... ⏳</td></tr>';
+            try {
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_logs" }) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    DATA_LOGS = data.datos || [];
+                    renderizarLogs();
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="7" style="color:red; text-align:center;">${data.mensaje}</td></tr>`;
+                }
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;">Error al cargar logs.</td></tr>';
+            }
+        }
+
+        function renderizarLogs() {
+            const txt = (document.getElementById('log-filtro-buscar').value || '').toLowerCase();
+            const mod = document.getElementById('log-filtro-modulo').value;
+            const filtrados = DATA_LOGS.filter(l => {
+                const mTxt = !txt || l.usuario.toLowerCase().includes(txt) || l.accion.toLowerCase().includes(txt) || l.referencia.toLowerCase().includes(txt) || l.detalle.toLowerCase().includes(txt);
+                const mMod = !mod || l.modulo.toUpperCase() === mod;
+                return mTxt && mMod;
+            });
+
+            const tbody = document.getElementById('tbody-admin-logs');
+            tbody.innerHTML = '';
+            if (filtrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sin registros de actividad.</td></tr>';
+                return;
+            }
+            filtrados.slice(0, 200).forEach(l => {
+                const colorAccion = l.accion.includes('FALLIDO') || l.accion.includes('ELIMINAR') ? '#dc3545' : '#0a58ca';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${l.fecha}</td><td><b>${l.usuario}</b></td><td>${l.rol}</td><td>${l.modulo}</td><td style="color:${colorAccion}; font-weight:bold;">${l.accion}</td><td>${l.referencia}</td><td style="font-size:0.8rem;">${l.detalle}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
         function renderizarAdminUsuarios() {
             const tbody = document.getElementById('tbody-admin-usuarios'); tbody.innerHTML = '';
             DATA_USUARIOS_ADMIN.forEach(u => {
@@ -1462,7 +1537,11 @@
         document.getElementById('form-usuario').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('btn-guardar-usuario'); btn.innerText = "Guardando..."; btn.disabled = true;
-            const payload = { accion: "guardar_usuario", usuario: document.getElementById('adm_user').value.trim(), clave: document.getElementById('adm_pass').value.trim(), rol: document.getElementById('adm_rol').value, permisos: Array.from(document.querySelectorAll('.chk-perm:checked')).map(c => c.value) };
+            const payload = {
+                accion: "guardar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol,
+                usuario: document.getElementById('adm_user').value.trim(), clave: document.getElementById('adm_pass').value.trim(),
+                rol: document.getElementById('adm_rol').value, permisos: Array.from(document.querySelectorAll('.chk-perm:checked')).map(c => c.value)
+            };
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await res.json();
@@ -1473,7 +1552,7 @@
         async function eliminarUsuarioAdmin(username) {
             if (!confirm(`¿Eliminar al usuario "${username}"?`)) return;
             try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar_usuario", usuario: username }) });
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, usuario: username }) });
                 const data = await res.json();
                 if (data.status === "exito") { alert("Usuario eliminado."); cargarAdmin(); } else alert("Error: " + data.mensaje);
             } catch (err) { alert("Error de conexión."); }
@@ -1491,9 +1570,9 @@
         async function guardarTiposVentaBackend() {
             const btn = document.getElementById('btn-guardar-tipos'); btn.innerText = "Guardando..."; btn.disabled = true;
             try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "guardar_tipos_venta", tipos_venta: TIPOS_VENTA_ACTIVOS }) });
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "guardar_tipos_venta", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, tipos_venta: TIPOS_VENTA_ACTIVOS }) });
                 const data = await res.json();
-                if (data.status === "exito") { poblarSelectorTiposVenta(data.tipos_venta); alert("✅ Tipos de Venta actualizados."); } else alert("Error: " + data.mensaje);
+                if (data.status === "exito") { poblarSelectorTiposVenta(data.tipos_venta); alert("✅ Tipos de Venta actualizados."); cargarLogs(); } else alert("Error: " + data.mensaje);
             } catch (e) { alert("Error de conexión."); }
             btn.innerText = "💾 Guardar Tipos de Venta"; btn.disabled = false;
         }
@@ -1680,7 +1759,7 @@
             e.preventDefault();
             const btn = document.getElementById('btn-guardar-despacho'); btn.innerText = "Guardando..."; btn.disabled = true;
             const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value.trim().toUpperCase(), ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
+            const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value.trim().toUpperCase(), ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await res.json();
@@ -1692,7 +1771,7 @@
             e.preventDefault();
             const btn = document.getElementById('btn-guardar-transferencia'); btn.innerText = "Procesando..."; btn.disabled = true;
             const seriales = document.getElementById('trans_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = { accion: "transferir_inventario", usuario_actual: SESSION.usuario, seriales, tipo_ubicacion: document.getElementById('trans_tipo').value, estatus: document.getElementById('trans_estatus').value, ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('trans_obs').value.trim() };
+            const payload = { accion: "transferir_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, tipo_ubicacion: document.getElementById('trans_tipo').value, estatus: document.getElementById('trans_estatus').value, ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('trans_obs').value.trim() };
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await res.json();
@@ -1834,7 +1913,7 @@
             const origen = document.getElementById('filtro-origen').value, btn = document.getElementById('btn-validar-masivo');
             btn.innerText = "⏳ Validando..."; btn.disabled = true;
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", origen, ids }) });
+                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, ids }) });
                 const data = await response.json();
                 if(data.status === "exito") { alert("Solicitudes validadas."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
             } catch(e) { alert("Fallo de conexión."); } finally { btn.innerText = "✔️ Validar Seleccionadas"; btn.disabled = false; }
@@ -1886,7 +1965,7 @@
             if(!confirm("¿ELIMINAR esta solicitud?")) return;
             const origen = document.getElementById('filtro-origen').value;
             try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar", origen, id_registro: idUnico }) });
+                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: idUnico }) });
                 const data = await response.json();
                 if(data.status === "exito") { alert("Eliminado."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
             } catch(e) { alert("Fallo de conexión."); }
@@ -1896,7 +1975,7 @@
             const origen = document.getElementById('filtro-origen').value, btn = document.getElementById('btn-guardar-edicion');
             btn.innerText = "Guardando..."; btn.disabled = true;
             const payload = {
-                accion: "actualizar", origen, id_registro: document.getElementById('edit_id').value,
+                accion: "actualizar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: document.getElementById('edit_id').value,
                 comercio: document.getElementById('edit_comercio').value, rif: document.getElementById('edit_rif').value,
                 afiliado: document.getElementById('edit_afiliado').value, serial: document.getElementById('edit_serial').value,
                 banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
@@ -2252,7 +2331,9 @@
                 origen: document.getElementById('origen_venta').value.trim().toUpperCase(),
                 estatus_expediente: checkExp.estatus,
                 docs_cargados: checkExp.cargados,
-                usuario_actual: SESSION.usuario, comercio: document.getElementById('comercio').value,
+                usuario_actual: SESSION.usuario,
+                rol_actual: SESSION.rol,
+                comercio: document.getElementById('comercio').value,
                 direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
                 contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
                 contacto_cedula: document.getElementById('contacto_cedula').value,
