@@ -1094,6 +1094,41 @@
             cambiarVista('carga');
         }
 
+        function extraerRifPlatco(codPlatco) {
+            const limpio = String(codPlatco || "").trim().toUpperCase();
+            if (limpio.length <= 3) return limpio;
+            // Elimina los últimos 3 dígitos y el cero inmediatamente después de la letra inicial
+            return limpio.slice(0, -3).replace(/^([A-Z])0/, '$1');
+        }
+
+        function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
+            limpiarFormularioCarga();
+            document.getElementById('id_tramite_vinculado').value = idTramite || "";
+            const banner = document.getElementById('banner-tramite-vinculado');
+            banner.innerHTML = idTramite
+                ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`
+                : `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+            banner.style.display = 'block';
+
+            const selTipoSol = document.getElementById('tipo_solicitud');
+            if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
+                const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
+                selTipoSol.appendChild(opt);
+            }
+            selTipoSol.value = tipoGestion;
+            document.getElementById('serial_base').value = serialSalida;
+
+            // Detecta el modelo aunque venga con texto adicional (ej. "New 6210-Vat" -> "6210")
+            const selMod = document.getElementById('modelo');
+            if (modeloSalida) {
+                const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
+                if (matchMod) selMod.value = matchMod.value;
+            }
+            if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
+
+            cambiarVista('carga');
+        }
+
         document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
             e.preventDefault();
             if(!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
@@ -1103,11 +1138,14 @@
             const soloEntrada = optSel?.dataset?.soloEntrada === "1";
             const requiereEntrada = optSel?.dataset?.entrada === "1";
 
-            const valObj = (k) => { const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.toLowerCase() === k.toLowerCase()); return fk ? INFO_PARQUE_ACTUAL[fk] : ""; };
+            const valObj = (k) => {
+                const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.trim().toLowerCase() === k.toLowerCase());
+                return fk ? INFO_PARQUE_ACTUAL[fk] : "";
+            };
             const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
 
-            const serialSalida = String(isPlatco ? valObj("Serial fisico") : valObj("SERIAL")).trim().toUpperCase();
-            const modeloSalida = String(valObj("MODELO") || valObj("Modelo")).trim().toUpperCase();
+            const serialSalida = String(isPlatco ? valObj("SERIAL FISICO") : valObj("SERIAL")).trim().toUpperCase();
+            const modeloSalida = String(isPlatco ? valObj("MODELO SIP") : valObj("MODELO")).trim();
             const operadoraSalida = document.getElementById('tcrs-operadora').value;
             const tipoGestion = selGestion.value;
 
@@ -1122,15 +1160,21 @@
 
             const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
 
+            const codPlatco = valObj("COD_PLATCO");
             const payload = {
-                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, procesadora: BANCO_PARQUE_ACTUAL,
-                banco: isPlatco ? valObj("Adquirente") : valObj("NOMBRE_BANCO"),
-                modelo: modeloSalida, operadora: operadoraSalida, serialSalida: serialSalida,
-                razonSocial: isPlatco ? valObj("Establecimiento") : valObj("NOMBRE_AFILIADO"),
-                afiliacion: isPlatco ? valObj("Codigo Platco") : valObj("CODIGO_AFILIADO"),
-                terminal: isPlatco ? valObj("Terminal") : valObj("NUMPOS"),
-                rif: isPlatco ? (String(valObj("Codigo Platco")).length > 3 ? String(valObj("Codigo Platco")).slice(0, -3) : "") : valObj("RIF_AFILIADO"),
-                tipoGestion: tipoGestion, motivo: document.getElementById('tcrs-motivo').value,
+                accion: "guardar_tcrs",
+                usuario_actual: SESSION.usuario,
+                procesadora: BANCO_PARQUE_ACTUAL,
+                banco: isPlatco ? valObj("ADQUIRIENTE PLATCO") : valObj("NOMBRE_BANCO"),
+                modelo: modeloSalida,
+                operadora: operadoraSalida,
+                serialSalida: serialSalida,
+                razonSocial: isPlatco ? valObj("NOMBRE COMERCIO") : valObj("NOMBRE_AFILIADO"),
+                afiliacion: isPlatco ? codPlatco : valObj("CODIGO_AFILIADO"),
+                terminal: isPlatco ? "" : valObj("NUMPOS"),
+                rif: isPlatco ? extraerRifPlatco(codPlatco) : valObj("RIF_AFILIADO"),
+                tipoGestion: tipoGestion,
+                motivo: document.getElementById('tcrs-motivo').value,
                 observaciones: document.getElementById('tcrs-observaciones').value.trim(),
                 telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
                 correo: document.getElementById('tcrs-correo').value.trim()
