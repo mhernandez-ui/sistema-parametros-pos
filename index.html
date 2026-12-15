@@ -480,11 +480,25 @@
                     <select id="filtro-banco" onchange="aplicarFiltros()">
                         <option value="">Todos los Bancos</option>
                         <option value="BANCO DE VENEZUELA">Venezuela</option>
+                        <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
                         <option value="MERCANTIL">Mercantil</option>
                         <option value="PROVINCIAL">Provincial</option>
                         <option value="BANCARIBE">Bancaribe</option>
+                        <option value="EXTERIOR">Exterior</option>
+                        <option value="CARONI">Caroní</option>
                         <option value="BANESCO">Banesco</option>
-                        <option value="R4">R4</option>
+                        <option value="PLAZA">Plaza</option>
+                        <option value="BFC">BFC Fondo Común</option>
+                        <option value="100% BANCO">100% Banco</option>
+                        <option value="DEL SUR">Del Sur</option>
+                        <option value="TESORO">Tesoro</option>
+                        <option value="BANCRECER">Bancrecer</option>
+                        <option value="R4">R4 (Antes Mi Banco)</option>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="BANCAMIGA">Bancamiga</option>
+                        <option value="BANPLUS">Banplus</option>
+                        <option value="BICENTENARIO">Bicentenario</option>
+                        <option value="BANFANB">Banfanb</option>
                         <option value="BNC">BNC Nacional de Crédito</option>
                     </select>
                     <select id="filtro-usuario" onchange="aplicarFiltros()"><option value="">Todos los Usuarios</option></select>
@@ -914,7 +928,33 @@
                 </div>
                 <div class="form-row" style="margin-bottom:12px;">
                     <div class="form-group"><label>Tipo de Destino</label><select id="desp_tipo" required><option value="COOPERADOR">Cooperador</option><option value="AGENCIA">Agencia Bancaria</option><option value="ALMACEN">Almacén Central</option></select></div>
-                    <div class="form-group"><label>Banco (Opcional)</label><input type="text" id="desp_banco" placeholder="Ej: BANESCO / GENÉRICO"></div>
+                    <div class="form-group">
+                        <label>Banco (Opcional)</label>
+                        <select id="desp_banco">
+                            <option value="GENÉRICO">GENÉRICO (Sin banco)</option>
+                            <option value="BANCO DE VENEZUELA">Venezuela</option>
+                            <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
+                            <option value="MERCANTIL">Mercantil</option>
+                            <option value="PROVINCIAL">Provincial</option>
+                            <option value="BANCARIBE">Bancaribe</option>
+                            <option value="EXTERIOR">Exterior</option>
+                            <option value="CARONI">Caroní</option>
+                            <option value="BANESCO">Banesco</option>
+                            <option value="PLAZA">Plaza</option>
+                            <option value="BFC">BFC Fondo Común</option>
+                            <option value="100% BANCO">100% Banco</option>
+                            <option value="DEL SUR">Del Sur</option>
+                            <option value="TESORO">Tesoro</option>
+                            <option value="BANCRECER">Bancrecer</option>
+                            <option value="R4">R4 (Antes Mi Banco)</option>
+                            <option value="ACTIVO">Activo</option>
+                            <option value="BANCAMIGA">Bancamiga</option>
+                            <option value="BANPLUS">Banplus</option>
+                            <option value="BICENTENARIO">Bicentenario</option>
+                            <option value="BANFANB">Banfanb</option>
+                            <option value="BNC">BNC Nacional de Crédito</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="form-group"><label>Nombre de Agencia o Cooperador</label><input type="text" id="desp_ubicacion" placeholder="Ej: MEGAPOS / SERVINET / AGENCIA CHACAO" required></div>
                 <div class="form-group"><label>Observaciones</label><input type="text" id="desp_obs"></div>
@@ -931,10 +971,38 @@
         <div class="modal-content" style="width:550px;">
             <h3>🔄 Transferencia Interna / Cambio de Estatus</h3>
             <form id="form-transferencia">
-                <div class="form-group"><label>Serial(es) a Transferir</label><textarea id="trans_seriales" rows="3" required></textarea></div>
+                <div class="form-group"><label>Serial(es) a Transferir (uno por línea o separados por coma)</label><textarea id="trans_seriales" rows="3" required></textarea></div>
                 <div class="form-row" style="margin-bottom:12px;">
                     <div class="form-group"><label>Nuevo Tipo de Ubicación</label><select id="trans_tipo" required><option value="AGENCIA">Agencia Bancaria</option><option value="COOPERADOR">Cooperador</option><option value="ALMACEN">Almacén Central</option></select></div>
                     <div class="form-group"><label>Nuevo Estatus</label><select id="trans_estatus" required><option value="DISPONIBLE">DISPONIBLE</option><option value="ASIGNADO">ASIGNADO</option><option value="DESINSTALADO">DESINSTALADO</option><option value="DAÑADO/DEVUELTO">DAÑADO/DEVUELTO</option></select></div>
+                </div>
+                <div class="form-group">
+                    <label>Banco (Opcional - asignar o cambiar)</label>
+                    <select id="trans_banco">
+                        <option value="">Mantener banco actual</option>
+                        <option value="GENÉRICO">GENÉRICO (Sin banco)</option>
+                        <option value="BANCO DE VENEZUELA">Venezuela</option>
+                        <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
+                        <option value="MERCANTIL">Mercantil</option>
+                        <option value="PROVINCIAL">Provincial</option>
+                        <option value="BANCARIBE">Bancaribe</option>
+                        <option value="EXTERIOR">Exterior</option>
+                        <option value="CARONI">Caroní</option>
+                        <option value="BANESCO">Banesco</option>
+                        <option value="PLAZA">Plaza</option>
+                        <option value="BFC">BFC Fondo Común</option>
+                        <option value="100% BANCO">100% Banco</option>
+                        <option value="DEL SUR">Del Sur</option>
+                        <option value="TESORO">Tesoro</option>
+                        <option value="BANCRECER">Bancrecer</option>
+                        <option value="R4">R4 (Antes Mi Banco)</option>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="BANCAMIGA">Bancamiga</option>
+                        <option value="BANPLUS">Banplus</option>
+                        <option value="BICENTENARIO">Bicentenario</option>
+                        <option value="BANFANB">Banfanb</option>
+                        <option value="BNC">BNC Nacional de Crédito</option>
+                    </select>
                 </div>
                 <div class="form-group"><label>Nueva Ubicación</label><input type="text" id="trans_ubicacion" required></div>
                 <div class="form-group"><label>Motivo / Observación</label><input type="text" id="trans_obs"></div>
@@ -1759,7 +1827,7 @@
             e.preventDefault();
             const btn = document.getElementById('btn-guardar-despacho'); btn.innerText = "Guardando..."; btn.disabled = true;
             const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value.trim().toUpperCase(), ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
+            const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value, ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await res.json();
@@ -1771,7 +1839,17 @@
             e.preventDefault();
             const btn = document.getElementById('btn-guardar-transferencia'); btn.innerText = "Procesando..."; btn.disabled = true;
             const seriales = document.getElementById('trans_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = { accion: "transferir_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, tipo_ubicacion: document.getElementById('trans_tipo').value, estatus: document.getElementById('trans_estatus').value, ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('trans_obs').value.trim() };
+            const payload = {
+                accion: "transferir_inventario",
+                usuario_actual: SESSION.usuario,
+                rol_actual: SESSION.rol,
+                seriales,
+                banco: document.getElementById('trans_banco').value,
+                tipo_ubicacion: document.getElementById('trans_tipo').value,
+                estatus: document.getElementById('trans_estatus').value,
+                ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
+                observaciones: document.getElementById('trans_obs').value.trim()
+            };
             try {
                 const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
                 const data = await res.json();
