@@ -327,6 +327,18 @@ function aplicarFiltros() {
     PAGINA_ACTUAL = 1; renderizarTabla();
 }
 
+function toggleMenuAcciones(btn, event) {
+    event.stopPropagation();
+    const menu = btn.nextElementSibling;
+    const estabaAbierto = menu.classList.contains('open');
+    document.querySelectorAll('.acciones-menu.open').forEach(m => m.classList.remove('open'));
+    if (!estabaAbierto) menu.classList.add('open');
+}
+
+document.addEventListener('click', () => {
+    document.querySelectorAll('.acciones-menu.open').forEach(m => m.classList.remove('open'));
+});
+
 function renderizarTabla() {
     const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
     const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
@@ -339,6 +351,7 @@ function renderizarTabla() {
     document.getElementById('paginacion-info').innerText = `Página ${PAGINA_ACTUAL} de ${totalPaginas} (${DATOS_FILTRADOS.length} registros)`;
     const paginaDatos = DATOS_FILTRADOS.slice((PAGINA_ACTUAL - 1) * ITEMS_POR_PAGINA, PAGINA_ACTUAL * ITEMS_POR_PAGINA);
     const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
+
     paginaDatos.forEach(reg => {
         const esValidado = (reg.estatus === "VALIDADO");
         const esPropia = String(reg.usuario || '').trim().toLowerCase() === SESSION.usuario.toLowerCase();
@@ -361,11 +374,27 @@ function renderizarTabla() {
             else expHtml = `<span style="color:#6c757d; font-size:0.75rem;">${estExp || 'Sin verif.'}</span>`;
         }
 
-        let btnCposMail = (!esDesinst && puedeGestionar) ? `<button class="btn-tabla" style="background:#198754; color:#fff;" onclick="abrirModalCorreoPago('${reg.id}')" title="Marcar CPOS y generar correo a Tesorería">📧 CPOS</button>` : '';
-        let btnDocs = (!esDesinst && puedeGestionar) ? `<button class="btn-tabla btn-docs" onclick="abrirModalCompletarDocs('${reg.id}')" title="Subir documentos faltantes">📎 Docs</button>` : '';
-        let btnEdit = (esValidado || !puedeGestionar) ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver</button>` : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')">✏️</button>`;
-        let btnDel = (!puedeGestionar) ? '' : (esValidado ? `<button class="btn-tabla" style="background:#ccc; color:white;" disabled>🔒</button>` : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')">🗑️</button>`);
-        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${btnCposMail}${btnDocs}${btnEdit}${btnDel}</td>`;
+        let opcionesMenu = '';
+        if (!esDesinst && puedeGestionar) {
+            opcionesMenu += `<button type="button" onclick="abrirModalCorreoPago('${reg.id}')">📧 Reportar CPOS / Pago</button>`;
+            opcionesMenu += `<button type="button" onclick="abrirModalCompletarDocs('${reg.id}')">📎 Documentos / Faltantes</button>`;
+        }
+        if (esValidado || !puedeGestionar) {
+            opcionesMenu += `<button type="button" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver Detalle</button>`;
+        } else {
+            opcionesMenu += `<button type="button" onclick="verDetalleYEditar('${reg.id}')">✏️ Editar Solicitud</button>`;
+        }
+        if (puedeGestionar && !esValidado) {
+            opcionesMenu += `<button type="button" class="accion-eliminar" onclick="eliminarRegistro('${reg.id}')">🗑️ Eliminar</button>`;
+        }
+
+        const menuAcciones = `
+            <div class="acciones-dropdown">
+                <button type="button" class="btn-acciones-toggle" onclick="toggleMenuAcciones(this, event)">Acciones ▾</button>
+                <div class="acciones-menu">${opcionesMenu}</div>
+            </div>`;
+
+        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
         tbody.appendChild(tr);
     });
     document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
