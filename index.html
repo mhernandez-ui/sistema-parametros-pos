@@ -5,171 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema POS - Credicard / Platco</title>
     
+    <link rel="stylesheet" href="styles.css?v=1">
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
-
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; height: 100vh; overflow: hidden; display: flex; flex-direction: column;}
-        
-        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #212529; display: flex; align-items: center; justify-content: center; z-index: 9999; }
-        .login-box { background: white; padding: 40px; border-radius: 10px; width: 300px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); text-align: center;}
-        .login-box h2 { margin-top: 0; color: #0d6efd;}
-        .login-box input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 1rem;}
-        .login-box button { width: 100%; padding: 10px; background: #0d6efd; color: white; border: none; border-radius: 5px; font-size: 1.1rem; cursor: pointer; font-weight: bold;}
-        
-        .navbar { background: #0d6efd; color: white; padding: 8px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-        .nav-brand { font-size: 1.15rem; font-weight: bold; }
-        .nav-menu { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-        .nav-menu button { background: none; border: none; color: white; padding: 7px 11px; cursor: pointer; font-size: 0.88rem; border-radius: 5px; transition: 0.2s;}
-        .nav-menu button:hover, .nav-menu button.active { background: rgba(255,255,255,0.22); font-weight: bold; }
-        .nav-user { font-size: 0.85rem; background: #0a58ca; padding: 5px 10px; border-radius: 20px; margin-left: 6px;}
-
-        #app-container { display: flex; flex: 1; height: calc(100vh - 50px); }
-        .vista { display: none; width: 100%; height: 100%; }
-        .vista.active { display: flex; }
-
-        .visor { flex: 1; border-right: 2px solid #ccc; display: flex; flex-direction: column; background: #e9ecef; position: relative; overflow: hidden;}
-        .formulario { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; background: #ffffff; }
-        
-        .toolbar { background: #dee2e6; padding: 10px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #ccc; z-index: 20; flex-wrap: wrap;}
-        .btn-agregar { background: #198754; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.88rem;}
-        .btn-extraer-pdf { background: #6f42c1; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.88rem; display: none; }
-        .btn-extraer-pdf:hover { background: #59339d; }
-        .ocr-toggle { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 0.85rem; color: #495057; cursor: pointer; background: #e9ecef; padding: 5px 10px; border-radius: 5px; border: 1px solid #ced4da;}
-
-        #drop-zone-overlay { flex: 1; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: 1.1rem; text-align: center; padding: 20px;}
-        #preview-container { flex: 1; display: none; flex-direction: column; height: 100%; position: relative;}
-        
-        #viewer-area { flex: 1; position: relative; overflow: hidden; background: #d7dadd; }
-        .preview-wrapper { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: auto; padding: 20px; }
-        
-        #canvas-container { margin: 0 auto; position: relative; box-shadow: 0 4px 10px rgba(0,0,0,0.3); background: #fff; display: none;}
-        #preview-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
-        #selection-box { position: absolute; border: 2px dashed #0d6efd; background: rgba(13, 110, 253, 0.2); pointer-events: none; display: none; z-index: 10;}
-        
-        .map-zoom-controls { position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
-        .btn-map-zoom { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(0,0,0,0.2); border-radius: 8px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;}
-        .btn-map-zoom:hover { background: rgba(255, 255, 255, 1); }
-
-        #pdf-controls { display: none; flex-direction: column; gap: 5px; align-items: center; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(0,0,0,0.2); border-radius: 8px; padding: 5px; margin-bottom: 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
-        #pdf-page-indicator { font-size: 0.8rem; font-weight: bold; color: #0d6efd; }
-        .pdf-nav-btn { width: 30px; height: 30px; background: #e9ecef; border: 1px solid #ccc; border-radius: 5px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;}
-        
-        #ocr-loading { display: none; position: absolute; top: 20px; right: 20px; background: #ffc107; color: #000; padding: 8px 15px; border-radius: 5px; font-weight: bold; font-size: 0.9rem; z-index: 60;}
-        
-        .galeria { height: 115px; flex-shrink: 0; display: flex; gap: 15px; padding: 15px 10px; overflow-x: auto; overflow-y: hidden; background: #f8f9fa; border-top: 1px solid #ccc; z-index: 20;}
-        .galeria-item { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 82px;}
-        .thumb { width: 60px; height: 60px; object-fit: cover; cursor: pointer; border: 3px solid transparent; border-radius: 5px; background: #fff;}
-        .thumb.active { border-color: #0d6efd; transform: scale(1.05);}
-        .thumb.pdf-icon { display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: bold; color: #dc3545; background: #fff;}
-        .doc-tipo { font-size: 0.7rem; padding: 2px; border-radius: 3px; border: 1px solid #0d6efd; width: 100%; text-align: center; margin-top: 5px;}
-        .btn-eliminar { position: absolute; top: -8px; right: 2px; background: #dc3545; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 5;}
-        
-        #indicador-recorte { background: #cfe2ff; color: #084298; border: 1px solid #b6d4fe; padding: 10px; border-radius: 5px; margin-bottom: 12px; font-size: 0.85rem; font-weight: bold; text-align: center; display: none;}
-        #banner-tramite-vinculado { display: none; background: #d1e7dd; color: #0f5132; border: 2px solid #198754; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 0.88rem; font-weight: bold; }
-        #box-info-desinstalacion { display: none; background: #fff3cd; border: 1px solid #ffecb5; color: #664d03; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.86rem; line-height: 1.5; }
-
-        .checklist-box { padding: 9px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.82rem; border: 1px solid #dee2e6; background: #f8f9fa; }
-        .checklist-ok { background: #d1e7dd; border-color: #badbcc; color: #0f5132; }
-        .checklist-warn { background: #fff3cd; border-color: #ffecb5; color: #664d03; }
-        .chk-pill { display: inline-block; padding: 2px 7px; border-radius: 12px; font-size: 0.76rem; font-weight: bold; margin: 2px 3px 2px 0; }
-        .chk-pill-ok { background: #198754; color: #fff; }
-        .chk-pill-miss { background: #dc3545; color: #fff; }
-
-        .badge-exp-ok { background: #d1e7dd; color: #0f5132; padding: 3px 7px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; }
-        .badge-exp-warn { background: #f8d7da; color: #842029; padding: 3px 7px; border-radius: 10px; font-size: 0.75rem; font-weight: bold; white-space: nowrap; cursor: help; }
-        
-        .form-section-title { font-size: 0.95rem; color: #0d6efd; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 15px; margin-top: 10px; font-weight: bold;}
-        .form-group { margin-bottom: 12px; }
-        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.8rem; color: #333; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; font-size: 0.95rem; transition: 0.3s;}
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #0d6efd; background-color: #e8f0fe; outline: none; box-shadow: 0 0 8px rgba(13,110,253,0.3);}
-        .input-error { border-color: #dc3545 !important; background-color: #f8d7da !important; }
-        .form-row { display: flex; gap: 10px; align-items: flex-end;}
-        .form-row .form-group { flex: 1; margin-bottom: 0;}
-        .botones-accion { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-        .btn-principal { background-color: #0d6efd; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 2; font-weight: bold;}
-        .btn-secundario { background-color: #dc3545; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 1; font-weight: bold;}
-        .btn-cpos-directo { background-color: #198754; color: white; padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.95rem; flex: 1.5; font-weight: bold;}
-        
-        .box-modo-temporal { background: #fff3cd; border: 1px solid #ffecb5; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 0.85rem; color: #664d03; }
-        .box-modo-temporal label.chk-label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin-top: 8px; font-weight: bold; color: #664d03; }
-        .box-modo-temporal input[type="checkbox"] { width: auto; cursor: pointer; }
-
-        .selector-origen-box { background: #fff3cd; border: 2px solid #ffc107; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: bold; color: #664d03; }
-        .selector-origen-box select { padding: 5px 8px; border: 1px solid #d39e00; border-radius: 4px; font-weight: bold; background: #fff; cursor: pointer; }
-
-        #box-firma-personal { display: none; background: #e8f0fe; border: 1px solid #b6d4fe; padding: 10px 12px; border-radius: 5px; margin-bottom: 12px; font-size: 0.85rem; color: #084298; font-weight: bold; }
-        #box-firma-personal label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
-        #box-firma-personal input { width: auto; cursor: pointer; }
-
-        #alerta-inventario-serial { display: none; padding: 8px 12px; border-radius: 5px; font-size: 0.82rem; font-weight: bold; margin-top: 6px; }
-        .inv-ok { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
-        .inv-warn { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
-        .inv-info { background: #e2e3e5; color: #41464b; border: 1px solid #d3d6d8; }
-
-        .vista-tabla { flex-direction: column; padding: 20px; background: #f8f9fa; overflow-y: auto; align-items: center;}
-        .tabla-contenedor { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; width: 100%; max-width: 1450px;}
-        
-        .filtros-container { display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 5px; border: 1px solid #dee2e6;}
-        .filtros-container input, .filtros-container select { padding: 8px; border: 1px solid #ccc; border-radius: 5px; flex: 1; min-width: 140px; font-size: 0.9rem;}
-        
-        .kpi-row { display: flex; gap: 15px; margin: 12px 0; flex-wrap: wrap; }
-        .kpi-card { flex: 1; min-width: 160px; padding: 14px 18px; border-radius: 8px; color: white; font-weight: bold; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
-        .kpi-total { background: #0d6efd; }
-        .kpi-disp { background: #198754; }
-        .kpi-pend { background: #fd7e14; }
-        .kpi-asig { background: #6c757d; }
-        .kpi-num { font-size: 1.7rem; }
-
-        .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 15px; }
-        .dash-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .dash-card h3 { margin: 0 0 12px 0; font-size: 1rem; color: #0d6efd; border-bottom: 1px solid #eee; padding-bottom: 8px; }
-        .bar-bg { width: 100%; height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin-top: 4px; }
-        .bar-fill { height: 100%; background: #0d6efd; border-radius: 4px; }
-
-        .reporte-box { background: #212529; color: #f8f9fa; padding: 18px; border-radius: 8px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; max-height: 55vh; overflow-y: auto; line-height: 1.45; }
-
-        .admin-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 15px; }
-        @media (max-width: 900px) { .admin-grid { grid-template-columns: 1fr; } }
-        .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dee2e6; }
-        .perm-grid label { display: flex; align-items: center; gap: 6px; font-weight: normal; font-size: 0.85rem; margin: 0; cursor: pointer; }
-        .perm-grid input { width: auto; }
-        .chip-tipo { display: inline-flex; align-items: center; gap: 8px; background: #e8f0fe; color: #084298; border: 1px solid #b6d4fe; padding: 6px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; margin: 4px; }
-        .chip-tipo button { background: #dc3545; color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 0.75rem; line-height: 1; }
-
-        table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 0.84rem;}
-        th, td { border: 1px solid #dee2e6; padding: 7px 9px; text-align: left; }
-        th { background-color: #e9ecef; color: #495057; }
-        .fila-pendiente { background-color: #fff3cd !important; }
-        .acciones-col { white-space: nowrap; text-align: center; } 
-        
-        .btn-tabla { padding: 5px 8px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.78rem; margin-right: 3px; transition: 0.2s;}
-        .btn-editar { background: #0d6efd; color: #fff; border: 1px solid #0a58ca;}
-        .btn-editar:hover { background: #0b5ed7; }
-        .btn-docs { background: #fd7e14; color: #fff; border: 1px solid #e06d0c; }
-        .btn-docs:hover { background: #e06d0c; }
-        .btn-eliminar-registro { background: #dc3545; color: white; border: 1px solid #b02a37;}
-        .btn-eliminar-registro:hover { background: #c82333; }
-
-        .paginacion-container { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px; }
-        .paginacion-container button { padding: 8px 15px; border: none; background: #0d6efd; color: white; border-radius: 5px; cursor: pointer; font-weight: bold;}
-        .paginacion-container button:disabled { background: #ccc; cursor: not-allowed; }
-        #paginacion-info { font-size: 0.9rem; font-weight: bold; color: #495057; }
-
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center;}
-        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 700px; max-width: 95%; max-height: 90vh; overflow-y: auto;}
-        .modal-content h3 { margin-top: 0; color: #0d6efd; border-bottom: 1px solid #ccc; padding-bottom: 10px;}
-        
-        .detalle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-size: 0.9rem;}
-        
-        .tcrs-panel { max-width: 850px; margin: 0 auto;}
-        .tcrs-resultado-box { background: #e8f0fe; padding: 20px; border-radius: 8px; border: 1px solid #b6d4fe; margin-top: 20px; display: none;}
-        .tcrs-form-box { background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #ccc; margin-top: 15px;}
-        #seccion-constitutivo { display: none; background: #fdfdfe; padding: 15px; border-radius: 8px; border: 1px dashed #0d6efd; margin-bottom: 15px;}
-    </style>
 </head>
 <body>
 
@@ -213,13 +53,11 @@
                         <button onclick="cargarMetricas(true)" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
                     </div>
                 </div>
-
                 <div class="kpi-row">
                     <div class="kpi-card kpi-total"><span>Total Solicitudes (Mes)</span><span class="kpi-num" id="dash-kpi-total">0</span></div>
                     <div class="kpi-card kpi-disp"><span>Procesadas (Validado)</span><span class="kpi-num" id="dash-kpi-proc">0</span></div>
                     <div class="kpi-card kpi-pend"><span>Pendientes (Cargado)</span><span class="kpi-num" id="dash-kpi-pend">0</span></div>
                 </div>
-
                 <div class="dash-grid">
                     <div class="dash-card"><h3>👤 Solicitudes por Usuario</h3><div id="dash-por-usuario">Cargando...</div></div>
                     <div class="dash-card"><h3>🏦 Solicitudes por Banco</h3><div id="dash-por-banco">Cargando...</div></div>
@@ -251,7 +89,6 @@
                                 <div id="selection-box"></div>
                             </div>
                         </div>
-                        
                         <div class="map-zoom-controls" id="zoom-controls" style="display: none;">
                             <div id="pdf-controls">
                                 <span id="pdf-page-indicator">1 / 1</span>
@@ -274,9 +111,7 @@
                 <div id="indicador-recorte">
                     <span>🎯 <b>Recorte Mágico:</b> Enmarca el texto para la casilla <span id="campo-objetivo" style="text-decoration:underline;"></span></span>
                 </div>
-
                 <div id="checklist-expediente" class="checklist-box checklist-warn"></div>
-
                 <div id="banner-tramite-vinculado"></div>
 
                 <form id="param-form">
@@ -604,7 +439,6 @@
                                     </select>
                                 </div>
                             </div>
-
                             <div class="form-group" id="grupo-tcrs-motivo">
                                 <label>Motivo de Desinstalación</label>
                                 <select id="tcrs-motivo" required>
@@ -623,14 +457,11 @@
                                     <option value="12. Motivo No Especificado">12. Motivo No Especificado</option>
                                 </select>
                             </div>
-
                             <div class="form-group" id="grupo-tcrs-obs"><label>Observaciones</label><textarea id="tcrs-observaciones" rows="2" placeholder="Detalles adicionales de la gestión..."></textarea></div>
-
                             <div class="form-row" id="grupo-tcrs-contacto" style="margin-bottom:12px;">
                                 <div class="form-group"><label id="lbl-tcrs-tel">Teléfono de Contacto</label><input type="text" id="tcrs-telefono"></div>
                                 <div class="form-group"><label id="lbl-tcrs-correo">Correo de Contacto</label><input type="email" id="tcrs-correo"></div>
                             </div>
-
                             <button type="submit" class="btn-principal" id="btn-enviar-tcrs" style="width:100%; margin-top:5px; background:#198754;">💾 Guardar Desinstalación</button>
                         </form>
                     </div>
@@ -649,13 +480,11 @@
                         <button onclick="cargarInventario()" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
                     </div>
                 </div>
-
                 <div class="kpi-row">
                     <div class="kpi-card kpi-total"><span>Total Registrados</span><span class="kpi-num" id="kpi-inv-total">0</span></div>
                     <div class="kpi-card kpi-disp"><span>Disponibles</span><span class="kpi-num" id="kpi-inv-disp">0</span></div>
                     <div class="kpi-card kpi-asig"><span>Asignados / Otros</span><span class="kpi-num" id="kpi-inv-asig">0</span></div>
                 </div>
-
                 <div class="filtros-container">
                     <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación o Banco..." onkeyup="aplicarFiltrosInventario()">
                     <select id="inv-filtro-estatus" onchange="aplicarFiltrosInventario()">
@@ -672,7 +501,6 @@
                         <option value="DIGITEL">DIGITEL</option><option value="MOVISTAR">MOVISTAR</option><option value="MOVILNET">MOVILNET</option>
                     </select>
                 </div>
-
                 <table>
                     <thead>
                         <tr>
@@ -694,7 +522,6 @@
                     <h2 style="margin: 0; color: #0d6efd;">📈 Reportería (Resumen WhatsApp)</h2>
                     <button onclick="cargarMetricas(false)" class="btn-principal" style="flex:none; padding:8px 14px;">↻ Recargar Datos</button>
                 </div>
-
                 <div class="filtros-container">
                     <div class="form-group" style="margin:0; flex:1;"><label>Desde</label><input type="date" id="rep-desde" onchange="generarReporteWhatsApp()"></div>
                     <div class="form-group" style="margin:0; flex:1;"><label>Hasta</label><input type="date" id="rep-hasta" onchange="generarReporteWhatsApp()"></div>
@@ -718,11 +545,9 @@
                         </select>
                     </div>
                 </div>
-
                 <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
                     <button id="btn-copiar-reporte" onclick="copiarReporteWhatsApp()" class="btn-cpos-directo" style="flex:none; padding:10px 20px;">📋 Copiar Reporte para WhatsApp</button>
                 </div>
-
                 <div id="reporte-preview" class="reporte-box">Selecciona un rango de fechas para generar el reporte...</div>
             </div>
         </div>
@@ -734,7 +559,6 @@
                     <h2 style="margin: 0; color: #0d6efd;">⚙️ Administración del Sistema</h2>
                     <button onclick="cargarAdmin()" class="btn-principal" style="flex:none; padding:8px 14px;">↻ Actualizar</button>
                 </div>
-
                 <div class="admin-grid">
                     <div class="dash-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -746,7 +570,6 @@
                             <tbody id="tbody-admin-usuarios"><tr><td colspan="4" style="text-align:center;">Cargando usuarios...</td></tr></tbody>
                         </table>
                     </div>
-
                     <div class="dash-card">
                         <h3>🏷️ Tipos de Venta y Promociones</h3>
                         <p style="font-size:0.82rem; color:#6c757d; margin-top:0;">Estos valores alimentan el selector <b>Tipo de Venta</b> en Nueva Instalación.</p>
@@ -758,8 +581,6 @@
                         <button type="button" id="btn-guardar-tipos" onclick="guardarTiposVentaBackend()" class="btn-cpos-directo" style="width:100%;">💾 Guardar Tipos de Venta</button>
                     </div>
                 </div>
-
-                <!-- BLOQUE 3: LOG DE ACTIVIDAD / AUDITORÍA IT -->
                 <div class="dash-card" style="margin-top:20px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                         <h3 style="margin:0; border:none; padding:0;">🛡️ Registro de Actividad (Auditoría IT)</h3>
@@ -767,24 +588,17 @@
                             <input type="text" id="log-filtro-buscar" placeholder="🔍 Filtrar usuario, acción o serial..." onkeyup="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
                             <select id="log-filtro-modulo" onchange="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
                                 <option value="">Todos los Módulos</option>
-                                <option value="ACCESO">ACCESO</option>
-                                <option value="INSTALACIONES">INSTALACIONES</option>
-                                <option value="DESINSTALACIONES">DESINSTALACIONES</option>
-                                <option value="EXPEDIENTES">EXPEDIENTES</option>
-                                <option value="INVENTARIO">INVENTARIO</option>
-                                <option value="ADMIN">ADMIN</option>
+                                <option value="ACCESO">ACCESO</option><option value="INSTALACIONES">INSTALACIONES</option>
+                                <option value="DESINSTALACIONES">DESINSTALACIONES</option><option value="EXPEDIENTES">EXPEDIENTES</option>
+                                <option value="INVENTARIO">INVENTARIO</option><option value="ADMIN">ADMIN</option>
                             </select>
                             <button type="button" onclick="cargarLogs()" class="btn-principal" style="flex:none; padding:6px 12px; font-size:0.85rem;">↻ Cargar Logs</button>
                         </div>
                     </div>
                     <div style="max-height:360px; overflow-y:auto;">
                         <table>
-                            <thead>
-                                <tr><th>Fecha</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Referencia</th><th>Detalle</th></tr>
-                            </thead>
-                            <tbody id="tbody-admin-logs">
-                                <tr><td colspan="7" style="text-align:center;">Cargando auditoría...</td></tr>
-                            </tbody>
+                            <thead><tr><th>Fecha</th><th>Usuario</th><th>Rol</th><th>Módulo</th><th>Acción</th><th>Referencia</th><th>Detalle</th></tr></thead>
+                            <tbody id="tbody-admin-logs"><tr><td colspan="7" style="text-align:center;">Cargando auditoría...</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -792,26 +606,19 @@
         </div>
     </div>
 
-    <!-- MODAL EXTRACTOR DE PÁGINAS PDF -->
+    <!-- MODALES -->
     <div id="modal-extraer-pdf" class="modal-overlay">
         <div class="modal-content" style="width:460px;">
             <h3>✂️ Extraer Páginas de PDF</h3>
             <p id="info-extraer-pdf" style="font-size:0.88rem; color:#495057; margin-top:0;"></p>
-            <div class="form-group">
-                <label>Páginas a extraer (Ej: 1 | 2-4 | 1, 3-5)</label>
-                <input type="text" id="extraer_rango" placeholder="Ej: 1-2">
-            </div>
+            <div class="form-group"><label>Páginas a extraer (Ej: 1 | 2-4 | 1, 3-5)</label><input type="text" id="extraer_rango" placeholder="Ej: 1-2"></div>
             <div class="form-group">
                 <label>Asignar Tipo de Documento</label>
                 <select id="extraer_tipo">
-                    <option value="">Sin etiquetar</option>
-                    <option value="RIF">RIF</option>
-                    <option value="CEDULA">Cédula Identidad</option>
-                    <option value="BANCO">Cert. Bancaria</option>
-                    <option value="CONTRATO">Contrato Físico</option>
-                    <option value="CONSTITUTIVO">Doc. Constitutivo</option>
-                    <option value="CORREO">Correo / Planilla</option>
-                    <option value="OTRO">Otro</option>
+                    <option value="">Sin etiquetar</option><option value="RIF">RIF</option>
+                    <option value="CEDULA">Cédula Identidad</option><option value="BANCO">Cert. Bancaria</option>
+                    <option value="CONTRATO">Contrato Físico</option><option value="CONSTITUTIVO">Doc. Constitutivo</option>
+                    <option value="CORREO">Correo / Planilla</option><option value="OTRO">Otro</option>
                 </select>
             </div>
             <div style="display:flex; gap:10px; margin-top:15px;">
@@ -821,7 +628,6 @@
         </div>
     </div>
 
-    <!-- MODAL CORREO TESORERÍA Y MARCAR CPOS -->
     <div id="modal-correo-pago" class="modal-overlay">
         <div class="modal-content" style="width:620px;">
             <h3>📧 Reporte de Pago / Carga en CPOS</h3>
@@ -845,16 +651,12 @@
         </div>
     </div>
 
-    <!-- MODAL COMPLETAR EXPEDIENTE (SUBIR FALTANTES) -->
     <div id="modal-completar-expediente" class="modal-overlay">
         <div class="modal-content" style="width:580px;">
             <h3 id="titulo-modal-docs">📎 Actualizar / Completar Expediente</h3>
             <div id="info-estado-docs" class="checklist-box checklist-warn"></div>
             <input type="hidden" id="docs_id_registro">
-            <div class="form-group">
-                <label>Seleccionar Archivo(s) Faltante(s)</label>
-                <input type="file" id="docs_file_input" multiple accept="image/*,application/pdf" onchange="prepararArchivosFaltantes(this.files)">
-            </div>
+            <div class="form-group"><label>Seleccionar Archivo(s) Faltante(s)</label><input type="file" id="docs_file_input" multiple accept="image/*,application/pdf" onchange="prepararArchivosFaltantes(this.files)"></div>
             <div id="lista-archivos-faltantes" style="margin-bottom:15px;"></div>
             <div style="display:flex; gap:10px;">
                 <button type="button" id="btn-subir-faltantes" class="btn-principal" style="background:#198754;" onclick="subirArchivosFaltantes()">⬆️ Subir a Drive y Actualizar</button>
@@ -863,7 +665,6 @@
         </div>
     </div>
 
-    <!-- MODAL USUARIO / PERMISOS -->
     <div id="modal-usuario" class="modal-overlay">
         <div class="modal-content" style="width:500px;">
             <h3 id="titulo-modal-usuario">👤 Gestionar Usuario</h3>
@@ -872,10 +673,7 @@
                     <div class="form-group"><label>Usuario</label><input type="text" id="adm_user" required></div>
                     <div class="form-group"><label>Rol Base</label><select id="adm_rol"><option value="operador">Operador</option><option value="maestro">Maestro / Supervisor</option></select></div>
                 </div>
-                <div class="form-group">
-                    <label>Contraseña <span id="adm-pass-hint" style="font-weight:normal; color:#6c757d;"></span></label>
-                    <input type="password" id="adm_pass" placeholder="••••••••">
-                </div>
+                <div class="form-group"><label>Contraseña <span id="adm-pass-hint" style="font-weight:normal; color:#6c757d;"></span></label><input type="password" id="adm_pass" placeholder="••••••••"></div>
                 <div class="form-group">
                     <label>Módulos Habilitados para este Usuario:</label>
                     <div class="perm-grid">
@@ -896,7 +694,6 @@
         </div>
     </div>
 
-    <!-- MODAL DE EDICIÓN DE SOLICITUD -->
     <div id="modal-edicion" class="modal-overlay">
         <div class="modal-content">
             <h3 id="modal-titulo">📝 Detalle de Solicitud</h3>
@@ -911,26 +708,16 @@
                     <div class="form-group">
                         <label>Banco</label>
                         <select id="edit_banco" required>
-                            <option value="BANCO DE VENEZUELA">Venezuela</option>
-                            <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
-                            <option value="MERCANTIL">Mercantil</option>
-                            <option value="PROVINCIAL">Provincial</option>
-                            <option value="BANCARIBE">Bancaribe</option>
-                            <option value="EXTERIOR">Exterior</option>
-                            <option value="CARONI">Caroní</option>
-                            <option value="BANESCO">Banesco</option>
-                            <option value="PLAZA">Plaza</option>
-                            <option value="BFC">BFC Fondo Común</option>
-                            <option value="100% BANCO">100% Banco</option>
-                            <option value="DEL SUR">Del Sur</option>
-                            <option value="TESORO">Tesoro</option>
-                            <option value="BANCRECER">Bancrecer</option>
-                            <option value="R4">R4 (Antes Mi Banco)</option>
-                            <option value="ACTIVO">Activo</option>
-                            <option value="BANCAMIGA">Bancamiga</option>
-                            <option value="BANPLUS">Banplus</option>
-                            <option value="BICENTENARIO">Bicentenario</option>
-                            <option value="BANFANB">Banfanb</option>
+                            <option value="BANCO DE VENEZUELA">Venezuela</option><option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
+                            <option value="MERCANTIL">Mercantil</option><option value="PROVINCIAL">Provincial</option>
+                            <option value="BANCARIBE">Bancaribe</option><option value="EXTERIOR">Exterior</option>
+                            <option value="CARONI">Caroní</option><option value="BANESCO">Banesco</option>
+                            <option value="PLAZA">Plaza</option><option value="BFC">BFC Fondo Común</option>
+                            <option value="100% BANCO">100% Banco</option><option value="DEL SUR">Del Sur</option>
+                            <option value="TESORO">Tesoro</option><option value="BANCRECER">Bancrecer</option>
+                            <option value="R4">R4 (Antes Mi Banco)</option><option value="ACTIVO">Activo</option>
+                            <option value="BANCAMIGA">Bancamiga</option><option value="BANPLUS">Banplus</option>
+                            <option value="BICENTENARIO">Bicentenario</option><option value="BANFANB">Banfanb</option>
                             <option value="BNC">BNC Nacional de Crédito</option>
                         </select>
                     </div>
@@ -938,9 +725,8 @@
                     <div class="form-group">
                         <label>Modelo POS</label>
                         <select id="edit_modelo">
-                            <option value="N950K">N950K</option><option value="N750">N750</option>
-                            <option value="N950S">N950S</option><option value="N910">N910</option>
-                            <option value="SP600">SP600</option><option value="6210">6210</option>
+                            <option value="N950K">N950K</option><option value="N750">N750</option><option value="N950S">N950S</option>
+                            <option value="N910">N910</option><option value="SP600">SP600</option><option value="6210">6210</option>
                             <option value="7210">7210</option><option value="ME51">ME51</option><option value="ME60">ME60</option>
                         </select>
                     </div>
@@ -956,6 +742,25 @@
                     <div class="form-group"><label>Reg. Mercantil - Número</label><input type="text" id="edit_const_numero"></div>
                     <div class="form-group"><label>Reg. Mercantil - Expediente</label><input type="text" id="edit_const_expediente"></div>
                     <div class="form-group" style="grid-column: span 2;"><label>Dirección Fiscal</label><textarea id="edit_direccion" rows="2"></textarea></div>
+                    <div class="form-group">
+                        <label>Moneda Cobro</label>
+                        <select id="edit_cobro_moneda" onchange="actualizarBancosCobroEdit()"><option value="Bolívares">Bolívares</option><option value="Dólares">Dólares</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Tipo de Cobro</label>
+                        <select id="edit_cobro_tipo">
+                            <option value="">Seleccione...</option><option value="TRANSFERENCIA">Transferencia</option>
+                            <option value="PAGO MOVIL">Pago Móvil</option><option value="DEPOSITO">Depósito</option><option value="EFECTIVO">Efectivo</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Fecha Valor Cobro</label><input type="date" id="edit_cobro_fecha"></div>
+                    <div class="form-group">
+                        <label>Banco Receptor Cobro</label>
+                        <input type="text" id="edit_cobro_banco" list="lista-bancos-cobro-edit" placeholder="Buscar banco o cuenta...">
+                        <datalist id="lista-bancos-cobro-edit"></datalist>
+                    </div>
+                    <div class="form-group"><label>Monto Cobro</label><input type="text" id="edit_cobro_monto" placeholder="Ej: 93060.00"></div>
+                    <div class="form-group"><label>Referencia / Ordenante</label><input type="text" id="edit_cobro_referencia"></div>
                 </div>
                 <div style="margin-top: 20px; text-align: center; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                     <a id="btn-abrir-drive-edit" href="#" target="_blank" class="btn-principal" style="text-decoration:none; padding:10px; flex:1; background:#0dcaf0; color:black;">📁 Expediente Drive</a>
@@ -967,7 +772,6 @@
         </div>
     </div>
 
-    <!-- MODAL DESPACHO DE INVENTARIO -->
     <div id="modal-despacho" class="modal-overlay">
         <div class="modal-content" style="width:550px;">
             <h3>➕ Despacho desde Almacén Central</h3>
@@ -977,18 +781,14 @@
                     <div class="form-group">
                         <label>Modelo POS</label>
                         <select id="desp_modelo" required>
-                            <option value="N950K">N950K</option><option value="N750">N750</option>
-                            <option value="N950S">N950S</option><option value="N910">N910</option>
-                            <option value="SP600">SP600</option><option value="6210">6210</option>
+                            <option value="N950K">N950K</option><option value="N750">N750</option><option value="N950S">N950S</option>
+                            <option value="N910">N910</option><option value="SP600">SP600</option><option value="6210">6210</option>
                             <option value="7210">7210</option><option value="ME51">ME51</option><option value="ME60">ME60</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Operadora (SIM Kiteada)</label>
-                        <select id="desp_operadora" required>
-                            <option value="DIGITEL">DIGITEL</option><option value="MOVISTAR">MOVISTAR</option>
-                            <option value="MOVILNET">MOVILNET</option><option value="SIN SIM">SIN SIM</option>
-                        </select>
+                        <select id="desp_operadora" required><option value="DIGITEL">DIGITEL</option><option value="MOVISTAR">MOVISTAR</option><option value="MOVILNET">MOVILNET</option><option value="SIN SIM">SIN SIM</option></select>
                     </div>
                 </div>
                 <div class="form-row" style="margin-bottom:12px;">
@@ -997,26 +797,16 @@
                         <label>Banco (Opcional)</label>
                         <select id="desp_banco">
                             <option value="GENÉRICO">GENÉRICO (Sin banco)</option>
-                            <option value="BANCO DE VENEZUELA">Venezuela</option>
-                            <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
-                            <option value="MERCANTIL">Mercantil</option>
-                            <option value="PROVINCIAL">Provincial</option>
-                            <option value="BANCARIBE">Bancaribe</option>
-                            <option value="EXTERIOR">Exterior</option>
-                            <option value="CARONI">Caroní</option>
-                            <option value="BANESCO">Banesco</option>
-                            <option value="PLAZA">Plaza</option>
-                            <option value="BFC">BFC Fondo Común</option>
-                            <option value="100% BANCO">100% Banco</option>
-                            <option value="DEL SUR">Del Sur</option>
-                            <option value="TESORO">Tesoro</option>
-                            <option value="BANCRECER">Bancrecer</option>
-                            <option value="R4">R4 (Antes Mi Banco)</option>
-                            <option value="ACTIVO">Activo</option>
-                            <option value="BANCAMIGA">Bancamiga</option>
-                            <option value="BANPLUS">Banplus</option>
-                            <option value="BICENTENARIO">Bicentenario</option>
-                            <option value="BANFANB">Banfanb</option>
+                            <option value="BANCO DE VENEZUELA">Venezuela</option><option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
+                            <option value="MERCANTIL">Mercantil</option><option value="PROVINCIAL">Provincial</option>
+                            <option value="BANCARIBE">Bancaribe</option><option value="EXTERIOR">Exterior</option>
+                            <option value="CARONI">Caroní</option><option value="BANESCO">Banesco</option>
+                            <option value="PLAZA">Plaza</option><option value="BFC">BFC Fondo Común</option>
+                            <option value="100% BANCO">100% Banco</option><option value="DEL SUR">Del Sur</option>
+                            <option value="TESORO">Tesoro</option><option value="BANCRECER">Bancrecer</option>
+                            <option value="R4">R4 (Antes Mi Banco)</option><option value="ACTIVO">Activo</option>
+                            <option value="BANCAMIGA">Bancamiga</option><option value="BANPLUS">Banplus</option>
+                            <option value="BICENTENARIO">Bicentenario</option><option value="BANFANB">Banfanb</option>
                             <option value="BNC">BNC Nacional de Crédito</option>
                         </select>
                     </div>
@@ -1031,7 +821,6 @@
         </div>
     </div>
 
-    <!-- MODAL TRANSFERENCIA INTERNA -->
     <div id="modal-transferencia" class="modal-overlay">
         <div class="modal-content" style="width:550px;">
             <h3>🔄 Transferencia Interna / Cambio de Estatus</h3>
@@ -1044,28 +833,17 @@
                 <div class="form-group">
                     <label>Banco (Opcional - asignar o cambiar)</label>
                     <select id="trans_banco">
-                        <option value="">Mantener banco actual</option>
-                        <option value="GENÉRICO">GENÉRICO (Sin banco)</option>
-                        <option value="BANCO DE VENEZUELA">Venezuela</option>
-                        <option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
-                        <option value="MERCANTIL">Mercantil</option>
-                        <option value="PROVINCIAL">Provincial</option>
-                        <option value="BANCARIBE">Bancaribe</option>
-                        <option value="EXTERIOR">Exterior</option>
-                        <option value="CARONI">Caroní</option>
-                        <option value="BANESCO">Banesco</option>
-                        <option value="PLAZA">Plaza</option>
-                        <option value="BFC">BFC Fondo Común</option>
-                        <option value="100% BANCO">100% Banco</option>
-                        <option value="DEL SUR">Del Sur</option>
-                        <option value="TESORO">Tesoro</option>
-                        <option value="BANCRECER">Bancrecer</option>
-                        <option value="R4">R4 (Antes Mi Banco)</option>
-                        <option value="ACTIVO">Activo</option>
-                        <option value="BANCAMIGA">Bancamiga</option>
-                        <option value="BANPLUS">Banplus</option>
-                        <option value="BICENTENARIO">Bicentenario</option>
-                        <option value="BANFANB">Banfanb</option>
+                        <option value="">Mantener banco actual</option><option value="GENÉRICO">GENÉRICO (Sin banco)</option>
+                        <option value="BANCO DE VENEZUELA">Venezuela</option><option value="VENEZOLANO DE CREDITO">Venezolano de Créd.</option>
+                        <option value="MERCANTIL">Mercantil</option><option value="PROVINCIAL">Provincial</option>
+                        <option value="BANCARIBE">Bancaribe</option><option value="EXTERIOR">Exterior</option>
+                        <option value="CARONI">Caroní</option><option value="BANESCO">Banesco</option>
+                        <option value="PLAZA">Plaza</option><option value="BFC">BFC Fondo Común</option>
+                        <option value="100% BANCO">100% Banco</option><option value="DEL SUR">Del Sur</option>
+                        <option value="TESORO">Tesoro</option><option value="BANCRECER">Bancrecer</option>
+                        <option value="R4">R4 (Antes Mi Banco)</option><option value="ACTIVO">Activo</option>
+                        <option value="BANCAMIGA">Bancamiga</option><option value="BANPLUS">Banplus</option>
+                        <option value="BICENTENARIO">Bicentenario</option><option value="BANFANB">Banfanb</option>
                         <option value="BNC">BNC Nacional de Crédito</option>
                     </select>
                 </div>
@@ -1079,7 +857,6 @@
         </div>
     </div>
 
-    <!-- MODAL HISTORIAL DE MOVIMIENTOS -->
     <div id="modal-historial-inv" class="modal-overlay">
         <div class="modal-content" style="width:650px;">
             <h3 id="titulo-historial-inv">📜 Historial del Serial</h3>
@@ -1090,1548 +867,8 @@
         </div>
     </div>
 
-    <script>
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxac4OddtGzzsqdGpdkkAgJ4JMnnd4cN1vTwMGO489JgK16JrEKBkXY8_ft-tZwRmJf/exec";
-        const LIMITE_OPTIMIZACION_BYTES = 5 * 1024 * 1024; // 5 MB
-
-        let SESSION = { usuario: "", rol: "", permisos: [] };
-        let INFO_PARQUE_ACTUAL = null;
-        let BANCO_PARQUE_ACTUAL = "";
-        let activeDocumentId = null;
-        
-        let DATA_SOLICITUDES = []; 
-        let DATOS_FILTRADOS = [];
-        let DATA_INVENTARIO = [];
-        let DATA_METRICAS = [];
-        let DATA_USUARIOS_ADMIN = [];
-        let DATA_LOGS = [];
-        let TIPOS_VENTA_ACTIVOS = ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
-        let ARCHIVOS_FALTANTES_TEMP = [];
-        let REGISTRO_DOCS_ACTUAL = null;
-        let PAGINA_ACTUAL = 1;
-        const ITEMS_POR_PAGINA = 50;
-
-        const SOLICITUDES_POR_PROCESADORA = {
-            CREDICARD: [
-                { val: "RECONEXIÓN", soloEntrada: true },
-                { val: "DESINSTALACIÓN", requiereEntrada: false },
-                { val: "TRASPASO O CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
-                { val: "CORRECTIVO", requiereEntrada: false },
-                { val: "RECONEXIÓN TCRS", soloEntrada: true },
-                { val: "RECONEXIÓN ASIGNACIÓN", soloEntrada: true },
-                { val: "DESINSTALACIÓN ASIGNACIÓN", requiereEntrada: false }
-            ],
-            PLATCO: [
-                { val: "ASIGNACIÓN DESINSTALACIÓN", requiereEntrada: false },
-                { val: "CAMBIO DE AFILIACIÓN", requiereEntrada: true },
-                { val: "CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
-                { val: "DESINSTALACIÓN", requiereEntrada: false },
-                { val: "PRESTAMO ST", requiereEntrada: false },
-                { val: "RECONEXIÓN", soloEntrada: true },
-                { val: "REEMPLAZO ST", requiereEntrada: true },
-                { val: "REQUERIMIENTO", requiereEntrada: false },
-                { val: "SUSTITUCIÓN COSTO CERO", requiereEntrada: true },
-                { val: "CAMBIO DE BANCO", requiereEntrada: true },
-                { val: "SUSTITUCIÓN NEWLAND", requiereEntrada: true }
-            ]
-        };
-
-        const BANCOS_COBRO = {
-            "Bolívares": [
-                "Activo 0171...1276", "Bancamiga 0172...8159", "Bancaribe 0114...4365",
-                "Bancrecer 0168...2931", "Banesco 0134...0665", "Banplus 0174...3920",
-                "BNC 0191...0302", "Caroní 0128...3440", "Del Sur 0157...3520",
-                "Exterior 0115...7056", "Mercantil 0105...5501", "Plaza 0138...1210",
-                "Provincial 0108...4066", "R4 0169...0271", "Venezuela 0102...7962"
-            ],
-            "Dólares": [
-                "Activo 0171...4892", "Bancamiga 0172...9437", "Bancaribe 0114...3918",
-                "Bancrecer 0168...3576", "Banesco 0134...1241", "Banplus 0174...2759",
-                "BNC 0191...1031", "Caroní 0128...0124", "Del Sur 0157...2752",
-                "Exterior 0115...6660", "Mercantil 0105...2164", "Provincial 0108...5380",
-                "R4 0169...3152", "Venezuela 0102...9633", "Banesco Panamá",
-                "Mercantil Panamá", "Zelle"
-            ]
-        };
-
-        function actualizarBancosCobro() {
-            const moneda = document.getElementById('cobro_moneda').value;
-            const dl = document.getElementById('lista-bancos-cobro');
-            dl.innerHTML = '';
-            (BANCOS_COBRO[moneda] || []).forEach(b => {
-                const opt = document.createElement('option');
-                opt.value = b;
-                dl.appendChild(opt);
-            });
-            document.getElementById('cobro_banco').value = '';
-        }
-        actualizarBancosCobro();
-
-        function copiarCampoTexto(idInput, btn) {
-            const val = document.getElementById(idInput).value;
-            navigator.clipboard.writeText(val).then(() => {
-                const orig = btn.innerHTML;
-                btn.innerHTML = "✅ ¡Copiado!";
-                setTimeout(() => { btn.innerHTML = orig; }, 1800);
-            });
-        }
-
-        function abrirModalCorreoPago(idUnico) {
-            const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
-            if (!reg) return;
-            document.getElementById('cpos_id_registro').value = reg.id;
-
-            const origen = (reg.origen_venta || 'DIRECTO').toUpperCase();
-            const tipoVenta = (reg.tipo_venta || 'PROCESO REGULAR').toUpperCase();
-            const bancoSol = (reg.banco || '').toUpperCase();
-            const hoy = new Date();
-            const fechaRep = `${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
-
-            const asunto = `PAGO ${origen} - ${tipoVenta} / BANCO ${bancoSol} / ${reg.rif} ${reg.comercio}`;
-            let cuerpo = `Estimados,\n\nSe reporta carga en CPOS y pago correspondiente a la siguiente solicitud:\n\n`;
-            cuerpo += `--- DATOS DE LA SOLICITUD ---\n`;
-            cuerpo += `Fecha de Reporte: ${fechaRep}\n`;
-            cuerpo += `Enviado por: ${SESSION.usuario.toUpperCase()}\n`;
-            cuerpo += `Comercio / Razón Social: ${reg.comercio}\n`;
-            cuerpo += `RIF: ${reg.rif}\n`;
-            cuerpo += `Banco de la Solicitud: ${reg.banco}\n`;
-            cuerpo += `Serial Asignado: ${reg.serial}\n`;
-            cuerpo += `Tipo de Venta: ${tipoVenta}\n\n`;
-            cuerpo += `--- DATOS DEL PAGO ---\n`;
-            cuerpo += `Moneda: ${reg.cobro_moneda || 'No especificado'}\n`;
-            cuerpo += `Fecha Valor: ${reg.cobro_fecha || 'No especificada'}\n`;
-            cuerpo += `Monto: ${reg.cobro_monto || 'No especificado'}\n`;
-            cuerpo += `Banco Receptor: ${reg.cobro_banco || 'No especificado'}\n`;
-            cuerpo += `Tipo de Cobro: ${reg.cobro_tipo || 'No especificado'}\n`;
-            cuerpo += `Referencia / Ordenante: ${reg.cobro_referencia || 'No especificada'}\n\n`;
-            cuerpo += `Saludos,\n${SESSION.usuario.toUpperCase()}`;
-
-            document.getElementById('correo_asunto').value = asunto;
-            document.getElementById('correo_cuerpo').value = cuerpo;
-            document.getElementById('modal-correo-pago').style.display = 'flex';
-        }
-
-        async function marcarCposYCopiarCorreo() {
-            const idReg = document.getElementById('cpos_id_registro').value;
-            const reg = DATA_SOLICITUDES.find(r => r.id === idReg);
-            const btn = document.getElementById('btn-marcar-cpos-copiar');
-            btn.innerText = "⏳ Actualizando..."; btn.disabled = true;
-
-            try {
-                await navigator.clipboard.writeText(document.getElementById('correo_cuerpo').value);
-                const payload = {
-                    accion: "marcar_cpos",
-                    origen: document.getElementById('filtro-origen').value,
-                    id_registro: idReg,
-                    serial: reg ? reg.serial : "",
-                    comercio: reg ? reg.comercio : "",
-                    usuario_actual: SESSION.usuario,
-                    rol_actual: SESSION.rol
-                };
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await res.json();
-                if (data.status === "exito") {
-                    alert('✅ Estatus actualizado a "CARGADO EN CPOS" y cuerpo del correo copiado al portapapeles.');
-                    document.getElementById('modal-correo-pago').style.display = 'none';
-                    cargarSolicitudes();
-                } else { alert("Error: " + data.mensaje); }
-            } catch (e) { alert("Error de conexión."); }
-            btn.innerText = '✔️ Marcar "CARGADO EN CPOS" y Copiar Correo'; btn.disabled = false;
-        }
-
-        (function initFechas() {
-            const hoy = new Date();
-            const yyyy = hoy.getFullYear(), mm = String(hoy.getMonth() + 1).padStart(2, '0'), dd = String(hoy.getDate()).padStart(2, '0');
-            document.getElementById('dash-mes').value = `${yyyy}-${mm}`;
-            document.getElementById('rep-desde').value = `${yyyy}-${mm}-${dd}`;
-            document.getElementById('rep-hasta').value = `${yyyy}-${mm}-${dd}`;
-        })();
-
-        // ==========================================
-        // OPTIMIZACIÓN AUTOMÁTICA (> 5 MB) Y EXTRACTOR PDF
-        // ==========================================
-        async function optimizarArchivoSiPesado(file) {
-            if (!file || file.size <= LIMITE_OPTIMIZACION_BYTES) return file;
-
-            try {
-                if (file.type.startsWith('image/')) {
-                    const imgUrl = URL.createObjectURL(file);
-                    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = imgUrl; });
-                    URL.revokeObjectURL(imgUrl);
-
-                    const maxDim = 1800;
-                    let w = img.width, h = img.height;
-                    if (w > maxDim || h > maxDim) {
-                        const ratio = Math.min(maxDim / w, maxDim / h);
-                        w = Math.round(w * ratio); h = Math.round(h * ratio);
-                    }
-                    const c = document.createElement('canvas'); c.width = w; c.height = h;
-                    c.getContext('2d').drawImage(img, 0, 0, w, h);
-                    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
-                    if (blob && blob.size < file.size) {
-                        const nuevoNombre = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-                        return new File([blob], nuevoNombre, { type: 'image/jpeg' });
-                    }
-                } else if (file.type === 'application/pdf' && window.PDFLib) {
-                    const arrBuf = await file.arrayBuffer();
-                    const pdfSrc = await pdfjsLib.getDocument({ data: new Uint8Array(arrBuf) }).promise;
-                    const newPdf = await PDFLib.PDFDocument.create();
-
-                    for (let p = 1; p <= pdfSrc.numPages; p++) {
-                        const page = await pdfSrc.getPage(p);
-                        const vp = page.getViewport({ scale: 1.5 });
-                        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
-                        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-                        const jpgDataUrl = c.toDataURL('image/jpeg', 0.75);
-                        const jpgImage = await newPdf.embedJpg(jpgDataUrl);
-                        const newPage = newPdf.addPage([vp.width, vp.height]);
-                        newPage.drawImage(jpgImage, { x: 0, y: 0, width: vp.width, height: vp.height });
-                    }
-
-                    const pdfBytes = await newPdf.save();
-                    if (pdfBytes.byteLength < file.size) {
-                        return new File([pdfBytes], file.name, { type: 'application/pdf' });
-                    }
-                }
-            } catch (err) {
-                console.warn("No se pudo optimizar el archivo, se enviará el original:", err);
-            }
-            return file;
-        }
-
-        function parsearRangoPaginas(rangoStr, maxPaginas) {
-            const indices = new Set();
-            const partes = String(rangoStr || '').split(',');
-            for (let parte of partes) {
-                parte = parte.trim();
-                if (!parte) continue;
-                if (parte.includes('-')) {
-                    const [ini, fin] = parte.split('-').map(n => parseInt(n.trim(), 10));
-                    if (isNaN(ini) || isNaN(fin) || ini < 1 || fin > maxPaginas || ini > fin) return null;
-                    for (let i = ini; i <= fin; i++) indices.add(i - 1);
-                } else {
-                    const num = parseInt(parte, 10);
-                    if (isNaN(num) || num < 1 || num > maxPaginas) return null;
-                    indices.add(num - 1);
-                }
-            }
-            return indices.size > 0 ? Array.from(indices).sort((a, b) => a - b) : null;
-        }
-
-        function abrirModalExtraerPdf() {
-            const archivo = archivosMemoria.find(a => a.id === activeDocumentId);
-            if (!archivo || !archivo.isPdf) return alert("Selecciona un archivo PDF en la galería primero.");
-            document.getElementById('info-extraer-pdf').innerHTML = `Archivo activo: <b>${archivo.file.name}</b> (${archivo.totalPages} páginas).`;
-            document.getElementById('extraer_rango').value = String(archivo.currentPage);
-            document.getElementById('extraer_tipo').value = "";
-            document.getElementById('modal-extraer-pdf').style.display = 'flex';
-        }
-
-        async function ejecutarExtraccionPdf() {
-            const archivo = archivosMemoria.find(a => a.id === activeDocumentId);
-            if (!archivo || !archivo.isPdf) return;
-            const rangoStr = document.getElementById('extraer_rango').value.trim();
-            const tipoDoc = document.getElementById('extraer_tipo').value;
-            const indices = parsearRangoPaginas(rangoStr, archivo.totalPages);
-
-            if (!indices) return alert(`Rango inválido. Usa números entre 1 y ${archivo.totalPages} (Ej: 1, 2-4).`);
-
-            const btn = document.getElementById('btn-confirmar-extraer');
-            btn.innerText = "⏳ Extrayendo..."; btn.disabled = true;
-
-            try {
-                const origBytes = await archivo.file.arrayBuffer();
-                const srcDoc = await PDFLib.PDFDocument.load(origBytes);
-                const newDoc = await PDFLib.PDFDocument.create();
-                const copiedPages = await newDoc.copyPages(srcDoc, indices);
-                copiedPages.forEach(p => newDoc.addPage(p));
-                const pdfBytes = await newDoc.save();
-
-                const prefijo = tipoDoc ? `${tipoDoc}_` : 'Extracto_';
-                const nombreNuevo = `${prefijo}p${rangoStr.replace(/\s+/g, '')}_${Date.now().toString().slice(-4)}.pdf`;
-                const nuevoFile = new File([pdfBytes], nombreNuevo, { type: 'application/pdf' });
-
-                document.getElementById('modal-extraer-pdf').style.display = 'none';
-                agregarArchivo(nuevoFile, tipoDoc);
-            } catch (err) {
-                alert("Error al extraer páginas del PDF: " + err.message);
-            }
-            btn.innerText = "✂️ Extraer a Galería"; btn.disabled = false;
-        }
-
-        // ==========================================
-        // CHECKLIST DE DOCUMENTOS OBLIGATORIOS
-        // ==========================================
-        function obtenerDocsRequeridos(rifVal, esFirmaPersonal) {
-            const rif = String(rifVal || "").trim().toUpperCase();
-            const base = ["RIF", "CEDULA", "BANCO", "CONTRATO"];
-            if (rif.startsWith("J") || rif.startsWith("G") || esFirmaPersonal) base.push("CONSTITUTIVO");
-            return base;
-        }
-
-        function evaluarChecklistCarga() {
-            const rifVal = document.getElementById('rif').value;
-            const esFP = document.getElementById('chk-firma-personal').checked;
-            const requeridos = obtenerDocsRequeridos(rifVal, esFP);
-            const cargadosSet = new Set(Array.from(document.querySelectorAll('.galeria-item .doc-tipo')).map(s => s.value).filter(Boolean));
-            const faltantes = requeridos.filter(r => !cargadosSet.has(r));
-
-            const box = document.getElementById('checklist-expediente');
-            let pills = requeridos.map(r => `<span class="chk-pill ${cargadosSet.has(r) ? 'chk-pill-ok' : 'chk-pill-miss'}">${cargadosSet.has(r) ? '✓' : '✕'} ${r}</span>`).join('');
-
-            if (faltantes.length === 0) {
-                box.className = 'checklist-box checklist-ok';
-                box.innerHTML = `<b>✅ Expediente Completo:</b> ${pills}`;
-            } else {
-                box.className = 'checklist-box checklist-warn';
-                box.innerHTML = `<b>⚠️ Recaudos del Expediente:</b> ${pills}`;
-            }
-
-            return {
-                estatus: faltantes.length === 0 ? "COMPLETO" : `INCOMPLETO (Falta: ${faltantes.join(', ')})`,
-                cargados: Array.from(cargadosSet).join(',')
-            };
-        }
-
-        function poblarSelectorTiposVenta(lista) {
-            TIPOS_VENTA_ACTIVOS = (lista && lista.length) ? lista : ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
-            const sel = document.getElementById('tipo_venta'), valPrevio = sel.value;
-            sel.innerHTML = '';
-            TIPOS_VENTA_ACTIVOS.forEach(t => { const opt = document.createElement('option'); opt.value = t; opt.textContent = t; sel.appendChild(opt); });
-            if (TIPOS_VENTA_ACTIVOS.includes(valPrevio)) sel.value = valPrevio;
-        }
-
-        function aplicarPermisosMenu() {
-            const modulos = ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"];
-            let primerModulo = null;
-            modulos.forEach(m => {
-                const btn = document.getElementById(`nav-${m}`), permitido = SESSION.permisos.includes(m);
-                btn.style.display = permitido ? "inline-block" : "none";
-                if (permitido && !primerModulo) primerModulo = m;
-            });
-            if (primerModulo) {
-                cambiarVista(primerModulo);
-                if (primerModulo === "dashboard") cargarMetricas(true);
-                if (primerModulo === "consulta") cargarSolicitudes();
-                if (primerModulo === "inventario") cargarInventario();
-                if (primerModulo === "reportes") cargarMetricas(false);
-                if (primerModulo === "admin") cargarAdmin();
-            }
-            evaluarChecklistCarga();
-        }
-
-        document.getElementById('form-login').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-login'), errorDiv = document.getElementById('login-error');
-            btn.innerText = "Verificando..."; btn.disabled = true;
-            const payload = { accion: "login", usuario: document.getElementById('login-user').value.trim(), clave: document.getElementById('login-pass').value.trim() };
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await response.json();
-                if(data.status === "exito") {
-                    SESSION.usuario = data.usuario;
-                    SESSION.rol = String(data.rol || "operador").trim().toLowerCase();
-                    const esAdmin = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
-                    const defaultPermisos = esAdmin ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"] : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
-                    SESSION.permisos = (Array.isArray(data.permisos) && data.permisos.length > 0) ? data.permisos : defaultPermisos;
-                    poblarSelectorTiposVenta(data.tipos_venta);
-                    document.getElementById('user-display').innerText = `👤 ${data.usuario} (${data.rol})`;
-                    document.getElementById('login-screen').style.display = "none";
-                    document.getElementById('navbar').style.display = "flex";
-                    document.getElementById('app-container').style.display = "flex";
-                    aplicarPermisosMenu();
-                } else { errorDiv.innerText = "Usuario o contraseña incorrectos."; errorDiv.style.display = "block"; }
-            } catch(e) { errorDiv.innerText = "Error de conexión. Verifica que tienes solo una cuenta Google iniciada."; errorDiv.style.display = "block"; }
-            btn.innerText = "Ingresar"; btn.disabled = false;
-        });
-
-        function cerrarSesion() { location.reload(); }
-        function cambiarVista(vista) {
-            document.querySelectorAll('.vista').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.nav-menu button').forEach(b => b.classList.remove('active'));
-            document.getElementById(`vista-${vista}`).classList.add('active');
-            document.getElementById(`nav-${vista}`).classList.add('active');
-        }
-
-        // ==========================================
-        // MÓDULO: COMPLETAR EXPEDIENTE (SUBIR FALTANTES)
-        // ==========================================
-        function abrirModalCompletarDocs(idUnico) {
-            const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
-            if (!reg) return;
-            REGISTRO_DOCS_ACTUAL = reg;
-            ARCHIVOS_FALTANTES_TEMP = [];
-            document.getElementById('docs_id_registro').value = reg.id;
-            document.getElementById('docs_file_input').value = '';
-            document.getElementById('lista-archivos-faltantes').innerHTML = '';
-            document.getElementById('titulo-modal-docs').innerText = `📎 Expediente: ${reg.comercio} (${reg.rif})`;
-
-            const req = obtenerDocsRequeridos(reg.rif, Boolean(reg.const_tomo || reg.const_numero));
-            const yaCargados = new Set(String(reg.docs_cargados || "").split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
-            const pills = req.map(r => `<span class="chk-pill ${yaCargados.has(r) ? 'chk-pill-ok' : 'chk-pill-miss'}">${yaCargados.has(r) ? '✓' : '✕'} ${r}</span>`).join('');
-            const infoBox = document.getElementById('info-estado-docs');
-            infoBox.className = reg.estatus_expediente === 'COMPLETO' ? 'checklist-box checklist-ok' : 'checklist-box checklist-warn';
-            infoBox.innerHTML = `<b>Estado Actual:</b> ${reg.estatus_expediente}<br><div style="margin-top:5px;">${pills}</div>`;
-
-            document.getElementById('modal-completar-expediente').style.display = 'flex';
-        }
-
-        function prepararArchivosFaltantes(fileList) {
-            Array.from(fileList).forEach(f => ARCHIVOS_FALTANTES_TEMP.push({ file: f, tipo: "" }));
-            renderizarListaFaltantes();
-        }
-
-        function renderizarListaFaltantes() {
-            const cont = document.getElementById('lista-archivos-faltantes');
-            cont.innerHTML = '';
-            ARCHIVOS_FALTANTES_TEMP.forEach((item, idx) => {
-                const mb = (item.file.size / (1024 * 1024)).toFixed(1);
-                const avisoOpt = item.file.size > LIMITE_OPTIMIZACION_BYTES ? ` <span style="color:#fd7e14; font-weight:bold;">(${mb} MB - se optimizará)</span>` : ` (${mb} MB)`;
-                const div = document.createElement('div');
-                div.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:6px; background:#f8f9fa; padding:6px 10px; border-radius:5px; border:1px solid #dee2e6;';
-                div.innerHTML = `
-                    <span style="flex:2; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${item.file.name}${avisoOpt}</span>
-                    <select onchange="ARCHIVOS_FALTANTES_TEMP[${idx}].tipo = this.value" style="flex:1; padding:5px; border-radius:4px; border:1px solid #0d6efd;">
-                        <option value="">¿Tipo?</option>
-                        <option value="RIF">RIF</option><option value="CEDULA">Cédula Identidad</option>
-                        <option value="BANCO">Cert. Bancaria</option><option value="CONTRATO">Contrato Físico</option>
-                        <option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option>
-                        <option value="OTRO">Otro</option>
-                    </select>
-                    <button type="button" onclick="ARCHIVOS_FALTANTES_TEMP.splice(${idx},1); renderizarListaFaltantes();" style="background:#dc3545; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">✕</button>
-                `;
-                cont.appendChild(div);
-            });
-        }
-
-        async function subirArchivosFaltantes() {
-            if (ARCHIVOS_FALTANTES_TEMP.length === 0) return alert("Selecciona al menos un archivo para subir.");
-            if (ARCHIVOS_FALTANTES_TEMP.some(i => !i.tipo)) return alert("Selecciona el tipo de documento para cada archivo.");
-
-            const btn = document.getElementById('btn-subir-faltantes');
-            btn.innerText = "⏳ Optimizando y subiendo..."; btn.disabled = true;
-
-            try {
-                const archivosBase64 = [];
-                for (const item of ARCHIVOS_FALTANTES_TEMP) {
-                    const archivoFinal = await optimizarArchivoSiPesado(item.file);
-                    const b64 = await new Promise((res, rej) => {
-                        const r = new FileReader();
-                        r.onload = () => res(r.result.split(',')[1]);
-                        r.onerror = rej;
-                        r.readAsDataURL(archivoFinal);
-                    });
-                    archivosBase64.push({ nombre: archivoFinal.name, mimeType: archivoFinal.type, tipo: item.tipo, base64: b64 });
-                }
-
-                const yaCargados = new Set(String(REGISTRO_DOCS_ACTUAL.docs_cargados || "").split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
-                ARCHIVOS_FALTANTES_TEMP.forEach(item => yaCargados.add(item.tipo));
-
-                const req = obtenerDocsRequeridos(REGISTRO_DOCS_ACTUAL.rif, Boolean(REGISTRO_DOCS_ACTUAL.const_tomo || REGISTRO_DOCS_ACTUAL.const_numero));
-                const faltantes = req.filter(r => !yaCargados.has(r));
-                const nuevoEstatus = faltantes.length === 0 ? "COMPLETO" : `INCOMPLETO (Falta: ${faltantes.join(', ')})`;
-
-                const payload = {
-                    accion: "subir_faltantes",
-                    usuario_actual: SESSION.usuario,
-                    rol_actual: SESSION.rol,
-                    origen: document.getElementById('filtro-origen').value,
-                    id_registro: document.getElementById('docs_id_registro').value,
-                    archivos: archivosBase64,
-                    estatus_expediente: nuevoEstatus,
-                    docs_cargados: Array.from(yaCargados).join(',')
-                };
-
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await res.json();
-                if (data.status === "exito") {
-                    alert(`✅ Documentos subidos con éxito.\nEstado del expediente: ${nuevoEstatus}`);
-                    document.getElementById('modal-completar-expediente').style.display = 'none';
-                    cargarSolicitudes();
-                } else { alert("Error: " + data.mensaje); }
-            } catch (e) { alert("Error de conexión al subir archivos."); }
-            btn.innerText = "⬆️ Subir a Drive y Actualizar"; btn.disabled = false;
-        }
-
-        // ==========================================
-        // MÓDULO: DESINSTALACIONES Y TCRS
-        // ==========================================
-        function extraerRifPlatco(codPlatco) {
-            const limpio = String(codPlatco || "").trim().toUpperCase();
-            if (limpio.length <= 3) return limpio;
-            return limpio.slice(0, -3).replace(/^([A-Z])0/, '$1');
-        }
-
-        function cargarTiposTCRS(procesadora) {
-            const sel = document.getElementById('tcrs-gestion');
-            sel.innerHTML = '<option value="">Seleccione tipo de solicitud...</option>';
-            const lista = SOLICITUDES_POR_PROCESADORA[procesadora] || [];
-            lista.forEach(item => {
-                const opt = document.createElement('option');
-                opt.value = item.val;
-                if (item.soloEntrada) { opt.textContent = item.val + " (Solo Entrada)"; opt.dataset.soloEntrada = "1"; }
-                else if (item.requiereEntrada) { opt.textContent = item.val + " (Salida + Entrada)"; opt.dataset.entrada = "1"; }
-                else { opt.textContent = item.val; }
-                sel.appendChild(opt);
-            });
-            const esCredicard = (procesadora === "CREDICARD");
-            document.getElementById('lbl-tcrs-tel').innerText = esCredicard ? "Teléfono de Contacto (Obligatorio Credicard)" : "Teléfono de Contacto (Opcional)";
-            document.getElementById('lbl-tcrs-correo').innerText = esCredicard ? "Correo de Contacto (Obligatorio Credicard)" : "Correo de Contacto (Opcional)";
-            actualizarBotonTCRS();
-        }
-
-        function actualizarBotonTCRS() {
-            const sel = document.getElementById('tcrs-gestion'), opt = sel.options[sel.selectedIndex], btn = document.getElementById('btn-enviar-tcrs');
-            const esSoloEntrada = opt && opt.dataset.soloEntrada === "1", esCredicard = (BANCO_PARQUE_ACTUAL === "CREDICARD");
-            document.getElementById('grupo-tcrs-motivo').style.display = esSoloEntrada ? "none" : "block";
-            document.getElementById('grupo-tcrs-obs').style.display = esSoloEntrada ? "none" : "block";
-            document.getElementById('grupo-tcrs-contacto').style.display = esSoloEntrada ? "none" : "flex";
-            document.getElementById('tcrs-motivo').required = !esSoloEntrada;
-            document.getElementById('tcrs-telefono').required = !esSoloEntrada && esCredicard;
-            document.getElementById('tcrs-correo').required = !esSoloEntrada && esCredicard;
-
-            if (esSoloEntrada) { btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)"; btn.style.background = "#0dcaf0"; btn.style.color = "#000"; }
-            else if (opt && opt.dataset.entrada === "1") { btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)"; btn.style.background = "#0d6efd"; btn.style.color = "#fff"; }
-            else { btn.innerText = "💾 Guardar Desinstalación / Gestión"; btn.style.background = "#198754"; btn.style.color = "#fff"; }
-        }
-
-        document.getElementById('form-consulta-parque').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-consultar-parque'), resBox = document.getElementById('tcrs-resultado-box');
-            btn.innerText = "⏳ Consultando..."; btn.disabled = true; resBox.style.display = 'none';
-            const procesadora = document.getElementById('tcrs-banco-buscar').value;
-            const payload = { accion: "consultar_parque", serial: document.getElementById('tcrs-serial-buscar').value.trim().toUpperCase(), banco: procesadora };
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await response.json();
-                if (data.status === "exito") {
-                    INFO_PARQUE_ACTUAL = data.datos; BANCO_PARQUE_ACTUAL = procesadora;
-                    cargarTiposTCRS(procesadora);
-                    document.getElementById('tcrs-archivo-nombre').innerText = data.archivo;
-                    let htmlTabla = `<table style="width:100%; border-collapse: collapse; font-size:0.85rem;">`;
-                    for (const [key, value] of Object.entries(data.datos)) htmlTabla += `<tr><td style="padding:5px; border-bottom:1px solid #eee; font-weight:bold; width:40%;">${key}</td><td style="padding:5px; border-bottom:1px solid #eee;">${value}</td></tr>`;
-                    document.getElementById('tcrs-tabla-datos').innerHTML = htmlTabla + `</table>`;
-                    resBox.style.display = 'block';
-                } else { alert("❌ " + data.mensaje); }
-            } catch(e) { alert("Fallo de conexión."); } finally { btn.innerText = "🔍 Consultar Equipo en Parque"; btn.disabled = false; }
-        });
-
-        function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
-            limpiarFormularioCarga();
-            document.getElementById('id_tramite_vinculado').value = idTramite || "";
-            const banner = document.getElementById('banner-tramite-vinculado');
-            banner.innerHTML = idTramite
-                ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`
-                : `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
-            banner.style.display = 'block';
-
-            const selTipoSol = document.getElementById('tipo_solicitud');
-            if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
-                const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
-                selTipoSol.appendChild(opt);
-            }
-            selTipoSol.value = tipoGestion;
-            document.getElementById('serial_base').value = serialSalida;
-            const selMod = document.getElementById('modelo');
-            if (modeloSalida) {
-                const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
-                if (matchMod) selMod.value = matchMod.value;
-            }
-            if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
-            cambiarVista('carga');
-        }
-
-        document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if(!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
-            const selGestion = document.getElementById('tcrs-gestion'), optSel = selGestion.options[selGestion.selectedIndex];
-            const soloEntrada = optSel?.dataset?.soloEntrada === "1", requiereEntrada = optSel?.dataset?.entrada === "1";
-
-            const valObj = (k) => { const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.trim().toLowerCase() === k.toLowerCase()); return fk ? INFO_PARQUE_ACTUAL[fk] : ""; };
-            const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
-
-            const serialSalida = String(isPlatco ? valObj("SERIAL FISICO") : valObj("SERIAL")).trim().toUpperCase();
-            const modeloSalida = String(isPlatco ? valObj("MODELO SIP") : valObj("MODELO")).trim();
-            const operadoraSalida = document.getElementById('tcrs-operadora').value;
-            const tipoGestion = selGestion.value;
-
-            if (soloEntrada) {
-                document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
-                pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, "");
-                return;
-            }
-
-            const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
-            const codPlatco = valObj("COD_PLATCO");
-            const payload = {
-                accion: "guardar_tcrs", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, procesadora: BANCO_PARQUE_ACTUAL,
-                banco: isPlatco ? valObj("ADQUIRIENTE PLATCO") : valObj("NOMBRE_BANCO"),
-                modelo: modeloSalida, operadora: operadoraSalida, serialSalida: serialSalida,
-                razonSocial: isPlatco ? valObj("NOMBRE COMERCIO") : valObj("NOMBRE_AFILIADO"),
-                afiliacion: isPlatco ? codPlatco : valObj("CODIGO_AFILIADO"),
-                terminal: isPlatco ? "" : valObj("NUMPOS"),
-                rif: isPlatco ? extraerRifPlatco(codPlatco) : valObj("RIF_AFILIADO"),
-                tipoGestion: tipoGestion, motivo: document.getElementById('tcrs-motivo').value,
-                observaciones: document.getElementById('tcrs-observaciones').value.trim(),
-                telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
-                correo: document.getElementById('tcrs-correo').value.trim()
-            };
-
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await response.json();
-                if (data.status === "exito") {
-                    const idTramite = data.id_tramite || "";
-                    document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
-                    if (requiereEntrada) {
-                        alert(`✅ Salida registrada (${idTramite}).\n\nAhora carga los datos y recaudos del cliente entrante en Nueva Instalación.`);
-                        pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite);
-                    } else alert(`✅ Gestión guardada con éxito (${idTramite}).`);
-                } else alert(data.mensaje);
-            } catch(e) { alert("Fallo de conexión."); } finally { actualizarBotonTCRS(); btn.disabled = false; }
-        });
-
-        // ==========================================
-        // MÓDULO: ADMINISTRACIÓN Y LOGS DE AUDITORÍA
-        // ==========================================
-        async function cargarAdmin() {
-            const tbody = document.getElementById('tbody-admin-usuarios');
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Cargando... ⏳</td></tr>';
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_admin" }) });
-                const data = await res.json();
-                if (data.status === "exito") { DATA_USUARIOS_ADMIN = data.usuarios || []; poblarSelectorTiposVenta(data.tipos_venta); renderizarAdminUsuarios(); renderizarAdminTipos(); }
-            } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error al cargar.</td></tr>'; }
-            cargarLogs();
-        }
-
-        async function cargarLogs() {
-            const tbody = document.getElementById('tbody-admin-logs');
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Cargando auditoría... ⏳</td></tr>';
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_logs" }) });
-                const data = await res.json();
-                if (data.status === "exito") {
-                    DATA_LOGS = data.datos || [];
-                    renderizarLogs();
-                } else {
-                    tbody.innerHTML = `<tr><td colspan="7" style="color:red; text-align:center;">${data.mensaje}</td></tr>`;
-                }
-            } catch (e) {
-                tbody.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;">Error al cargar logs.</td></tr>';
-            }
-        }
-
-        function renderizarLogs() {
-            const txt = (document.getElementById('log-filtro-buscar').value || '').toLowerCase();
-            const mod = document.getElementById('log-filtro-modulo').value;
-            const filtrados = DATA_LOGS.filter(l => {
-                const mTxt = !txt || l.usuario.toLowerCase().includes(txt) || l.accion.toLowerCase().includes(txt) || l.referencia.toLowerCase().includes(txt) || l.detalle.toLowerCase().includes(txt);
-                const mMod = !mod || l.modulo.toUpperCase() === mod;
-                return mTxt && mMod;
-            });
-
-            const tbody = document.getElementById('tbody-admin-logs');
-            tbody.innerHTML = '';
-            if (filtrados.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sin registros de actividad.</td></tr>';
-                return;
-            }
-            filtrados.slice(0, 200).forEach(l => {
-                const colorAccion = l.accion.includes('FALLIDO') || l.accion.includes('ELIMINAR') ? '#dc3545' : '#0a58ca';
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td>${l.fecha}</td><td><b>${l.usuario}</b></td><td>${l.rol}</td><td>${l.modulo}</td><td style="color:${colorAccion}; font-weight:bold;">${l.accion}</td><td>${l.referencia}</td><td style="font-size:0.8rem;">${l.detalle}</td>`;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function renderizarAdminUsuarios() {
-            const tbody = document.getElementById('tbody-admin-usuarios'); tbody.innerHTML = '';
-            DATA_USUARIOS_ADMIN.forEach(u => {
-                const esMismo = (u.usuario.toLowerCase() === SESSION.usuario.toLowerCase());
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td><b>${u.usuario}</b></td><td>${u.rol}</td><td style="font-size:0.78rem;">${u.permisos.join(', ')}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="abrirModalUsuario('${u.usuario}')">✏️ Editar</button>${esMismo ? '' : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarUsuarioAdmin('${u.usuario}')">🗑️</button>`}</td>`;
-                tbody.appendChild(tr);
-            });
-        }
-        function abrirModalUsuario(username) {
-            document.getElementById('form-usuario').reset();
-            const inputUser = document.getElementById('adm_user'), hint = document.getElementById('adm-pass-hint');
-            if (username) {
-                const u = DATA_USUARIOS_ADMIN.find(x => x.usuario === username); if (!u) return;
-                document.getElementById('titulo-modal-usuario').innerText = `✏️ Editar Usuario: ${u.usuario}`;
-                inputUser.value = u.usuario; inputUser.readOnly = true; document.getElementById('adm_rol').value = u.rol;
-                hint.innerText = "(déjalo vacío para mantener la actual)";
-                document.querySelectorAll('.chk-perm').forEach(chk => { chk.checked = u.permisos.includes(chk.value); });
-            } else {
-                document.getElementById('titulo-modal-usuario').innerText = "➕ Nuevo Usuario";
-                inputUser.readOnly = false; hint.innerText = "(obligatoria)";
-                document.querySelectorAll('.chk-perm').forEach(chk => { chk.checked = ["dashboard", "carga", "consulta", "tcrs", "inventario"].includes(chk.value); });
-            }
-            document.getElementById('modal-usuario').style.display = 'flex';
-        }
-        document.getElementById('form-usuario').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-guardar-usuario'); btn.innerText = "Guardando..."; btn.disabled = true;
-            const payload = {
-                accion: "guardar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol,
-                usuario: document.getElementById('adm_user').value.trim(), clave: document.getElementById('adm_pass').value.trim(),
-                rol: document.getElementById('adm_rol').value, permisos: Array.from(document.querySelectorAll('.chk-perm:checked')).map(c => c.value)
-            };
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await res.json();
-                if (data.status === "exito") { alert(`✅ Usuario ${data.modo} con éxito.`); document.getElementById('modal-usuario').style.display = 'none'; cargarAdmin(); } else alert("Error: " + data.mensaje);
-            } catch (err) { alert("Error de conexión."); }
-            btn.innerText = "💾 Guardar Usuario"; btn.disabled = false;
-        });
-        async function eliminarUsuarioAdmin(username) {
-            if (!confirm(`¿Eliminar al usuario "${username}"?`)) return;
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, usuario: username }) });
-                const data = await res.json();
-                if (data.status === "exito") { alert("Usuario eliminado."); cargarAdmin(); } else alert("Error: " + data.mensaje);
-            } catch (err) { alert("Error de conexión."); }
-        }
-        function renderizarAdminTipos() {
-            const cont = document.getElementById('admin-lista-tipos'); cont.innerHTML = '';
-            TIPOS_VENTA_ACTIVOS.forEach((tipo, idx) => { const span = document.createElement('span'); span.className = 'chip-tipo'; span.innerHTML = `${tipo} <button type="button" onclick="quitarTipoVentaLocal(${idx})">×</button>`; cont.appendChild(span); });
-        }
-        function agregarTipoVentaLocal() {
-            const input = document.getElementById('admin-nuevo-tipo'), val = input.value.trim().toUpperCase();
-            if (val && !TIPOS_VENTA_ACTIVOS.includes(val)) TIPOS_VENTA_ACTIVOS.push(val);
-            input.value = ''; renderizarAdminTipos();
-        }
-        function quitarTipoVentaLocal(idx) { TIPOS_VENTA_ACTIVOS.splice(idx, 1); renderizarAdminTipos(); }
-        async function guardarTiposVentaBackend() {
-            const btn = document.getElementById('btn-guardar-tipos'); btn.innerText = "Guardando..."; btn.disabled = true;
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "guardar_tipos_venta", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, tipos_venta: TIPOS_VENTA_ACTIVOS }) });
-                const data = await res.json();
-                if (data.status === "exito") { poblarSelectorTiposVenta(data.tipos_venta); alert("✅ Tipos de Venta actualizados."); cargarLogs(); } else alert("Error: " + data.mensaje);
-            } catch (e) { alert("Error de conexión."); }
-            btn.innerText = "💾 Guardar Tipos de Venta"; btn.disabled = false;
-        }
-
-        // ==========================================
-        // DASHBOARD Y REPORTERÍA
-        // ==========================================
-        function obtenerProcesadora(banco) { const b = String(banco || '').toUpperCase(); return (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD'; }
-        function normalizarNombreBanco(banco) {
-            const b = String(banco || '').toUpperCase().trim();
-            if (b.includes('MI BANCO') || b === 'R4') return 'R4';
-            if (b.includes('VENEZUELA')) return 'Venezuela';
-            if (b.includes('BANCARIBE')) return 'Bancaribe';
-            if (b.includes('EXTERIOR')) return 'Exterior';
-            if (b.includes('DEL SUR') || b.includes('DELSUR')) return 'Del Sur';
-            if (b.includes('ACTIVO')) return 'Activo';
-            if (b.includes('CARONI') || b.includes('CARONÍ')) return 'Caroní';
-            if (b.includes('BANCRECER')) return 'Bancrecer';
-            if (b.includes('BANPLUS')) return 'Banplus';
-            if (b.includes('PLAZA')) return 'Plaza';
-            if (b.includes('MERCANTIL')) return 'Mercantil';
-            if (b.includes('PROVINCIAL')) return 'Provincial';
-            if (b.includes('BANESCO')) return 'Banesco';
-            if (b.includes('BNC')) return 'BNC';
-            return banco || 'Sin Banco';
-        }
-        function parsearFechaDMY(fechaStr) { const m = String(fechaStr || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)) : null; }
-        async function cargarMetricas(paraDashboard) {
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_metricas" }) });
-                const data = await res.json();
-                if (data.status === "exito") { DATA_METRICAS = data.datos || []; if (paraDashboard) renderizarDashboard(); generarReporteWhatsApp(); }
-            } catch (e) { console.error(e); }
-        }
-        function renderizarTablaDash(containerId, conteoObj, total) {
-            const cont = document.getElementById(containerId), entries = Object.entries(conteoObj).sort((a, b) => b[1] - a[1]);
-            if (entries.length === 0) { cont.innerHTML = '<p style="color:#6c757d; font-size:0.85rem;">Sin datos en este mes.</p>'; return; }
-            let html = '<table style="margin:0;"><tbody>';
-            entries.forEach(([clave, cant]) => {
-                const pct = total > 0 ? Math.round((cant / total) * 100) : 0;
-                html += `<tr><td style="border:none; padding:5px 0;"><div style="display:flex; justify-content:space-between; font-size:0.85rem;"><b>${clave || 'Sin asignar'}</b><span>${cant} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div></td></tr>`;
-            });
-            cont.innerHTML = html + '</tbody></table>';
-        }
-        function renderizarDashboard() {
-            const mesVal = document.getElementById('dash-mes').value; if (!mesVal) return;
-            const [anioSel, mesSel] = mesVal.split('-').map(Number);
-            const delMes = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d.getFullYear() === anioSel && (d.getMonth() + 1) === mesSel; });
-            const total = delMes.length, proc = delMes.filter(r => r.estatus === 'VALIDADO').length;
-            document.getElementById('dash-kpi-total').innerText = total; document.getElementById('dash-kpi-proc').innerText = proc; document.getElementById('dash-kpi-pend').innerText = total - proc;
-            const porUsu = {}, porBanco = {}, porProc = { CREDICARD: 0, PLATCO: 0 }, porMod = {};
-            delMes.forEach(r => {
-                porUsu[r.usuario || 'SIN USUARIO'] = (porUsu[r.usuario || 'SIN USUARIO'] || 0) + 1;
-                const b = normalizarNombreBanco(r.banco); porBanco[b] = (porBanco[b] || 0) + 1;
-                const p = obtenerProcesadora(r.banco); porProc[p] = (porProc[p] || 0) + 1;
-                const m = r.modelo || 'SIN MODELO'; porMod[m] = (porMod[m] || 0) + 1;
-            });
-            renderizarTablaDash('dash-por-usuario', porUsu, total); renderizarTablaDash('dash-por-banco', porBanco, total);
-            renderizarTablaDash('dash-por-procesadora', porProc, total); renderizarTablaDash('dash-por-modelo', porMod, total);
-        }
-        function generarReporteWhatsApp() {
-            const desdeStr = document.getElementById('rep-desde').value, hastaStr = document.getElementById('rep-hasta').value;
-            const procSel = document.getElementById('rep-procesadora').value, bancoSel = document.getElementById('rep-banco').value;
-            if (!desdeStr || !hastaStr) return;
-            const [y1, m1, d1] = desdeStr.split('-').map(Number), [y2, m2, d2] = hastaStr.split('-').map(Number);
-            const fDesde = new Date(y1, m1 - 1, d1), fHasta = new Date(y2, m2 - 1, d2);
-            const filtrarBase = (r) => {
-                if (procSel !== 'TODAS' && obtenerProcesadora(r.banco) !== procSel) return false;
-                if (bancoSel && !r.banco.includes(bancoSel) && normalizarNombreBanco(r.banco).toUpperCase() !== bancoSel) return false;
-                return true;
-            };
-            const enRango = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d >= fDesde && d <= fHasta && filtrarBase(r); });
-            const enMes = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d.getFullYear() === y2 && (d.getMonth() + 1) === m2 && filtrarBase(r); });
-            const bancosReg = procSel === 'PLATCO' ? ['Mercantil', 'Provincial'] : ['Bancaribe', 'Exterior', 'Del Sur', 'Activo', 'Caroní', 'Bancrecer', 'Banplus', 'R4', 'Venezuela', 'Plaza'];
-            const cooperadoresBase = ['Megapos', 'Megapos Llanos', 'Servinet', 'Punto Pago', 'Punt Pago', 'Punto Pos', 'Tu punto +', 'Mbpos'];
-            const regConteo = {}, espConteo = {}, asigConteo = {}, coopConteo = {};
-            bancosReg.forEach(b => { regConteo[b] = 0; espConteo[b] = 0; asigConteo[b] = 0; });
-            cooperadoresBase.forEach(c => { coopConteo[c] = { total: 0, bancos: {} }; });
-            let totalReg = 0, totalCoop = 0, totalEsp = 0, totalAsig = 0;
-            enRango.forEach(r => {
-                const bancoNorm = normalizarNombreBanco(r.banco), tipoV = (r.tipo_venta || 'PROCESO REGULAR').toUpperCase(), orig = (r.origen || '').toUpperCase();
-                if (tipoV.includes('ASIGNACION') || tipoV.includes('ASIGNACIÓN')) { asigConteo[bancoNorm] = (asigConteo[bancoNorm] || 0) + 1; totalAsig++; }
-                else if (orig.includes('COOPERADOR')) {
-                    const nombreCoopRaw = orig.replace(/COOPERADOR\s*[-:]?\s*/i, '').trim() || 'Otros Cooperadores';
-                    const coopMatch = cooperadoresBase.find(c => c.toUpperCase() === nombreCoopRaw.toUpperCase()) || nombreCoopRaw;
-                    if (!coopConteo[coopMatch]) coopConteo[coopMatch] = { total: 0, bancos: {} };
-                    coopConteo[coopMatch].total++; coopConteo[coopMatch].bancos[bancoNorm] = (coopConteo[coopMatch].bancos[bancoNorm] || 0) + 1; totalCoop++;
-                } else if (tipoV.includes('ESPECIAL')) { espConteo[bancoNorm] = (espConteo[bancoNorm] || 0) + 1; totalEsp++; }
-                else { regConteo[bancoNorm] = (regConteo[bancoNorm] || 0) + 1; totalReg++; }
-            });
-            const totalVentasDia = totalReg + totalCoop + totalEsp;
-            const totalVentasMes = enMes.filter(r => !(r.tipo_venta || '').includes('ASIGNAC')).length;
-            const fechaLabel = (desdeStr === hastaStr) ? `${String(d2).padStart(2,'0')}/${String(m2).padStart(2,'0')}/${y2}` : `${String(d1).padStart(2,'0')}/${String(m1).padStart(2,'0')}/${y1} al ${String(d2).padStart(2,'0')}/${String(m2).padStart(2,'0')}/${y2}`;
-            let txt = `RESUMEN BANCOS ${procSel}\n${fechaLabel}\nTOTAL VENTAS DEL DÍA: ${totalVentasDia}\nTOTAL VENTAS DEL MES: ${totalVentasMes}\nTOTAL ASIGNACIONES: ${totalAsig}\n_____________________________\n\nProceso Regular\n`;
-            Object.entries(regConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-            txt += `Total ventas proceso regular: ${totalReg}\n______________________________\nCooperadores\n`;
-            Object.entries(coopConteo).forEach(([coop, info]) => { txt += info.total > 0 ? `${coop}: ${info.total} (${Object.entries(info.bancos).map(([b, c]) => `${c} ${b}`).join(' y ')})\n` : `${coop}: 0\n`; });
-            txt += `Total ventas Cooperadores: ${totalCoop}\n________________________________\n\nProceso Especial\n`;
-            Object.entries(espConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-            txt += `Total ventas proceso especial: ${totalEsp}\n________________________________\n\nAsignaciones\n`;
-            Object.entries(asigConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-            txt += `Total asignaciones: ${totalAsig}`;
-            document.getElementById('reporte-preview').textContent = txt;
-        }
-        function copiarReporteWhatsApp() {
-            navigator.clipboard.writeText(document.getElementById('reporte-preview').textContent).then(() => {
-                const btn = document.getElementById('btn-copiar-reporte'), orig = btn.innerHTML;
-                btn.innerHTML = "✅ ¡Reporte Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000);
-            });
-        }
-
-        // ==========================================
-        // INVENTARIO
-        // ==========================================
-        async function verificarSerialEnInventario(serialVal) {
-            const serial = String(serialVal || '').replace(/\s/g, '').toUpperCase();
-            const alerta = document.getElementById('alerta-inventario-serial');
-            if (serial.length < 6) { alerta.style.display = 'none'; return; }
-            alerta.className = 'inv-info'; alerta.innerText = '🔍 Verificando disponibilidad en inventario...'; alerta.style.display = 'block';
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "consultar_serial_inventario", serial, incluir_historial: false }) });
-                const data = await res.json();
-                if (data.status === "exito") {
-                    const eq = data.equipo;
-                    document.getElementById('origen_venta').value = `${eq.tipo_ubicacion} - ${eq.ubicacion}`;
-                    if (eq.estatus === "DISPONIBLE") {
-                        alerta.className = 'inv-ok';
-                        alerta.innerText = `✅ DISPONIBLE en ${eq.tipo_ubicacion}: ${eq.ubicacion} | Modelo: ${eq.modelo} | SIM: ${eq.operadora}`;
-                        const selMod = document.getElementById('modelo'); if (eq.modelo && Array.from(selMod.options).some(o => o.value === eq.modelo)) selMod.value = eq.modelo;
-                        const selOp = document.getElementById('operadora'); if (eq.operadora && Array.from(selOp.options).some(o => o.value === eq.operadora)) selOp.value = eq.operadora;
-                    } else {
-                        alerta.className = 'inv-warn';
-                        alerta.innerText = `⚠️ ATENCIÓN: Este serial figura como ${eq.estatus} (${eq.tipo_ubicacion}: ${eq.ubicacion}) — ${eq.observaciones}`;
-                    }
-                } else { alerta.className = 'inv-info'; alerta.innerText = 'ℹ️ Serial no registrado en inventario interno (ingresa el Origen manualmente si aplica).'; }
-            } catch (e) { alerta.style.display = 'none'; }
-        }
-        async function cargarInventario() {
-            const tbody = document.getElementById('tbody-inventario');
-            tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_inventario" }) });
-                const data = await res.json();
-                if (data.status === "exito") { DATA_INVENTARIO = data.datos.reverse(); aplicarFiltrosInventario(); }
-                else tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-            } catch (e) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
-        }
-        function aplicarFiltrosInventario() {
-            const txt = document.getElementById('inv-filtro-buscar').value.toLowerCase(), est = document.getElementById('inv-filtro-estatus').value;
-            const tipo = document.getElementById('inv-filtro-tipo').value, op = document.getElementById('inv-filtro-operadora').value;
-            const filtrados = DATA_INVENTARIO.filter(item => (!txt || item.serial.toLowerCase().includes(txt) || item.ubicacion.toLowerCase().includes(txt) || item.banco.toLowerCase().includes(txt) || item.modelo.toLowerCase().includes(txt)) && (!est || item.estatus === est) && (!tipo || item.tipo_ubicacion === tipo) && (!op || item.operadora === op));
-            document.getElementById('kpi-inv-total').innerText = filtrados.length;
-            document.getElementById('kpi-inv-disp').innerText = filtrados.filter(i => i.estatus === 'DISPONIBLE').length;
-            document.getElementById('kpi-inv-asig').innerText = filtrados.filter(i => i.estatus !== 'DISPONIBLE').length;
-            const tbody = document.getElementById('tbody-inventario'); tbody.innerHTML = '';
-            if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">No hay equipos que coincidan.</td></tr>'; return; }
-            filtrados.slice(0, 150).forEach(eq => {
-                const colorEst = eq.estatus === 'DISPONIBLE' ? 'green' : (eq.estatus === 'ASIGNADO' ? '#0d6efd' : '#dc3545');
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fd7e14; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
-                tbody.appendChild(tr);
-            });
-        }
-        function abrirModalTransferencia(serialPrellenado) {
-            document.getElementById('form-transferencia').reset();
-            if (serialPrellenado) document.getElementById('trans_seriales').value = serialPrellenado;
-            document.getElementById('modal-transferencia').style.display = 'flex';
-        }
-        async function verHistorialSerial(serial) {
-            document.getElementById('titulo-historial-inv').innerText = `📜 Historial del Serial: ${serial}`;
-            document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Cargando... ⏳</p>';
-            document.getElementById('modal-historial-inv').style.display = 'flex';
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "consultar_serial_inventario", serial, incluir_historial: true }) });
-                const data = await res.json();
-                if (data.status === "exito" && data.historial.length > 0) {
-                    let html = '<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Obs.</th></tr></thead><tbody>';
-                    data.historial.forEach(m => { html += `<tr><td>${m.fecha}</td><td><b>${m.tipo}</b></td><td>${m.origen}</td><td>${m.destino}</td><td>${m.observaciones}</td></tr>`; });
-                    document.getElementById('contenido-historial-inv').innerHTML = html + '</tbody></table>';
-                } else document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Sin movimientos.</p>';
-            } catch (e) { document.getElementById('contenido-historial-inv').innerHTML = '<p style="color:red; text-align:center;">Error al consultar.</p>'; }
-        }
-        document.getElementById('form-despacho').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-guardar-despacho'); btn.innerText = "Guardando..."; btn.disabled = true;
-            const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value, ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await res.json();
-                if (data.status === "exito") { alert(`✅ Despachados: ${data.agregados}` + (data.duplicados.length ? `\n⚠️ Duplicados: ${data.duplicados.join(', ')}` : '')); document.getElementById('form-despacho').reset(); document.getElementById('modal-despacho').style.display = 'none'; cargarInventario(); } else alert("Error: " + data.mensaje);
-            } catch (err) { alert("Error de conexión."); }
-            btn.innerText = "💾 Registrar Despacho"; btn.disabled = false;
-        });
-        document.getElementById('form-transferencia').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('btn-guardar-transferencia'); btn.innerText = "Procesando..."; btn.disabled = true;
-            const seriales = document.getElementById('trans_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-            const payload = {
-                accion: "transferir_inventario",
-                usuario_actual: SESSION.usuario,
-                rol_actual: SESSION.rol,
-                seriales,
-                banco: document.getElementById('trans_banco').value,
-                tipo_ubicacion: document.getElementById('trans_tipo').value,
-                estatus: document.getElementById('trans_estatus').value,
-                ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
-                observaciones: document.getElementById('trans_obs').value.trim()
-            };
-            try {
-                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await res.json();
-                if (data.status === "exito") { alert(`✅ Actualizados: ${data.actualizados}` + (data.no_encontrados.length ? `\n⚠️ No encontrados: ${data.no_encontrados.join(', ')}` : '')); document.getElementById('modal-transferencia').style.display = 'none'; cargarInventario(); } else alert("Error: " + data.mensaje);
-            } catch (err) { alert("Error de conexión."); }
-            btn.innerText = "🔄 Aplicar Transferencia"; btn.disabled = false;
-        });
-
-        // ==========================================
-        // CARGA Y CONSULTA
-        // ==========================================
-        function actualizarBotonGuardar() {
-            const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
-            document.getElementById('btn-procesar').innerText = modoTcrs ? "Guardar en TCRS (Sin Drive)" : "Guardar Expediente";
-        }
-        document.getElementById('chk-modo-tcrs').addEventListener('change', actualizarBotonGuardar);
-
-        function armarTextoCPOS(d) {
-            const rifLimpio = (d.rif || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            const tipoPersona = (rifLimpio.startsWith('V') || rifLimpio.startsWith('E')) ? 'NATURAL' : 'JURÍDICA';
-            const prefijoRif = rifLimpio.charAt(0), numeroRif = rifLimpio.substring(1);
-            let txtConst = "";
-            if (d.const_circ || d.const_fecha || d.const_tomo || d.const_numero || d.const_expediente) {
-                txtConst = `Documento Constitutivo: ${d.const_circ || ''} | Fecha: ${d.const_fecha || ''} | Tomo: ${d.const_tomo || ''} | Nro: ${d.const_numero || ''} | Exp: ${d.const_expediente || ''}\n`;
-            }
-            let textoCrm = `--- INFORMACIÓN DE COMERCIO (${tipoPersona}) ---\nTipo Persona: ${tipoPersona === 'NATURAL' ? 'Natural' : 'Jurídica'}\nTipo: ${prefijoRif} | Nro. Documento RIF: ${numeroRif}\n`;
-            if (tipoPersona === 'NATURAL') textoCrm += `Cédula de Contacto: ${d.contacto_cedula}\nNombres y Apellidos / Firma: ${d.comercio}\nContacto: ${d.contacto_nombre}\n`;
-            else textoCrm += `Razón Social: ${d.comercio}\nRazón Comercial: ${d.comercio}\nRepresentante / Contacto: ${d.contacto_nombre} (C.I: ${d.contacto_cedula})\n`;
-            textoCrm += `Correo: ${d.correo}\nTeléfono: ${d.telefono}\nContribuyente Especial: ${d.contribuyente}\nActividad Comercial: ${d.actividad}\nDirección: ${d.direccion}\n` + txtConst + `------------------------------------------\nAfiliado: ${d.afiliado} | Banco: ${d.banco} | Cuenta: ${d.cuenta} | POS: ${d.modelo}\nSerial: ${d.serial}`;
-            if (d.cobro_monto || d.cobro_referencia || d.cobro_banco) {
-                textoCrm += `\n--- DATOS DEL COBRO ---\nMoneda: ${d.cobro_moneda || ''} | Tipo: ${d.cobro_tipo || ''} | Fecha Valor: ${d.cobro_fecha || ''}\nBanco: ${d.cobro_banco || ''} | Monto: ${d.cobro_monto || ''} | Ref/Ordenante: ${d.cobro_referencia || ''}`;
-            }
-            return textoCrm;
-        }
-        function copiarDatosCPOSDesdeCarga() {
-            const afiliados = [...new Set(Array.from(document.querySelectorAll('.afiliado-input')).map(i => i.value.trim()).filter(Boolean))].join(', ');
-            const seriales = Array.from(document.querySelectorAll('.serial-input')).map(i => i.value.trim()).filter(Boolean).join(', ');
-            const textoCrm = armarTextoCPOS({
-                rif: document.getElementById('rif').value, comercio: document.getElementById('comercio').value,
-                contacto_cedula: document.getElementById('contacto_cedula').value, contacto_nombre: document.getElementById('contacto_nombre').value,
-                correo: document.getElementById('correo').value, telefono: document.getElementById('telefono').value,
-                contribuyente: document.getElementById('contribuyente').value, actividad: document.getElementById('actividad').value,
-                direccion: document.getElementById('direccion').value, afiliado: afiliados,
-                banco: document.getElementById('banco').value, cuenta: document.getElementById('cuenta').value,
-                modelo: document.getElementById('modelo').value, serial: seriales,
-                const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
-                const_tomo: document.getElementById('const_tomo').value, const_numero: document.getElementById('const_numero').value,
-                const_expediente: document.getElementById('const_expediente').value,
-                cobro_moneda: document.getElementById('cobro_moneda').value,
-                cobro_tipo: document.getElementById('cobro_tipo').value,
-                cobro_fecha: document.getElementById('cobro_fecha').value,
-                cobro_banco: document.getElementById('cobro_banco').value,
-                cobro_monto: document.getElementById('cobro_monto').value,
-                cobro_referencia: document.getElementById('cobro_referencia').value
-            });
-            navigator.clipboard.writeText(textoCrm).then(() => {
-                const btn = document.getElementById('btn-copiar-cpos-carga'), orig = btn.innerHTML;
-                btn.innerHTML = "✅ ¡Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000);
-            });
-        }
-        async function cargarSolicitudes() {
-            const tbody = document.getElementById('tbody-solicitudes'), origen = document.getElementById('filtro-origen').value;
-            tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
-            const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
-            document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
-            document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer", origen, usuario_actual: SESSION.usuario, rol: SESSION.rol }) });
-                const data = await response.json();
-                if(data.status === "exito") {
-                    DATA_SOLICITUDES = data.datos.reverse(); 
-                    if(isMaestro) {
-                        const usuariosSet = [...new Set(DATA_SOLICITUDES.map(item => item.usuario))];
-                        const selUsu = document.getElementById('filtro-usuario');
-                        selUsu.innerHTML = '<option value="">Todos los Usuarios</option>';
-                        usuariosSet.forEach(u => selUsu.innerHTML += `<option value="${u}">${u}</option>`);
-                    } else document.getElementById('filtro-usuario').style.display = 'none';
-                    aplicarFiltros();
-                } else tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-            } catch(e) { tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
-        }
-        function aplicarFiltros() {
-            const txt = document.getElementById('filtro-buscar').value.toLowerCase(), est = document.getElementById('filtro-estatus').value;
-            const expF = document.getElementById('filtro-expediente').value;
-            const bnc = document.getElementById('filtro-banco').value, usu = document.getElementById('filtro-usuario').value, fch = document.getElementById('filtro-fecha').value; 
-            DATOS_FILTRADOS = DATA_SOLICITUDES.filter(reg => {
-                let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt);
-                let matchFch = true;
-                if (fch) { const [y, m, d] = fch.split('-'); matchFch = reg.fecha.split(' ')[0] === `${d}/${m}/${y}`; }
-                let matchExp = true;
-                if (expF === "COMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase() === "COMPLETO";
-                if (expF === "INCOMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase().startsWith("INCOMPLETO");
-                return matchTxt && (!est || reg.estatus === est) && matchExp && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
-            });
-            PAGINA_ACTUAL = 1; renderizarTabla();
-        }
-        function renderizarTabla() {
-            const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
-            const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
-            if (DATOS_FILTRADOS.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No se encontraron resultados.</td></tr>';
-                document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
-                document.getElementById('btn-prev-page').disabled = true; document.getElementById('btn-next-page').disabled = true; return;
-            }
-            const totalPaginas = Math.ceil(DATOS_FILTRADOS.length / ITEMS_POR_PAGINA);
-            document.getElementById('paginacion-info').innerText = `Página ${PAGINA_ACTUAL} de ${totalPaginas} (${DATOS_FILTRADOS.length} registros)`;
-            const paginaDatos = DATOS_FILTRADOS.slice((PAGINA_ACTUAL - 1) * ITEMS_POR_PAGINA, PAGINA_ACTUAL * ITEMS_POR_PAGINA);
-            const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
-            paginaDatos.forEach(reg => {
-                const esValidado = (reg.estatus === "VALIDADO");
-                const tr = document.createElement('tr');
-                if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
-                let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
-                let estatusBadge = esValidado
-                    ? '<span style="color:green;font-weight:bold;">VALIDADO</span>'
-                    : (reg.estatus === "CARGADO EN CPOS"
-                        ? '<span style="color:#0dcaf0;font-weight:bold;">CARGADO EN CPOS</span>'
-                        : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`);
-                
-                let expHtml = '<span style="color:#6c757d; font-size:0.75rem;">N/A</span>';
-                if (!esDesinst) {
-                    const estExp = String(reg.estatus_expediente || "");
-                    if (estExp === "COMPLETO") expHtml = `<span class="badge-exp-ok">✅ Completo</span>`;
-                    else if (estExp.startsWith("INCOMPLETO")) expHtml = `<span class="badge-exp-warn" title="${estExp}">⚠️ Incompleto</span>`;
-                    else expHtml = `<span style="color:#6c757d; font-size:0.75rem;">${estExp || 'Sin verif.'}</span>`;
-                }
-
-                let btnCposMail = (!esDesinst) ? `<button class="btn-tabla" style="background:#198754; color:#fff;" onclick="abrirModalCorreoPago('${reg.id}')" title="Marcar CPOS y generar correo a Tesorería">📧 CPOS</button>` : '';
-                let btnDocs = (!esDesinst) ? `<button class="btn-tabla btn-docs" onclick="abrirModalCompletarDocs('${reg.id}')" title="Subir documentos faltantes">📎 Docs</button>` : '';
-                let btnEdit = esValidado ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver</button>` : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')">✏️</button>`;
-                let btnDel = esValidado ? `<button class="btn-tabla" style="background:#ccc; color:white;" disabled>🔒</button>` : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')">🗑️</button>`;
-                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${btnCposMail}${btnDocs}${btnEdit}${btnDel}</td>`;
-                tbody.appendChild(tr);
-            });
-            document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
-            document.getElementById('btn-next-page').disabled = (PAGINA_ACTUAL === totalPaginas);
-        }
-        function cambiarPagina(delta) { PAGINA_ACTUAL += delta; renderizarTabla(); }
-        function toggleAll(source) { document.querySelectorAll('.chk-solicitud:not(:disabled)').forEach(c => c.checked = source.checked); }
-
-        async function validarSeleccionadas() {
-            const ids = Array.from(document.querySelectorAll('.chk-solicitud:checked:not(:disabled)')).map(chk => chk.value);
-            if(ids.length === 0) return alert("Selecciona al menos una solicitud.");
-
-            const incompletas = ids.map(id => DATA_SOLICITUDES.find(r => r.id === id)).filter(r => r && String(r.estatus_expediente || "").toUpperCase().startsWith("INCOMPLETO"));
-            if (incompletas.length > 0) {
-                const detalle = incompletas.map(r => `- ${r.comercio} (${r.estatus_expediente})`).slice(0, 5).join('\n');
-                if (!confirm(`⚠️ ADVERTENCIA: Hay ${incompletas.length} solicitud(es) con EXPEDIENTE INCOMPLETO:\n\n${detalle}\n\n¿Deseas validarlas de todas formas?`)) return;
-            } else {
-                if(!confirm(`¿Validar ${ids.length} solicitud(es)?`)) return;
-            }
-
-            const origen = document.getElementById('filtro-origen').value, btn = document.getElementById('btn-validar-masivo');
-            btn.innerText = "⏳ Validando..."; btn.disabled = true;
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, ids }) });
-                const data = await response.json();
-                if(data.status === "exito") { alert("Solicitudes validadas."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
-            } catch(e) { alert("Fallo de conexión."); } finally { btn.innerText = "✔️ Validar Seleccionadas"; btn.disabled = false; }
-        }
-
-        function verDetalleYEditar(idUnico) {
-            const reg = DATA_SOLICITUDES.find(r => r.id === idUnico); if(!reg) return;
-            const origen = document.getElementById('filtro-origen').value, esDesinst = (origen === "DESINSTALACIONES"), esValidado = (reg.estatus === 'VALIDADO');
-            document.getElementById('modal-titulo').innerText = esValidado ? "👁️ Detalle de Solicitud (Solo Lectura)" : "📝 Editar Solicitud";
-            ['id','comercio','rif','afiliado','banco','cuenta','modelo','comunicacion','operadora','contacto_nombre','contacto_cedula','telefono','correo','actividad','contribuyente','direccion'].forEach(k => { document.getElementById('edit_' + k).value = reg[k] || ''; });
-            document.getElementById('edit_serial').value = reg.serial !== 'undefined' ? reg.serial : '';
-            document.getElementById('edit_const_tomo').value = reg.const_tomo || '';
-            document.getElementById('edit_const_numero').value = reg.const_numero || '';
-            document.getElementById('edit_const_expediente').value = reg.const_expediente || '';
-
-            const boxDes = document.getElementById('box-info-desinstalacion');
-            if (esDesinst) {
-                boxDes.innerHTML = `<b>ID Trámite:</b> ${reg.id} &nbsp;|&nbsp; <b>Procesadora:</b> ${reg.procesadora || 'N/A'} &nbsp;|&nbsp; <b>Terminal:</b> ${reg.terminal || 'N/A'}<br><b>Motivo:</b> ${reg.motivo || 'N/A'}<br><b>Observaciones:</b> ${reg.observaciones || 'Ninguna'}`;
-                boxDes.style.display = 'block';
-                document.getElementById('edit_cuenta').required = false; document.getElementById('edit_rif').required = false;
-            } else {
-                boxDes.style.display = 'none';
-                document.getElementById('edit_cuenta').required = true; document.getElementById('edit_rif').required = true;
-            }
-
-            const btnDrive = document.getElementById('btn-abrir-drive-edit');
-            if(reg.folderUrl && reg.folderUrl.startsWith("http")) { btnDrive.href = reg.folderUrl; btnDrive.style.display = 'block'; } else btnDrive.style.display = 'none';
-            document.querySelectorAll('#form-edicion input, #form-edicion select, #form-edicion textarea').forEach(input => input.disabled = esValidado);
-            document.getElementById('btn-guardar-edicion').style.display = esValidado ? 'none' : 'inline-block';
-            document.getElementById('modal-edicion').style.display = 'flex';
-        }
-        function copiarDatosCPOS() {
-            const reg = DATA_SOLICITUDES.find(r => r.id === document.getElementById('edit_id').value);
-            const textoCrm = armarTextoCPOS({
-                rif: document.getElementById('edit_rif').value, comercio: document.getElementById('edit_comercio').value,
-                contacto_cedula: document.getElementById('edit_contacto_cedula').value, contacto_nombre: document.getElementById('edit_contacto_nombre').value,
-                correo: document.getElementById('edit_correo').value, telefono: document.getElementById('edit_telefono').value,
-                contribuyente: document.getElementById('edit_contribuyente').value, actividad: document.getElementById('edit_actividad').value,
-                direccion: document.getElementById('edit_direccion').value, afiliado: document.getElementById('edit_afiliado').value,
-                banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
-                modelo: document.getElementById('edit_modelo').value, serial: document.getElementById('edit_serial').value,
-                const_circ: reg ? (reg.const_circ || '') : '', const_fecha: reg ? (reg.const_fecha || '') : '',
-                const_tomo: document.getElementById('edit_const_tomo').value.trim(), const_numero: document.getElementById('edit_const_numero').value.trim(),
-                const_expediente: document.getElementById('edit_const_expediente').value.trim(),
-                cobro_moneda: reg ? (reg.cobro_moneda || '') : '',
-                cobro_tipo: reg ? (reg.cobro_tipo || '') : '',
-                cobro_fecha: reg ? (reg.cobro_fecha || '') : '',
-                cobro_banco: reg ? (reg.cobro_banco || '') : '',
-                cobro_monto: reg ? (reg.cobro_monto || '') : '',
-                cobro_referencia: reg ? (reg.cobro_referencia || '') : ''
-            });
-            navigator.clipboard.writeText(textoCrm).then(() => { const btn = document.getElementById('btn-copiar-cpos'), orig = btn.innerHTML; btn.innerHTML = "✅ ¡Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000); });
-        }
-        async function eliminarRegistro(idUnico) {
-            if(!confirm("¿ELIMINAR esta solicitud?")) return;
-            const origen = document.getElementById('filtro-origen').value;
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: idUnico }) });
-                const data = await response.json();
-                if(data.status === "exito") { alert("Eliminado."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
-            } catch(e) { alert("Fallo de conexión."); }
-        }
-        document.getElementById('form-edicion').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const origen = document.getElementById('filtro-origen').value, btn = document.getElementById('btn-guardar-edicion');
-            btn.innerText = "Guardando..."; btn.disabled = true;
-            const payload = {
-                accion: "actualizar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: document.getElementById('edit_id').value,
-                comercio: document.getElementById('edit_comercio').value, rif: document.getElementById('edit_rif').value,
-                afiliado: document.getElementById('edit_afiliado').value, serial: document.getElementById('edit_serial').value,
-                banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
-                modelo: document.getElementById('edit_modelo').value, comunicacion: document.getElementById('edit_comunicacion').value,
-                operadora: document.getElementById('edit_operadora').value, contacto_nombre: document.getElementById('edit_contacto_nombre').value,
-                contacto_cedula: document.getElementById('edit_contacto_cedula').value, telefono: document.getElementById('edit_telefono').value,
-                correo: document.getElementById('edit_correo').value, actividad: document.getElementById('edit_actividad').value,
-                contribuyente: document.getElementById('edit_contribuyente').value, direccion: document.getElementById('edit_direccion').value,
-                const_tomo: document.getElementById('edit_const_tomo').value, const_numero: document.getElementById('edit_const_numero').value,
-                const_expediente: document.getElementById('edit_const_expediente').value
-            };
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const data = await response.json();
-                if(data.status === "exito") { document.getElementById('modal-edicion').style.display = 'none'; cargarSolicitudes(); } else alert("Error: " + data.mensaje);
-            } catch(err) { alert("Error de conexión."); }
-            btn.innerText = "💾 Guardar Cambios"; btn.disabled = false;
-        });
-
-        // ==========================================
-        // VISTA DE CARGA (OCR Y CANVAS)
-        // ==========================================
-        const zonaArrastre = document.getElementById('zona-arrastre'), overlay = document.getElementById('drop-zone-overlay'), fileInput = document.getElementById('file-input');
-        const previewContainer = document.getElementById('preview-container'), previewWrapper = document.getElementById('preview-wrapper'), canvasContainer = document.getElementById('canvas-container');
-        const canvas = document.getElementById('preview-canvas'), ctx = canvas.getContext('2d'), selectionBox = document.getElementById('selection-box'), zoomControls = document.getElementById('zoom-controls');
-        const galeria = document.getElementById('galeria'), form = document.getElementById('param-form'), btnProcesar = document.getElementById('btn-procesar'), ocrLoading = document.getElementById('ocr-loading');
-        const indicadorRecorte = document.getElementById('indicador-recorte'), campoObjetivo = document.getElementById('campo-objetivo');
-        let archivosMemoria = [], baseCanvasWidth = 0, baseCanvasHeight = 0, zoomActual = 1, isDrawing = false, startX, startY, activeInputId = null;
-
-        function actualizarVisibilidadConstitutivo() {
-            const val = document.getElementById('rif').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const boxFP = document.getElementById('box-firma-personal'), chkFP = document.getElementById('chk-firma-personal'), secConst = document.getElementById('seccion-constitutivo');
-            if (val.startsWith('J') || val.startsWith('G')) { boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'block'; }
-            else if (val.startsWith('V') || val.startsWith('E')) { boxFP.style.display = 'block'; secConst.style.display = chkFP.checked ? 'block' : 'none'; }
-            else { boxFP.style.display = 'none'; chkFP.checked = false; secConst.style.display = 'none'; }
-            evaluarChecklistCarga();
-        }
-        document.getElementById('rif').addEventListener('input', actualizarVisibilidadConstitutivo);
-        document.getElementById('chk-firma-personal').addEventListener('change', actualizarVisibilidadConstitutivo);
-        document.getElementById('comercio').addEventListener('input', (e) => {
-            const valRif = document.getElementById('rif').value.toUpperCase();
-            if ((valRif.startsWith('V') || valRif.startsWith('E')) && !document.getElementById('chk-firma-personal').checked) document.getElementById('contacto_nombre').value = e.target.value;
-        });
-
-        function agregarEquipo() {
-            const container = document.getElementById('equipos-container');
-            const afiliadoBase = document.getElementById('afiliado').value.trim(), ts = Date.now();
-            const div = document.createElement('div'); div.className = 'form-row equipo-row'; div.style.marginBottom = '6px';
-            div.innerHTML = `<input type="text" class="afiliado-input" id="afiliado_${ts}" value="${afiliadoBase}" placeholder="Nº Afiliado" required style="flex:1;"><input type="text" class="serial-input" id="serial_${ts}" placeholder="Serial POS" required style="flex:1.3;" onblur="verificarSerialEnInventario(this.value)"><button type="button" class="btn-secundario" onclick="this.parentElement.remove()" style="flex:none; width:45px; padding:8px;" title="Quitar fila">❌</button>`;
-            container.appendChild(div); div.querySelectorAll('input').forEach(bindFocusEvent);
-        }
-
-        function bindFocusEvent(input) {
-            input.addEventListener('focus', (e) => {
-                activeInputId = e.target.id; let labelText = "";
-                if (e.target.classList.contains('afiliado-input')) labelText = "Nº Afiliado";
-                else if (e.target.classList.contains('serial-input')) labelText = "Serial POS";
-                else if(e.target.parentElement.parentElement && e.target.parentElement.parentElement.previousElementSibling && e.target.parentElement.parentElement.previousElementSibling.tagName === 'LABEL') labelText = e.target.parentElement.parentElement.previousElementSibling.innerText; 
-                else if(e.target.parentElement.previousElementSibling && e.target.parentElement.previousElementSibling.tagName === 'LABEL') labelText = e.target.parentElement.previousElementSibling.innerText;
-                else if(e.target.previousElementSibling) labelText = e.target.previousElementSibling.innerText;
-                campoObjetivo.innerText = labelText; indicadorRecorte.style.display = 'block'; input.classList.remove('input-error'); 
-            });
-        }
-        document.querySelectorAll('.form-group input, .form-group textarea').forEach(bindFocusEvent);
-
-        function limpiarFormularioCarga() {
-            const tipoVentaActual = document.getElementById('tipo_venta').value, modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
-            form.reset();
-            document.getElementById('id_tramite_vinculado').value = "";
-            document.getElementById('banner-tramite-vinculado').style.display = "none";
-            document.getElementById('tipo_venta').value = tipoVentaActual;
-            document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
-            actualizarBancosCobro();
-            actualizarBotonGuardar();
-            document.getElementById('alerta-inventario-serial').style.display = 'none';
-            document.getElementById('btn-extraer-pdf').style.display = 'none';
-            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
-            archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
-            previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
-            indicadorRecorte.style.display = 'none'; activeInputId = null; activeDocumentId = null;
-            document.getElementById('box-firma-personal').style.display = 'none'; document.getElementById('chk-firma-personal').checked = false;
-            document.getElementById('seccion-constitutivo').style.display = 'none'; document.getElementById('pdf-controls').style.display = 'none';
-            const equiposCont = document.getElementById('equipos-container'); while (equiposCont.children.length > 1) equiposCont.removeChild(equiposCont.lastChild);
-            evaluarChecklistCarga();
-        }
-        document.getElementById('btn-limpiar').addEventListener('click', () => { if(confirm("¿Borrar todo?")) limpiarFormularioCarga(); });
-
-        function aplicarZoom() { if (baseCanvasWidth === 0) return; canvasContainer.style.width = (baseCanvasWidth * zoomActual) + 'px'; canvasContainer.style.height = (baseCanvasHeight * zoomActual) + 'px'; }
-        function cambiarZoom(inc) { zoomActual = Math.min(5, Math.max(0.2, zoomActual + inc)); aplicarZoom(); }
-        function resetZoom() { const fitZoom = (previewWrapper.clientWidth - 40) / baseCanvasWidth; zoomActual = fitZoom < 1 ? fitZoom : 1; aplicarZoom(); }
-
-        canvasContainer.addEventListener('mousedown', (e) => {
-            if (!activeInputId) { alert("Haz clic primero en la casilla del formulario."); return; }
-            isDrawing = true; startX = e.offsetX; startY = e.offsetY; selectionBox.style.left = startX + 'px'; selectionBox.style.top = startY + 'px'; selectionBox.style.width = '0px'; selectionBox.style.height = '0px'; selectionBox.style.display = 'block';
-        });
-        window.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return; const w = e.offsetX - startX, h = e.offsetY - startY;
-            selectionBox.style.width = Math.abs(w) + 'px'; selectionBox.style.height = Math.abs(h) + 'px';
-            selectionBox.style.left = (w > 0 ? startX : e.offsetX) + 'px'; selectionBox.style.top = (h > 0 ? startY : e.offsetY) + 'px';
-        });
-        window.addEventListener('mouseup', (e) => {
-            if (!isDrawing) return; isDrawing = false; selectionBox.style.display = 'none';
-            const rX = canvas.width / canvas.clientWidth, rY = canvas.height / canvas.clientHeight;
-            const cW = Math.abs(e.offsetX - startX) * rX, cH = Math.abs(e.offsetY - startY) * rY;
-            if (cW >= 10 && cH >= 10) extraerTextoDeRecorte(Math.min(startX, e.offsetX) * rX, Math.min(startY, e.offsetY) * rY, cW, cH);
-        });
-
-        async function extraerTextoDeRecorte(x, y, w, h) {
-            ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo recorte... ✂️";
-            const tc = document.createElement('canvas'); tc.width = w; tc.height = h; const tctx = tc.getContext('2d');
-            if(document.getElementById('chk-filtro-ocr').checked) tctx.filter = 'grayscale(100%) contrast(150%) brightness(110%)';
-            tctx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
-            try {
-                const res = await Tesseract.recognize(tc.toDataURL('image/png'), 'spa'); let txt = res.data.text.trim();
-                if(activeInputId === 'correo') txt = txt.replace(/\s+/g, '').toLowerCase();
-                if(activeInputId === 'cuenta') { txt = txt.replace(/\D/g, ''); evaluarBanco(txt); }
-                if(activeInputId === 'telefono') txt = txt.replace(/[^\d\-\s]/g, '');
-                if(activeInputId === 'contacto_cedula') txt = txt.replace(/\D/g, ''); 
-                if(activeInputId.startsWith('serial')) txt = txt.replace(/\s/g, '').toUpperCase().replace(/(ASIGNADO|POSVENTA)/g, '');
-                if(activeInputId.startsWith('afiliado')) txt = txt.replace(/\s/g, '').toUpperCase();
-                if(activeInputId === 'const_fecha') { const mf = txt.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if(mf) txt = mf[0].replace(/\-/g, '/'); }
-                if (txt) { document.getElementById(activeInputId).value = txt; if (activeInputId.startsWith('serial')) verificarSerialEnInventario(txt); }
-            } catch (e) { console.error(e); } finally { ocrLoading.style.display = 'none'; }
-        }
-        function evaluarBanco(num) {
-            if (num.length >= 4) { const sel = document.getElementById('banco'); for (let opt of sel.options) if (opt.getAttribute('data-pref') === num.substring(0, 4)) { sel.value = opt.value; break; } }
-        }
-        fileInput.addEventListener('change', (e) => { Array.from(e.target.files).forEach(f => agregarArchivo(f)); fileInput.value = ''; });
-        zonaArrastre.addEventListener('dragover', (e) => { e.preventDefault(); overlay.classList.add('dragover'); });
-        zonaArrastre.addEventListener('dragleave', () => overlay.classList.remove('dragover'));
-        zonaArrastre.addEventListener('drop', (e) => { e.preventDefault(); overlay.classList.remove('dragover'); Array.from(e.dataTransfer.files).forEach(f => agregarArchivo(f)); });
-        document.addEventListener('paste', (e) => { const items = (e.clipboardData || e.originalEvent.clipboardData).items; for (let i in items) if (items[i].kind === 'file') agregarArchivo(items[i].getAsFile()); });
-
-        function agregarArchivo(file, tipoPreseleccionado = "") {
-            const url = URL.createObjectURL(file), id = Date.now() + Math.random();
-            preRenderizarArchivo(file, url).then((data) => {
-                archivosMemoria.push({ id, file, url, renderedUrl: data.renderedUrl, isPdf: data.isPdf, pdfDoc: data.pdfDoc, totalPages: data.totalPages, currentPage: 1 });
-                mostrarArchivo(id);
-                if (tipoPreseleccionado && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(tipoPreseleccionado)) {
-                    ejecutarOCRAuto(data.renderedUrl, tipoPreseleccionado);
-                }
-            });
-            overlay.style.display = 'none'; previewContainer.style.display = 'flex'; zoomControls.style.display = 'flex';
-            const wrapper = document.createElement('div'); wrapper.className = 'galeria-item'; wrapper.dataset.id = id;
-            const thumb = document.createElement(file.type.startsWith('image/') ? 'img' : 'div'); thumb.className = 'thumb';
-            if (file.type.startsWith('image/')) thumb.src = url; else { thumb.classList.add('pdf-icon'); thumb.innerText = "PDF"; }
-            thumb.onclick = () => mostrarArchivo(id);
-            const sel = document.createElement('select'); sel.className = 'doc-tipo pendiente';
-            sel.innerHTML = `<option value="">¿Tipo?</option><option value="RIF">RIF</option><option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option><option value="BANCO">Cert. Bancaria</option><option value="CEDULA">Cédula Identidad</option><option value="CONTRATO">Contrato Físico</option><option value="OTRO">Otro</option>`;
-            if (tipoPreseleccionado) { sel.value = tipoPreseleccionado; sel.classList.remove('pendiente'); }
-            sel.onchange = function() {
-                evaluarChecklistCarga();
-                if (this.value && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(this.value)) {
-                    const ck = setInterval(() => { const a = archivosMemoria.find(x => x.id === id); if (a) { clearInterval(ck); ejecutarOCRAuto(a.renderedUrl, this.value); } }, 200);
-                }
-            };
-            const btnDel = document.createElement('button'); btnDel.className = 'btn-eliminar'; btnDel.innerHTML = '×';
-            btnDel.onclick = (e) => { e.stopPropagation(); eliminarArchivo(id); };
-            wrapper.appendChild(btnDel); wrapper.appendChild(thumb); wrapper.appendChild(sel); galeria.appendChild(wrapper);
-            evaluarChecklistCarga();
-        }
-        function preRenderizarArchivo(file, url) {
-            return new Promise((resolve) => {
-                if (file.type.startsWith('image/')) resolve({ renderedUrl: url, isPdf: false });
-                else if (file.type === 'application/pdf') {
-                    ocrLoading.style.display = 'block'; ocrLoading.innerText = "Procesando PDF... 📄";
-                    const fr = new FileReader();
-                    fr.onload = async function() {
-                        const pdf = await pdfjsLib.getDocument(new Uint8Array(this.result)).promise;
-                        const page = await pdf.getPage(1), vp = page.getViewport({scale: 2.5});
-                        const tc = document.createElement('canvas'); tc.width = vp.width; tc.height = vp.height;
-                        await page.render({ canvasContext: tc.getContext('2d'), viewport: vp }).promise;
-                        resolve({ renderedUrl: tc.toDataURL('image/png'), isPdf: true, pdfDoc: pdf, totalPages: pdf.numPages });
-                        ocrLoading.style.display = 'none';
-                    }; fr.readAsArrayBuffer(file);
-                }
-            });
-        }
-        async function renderPdfPage(pdfDoc, pageNum) {
-            ocrLoading.style.display = 'block'; ocrLoading.innerText = "Cargando página...";
-            try {
-                const page = await pdfDoc.getPage(pageNum), vp = page.getViewport({scale: 2.5});
-                canvas.width = vp.width; canvas.height = vp.height; baseCanvasWidth = vp.width; baseCanvasHeight = vp.height;
-                await page.render({ canvasContext: ctx, viewport: vp }).promise; resetZoom();
-            } finally { ocrLoading.style.display = 'none'; }
-        }
-        function cambiarPaginaPdf(delta) {
-            const a = archivosMemoria.find(x => x.id === activeDocumentId); if (!a || !a.isPdf) return;
-            const np = Math.min(a.totalPages, Math.max(1, a.currentPage + delta));
-            if (np !== a.currentPage) { a.currentPage = np; document.getElementById('pdf-page-indicator').innerText = `${a.currentPage} / ${a.totalPages}`; renderPdfPage(a.pdfDoc, a.currentPage); }
-        }
-        function mostrarArchivo(id) {
-            document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
-            const at = document.querySelector(`.galeria-item[data-id="${id}"] .thumb`); if(at) at.classList.add('active');
-            activeDocumentId = id; const a = archivosMemoria.find(x => x.id === id);
-            const btnExtraer = document.getElementById('btn-extraer-pdf');
-            if (a) {
-                canvasContainer.style.display = 'block';
-                if(a.isPdf) {
-                    btnExtraer.style.display = 'inline-block';
-                    document.getElementById('pdf-controls').style.display = 'flex';
-                    document.getElementById('pdf-page-indicator').innerText = `${a.currentPage} / ${a.totalPages}`;
-                    renderPdfPage(a.pdfDoc, a.currentPage);
-                } else {
-                    btnExtraer.style.display = 'none';
-                    document.getElementById('pdf-controls').style.display = 'none';
-                    const img = new Image(); img.onload = () => { canvas.width = img.width; canvas.height = img.height; baseCanvasWidth = img.width; baseCanvasHeight = img.height; ctx.drawImage(img, 0, 0); resetZoom(); }; img.src = a.renderedUrl;
-                }
-            }
-        }
-        function eliminarArchivo(id) {
-            const idx = archivosMemoria.findIndex(a => a.id === id);
-            if (idx > -1) { URL.revokeObjectURL(archivosMemoria[idx].url); archivosMemoria.splice(idx, 1); }
-            const item = document.querySelector(`.galeria-item[data-id="${id}"]`); if (item) item.remove();
-            if (archivosMemoria.length === 0) {
-                previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none';
-                zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
-                activeInputId = null; activeDocumentId = null; document.getElementById('pdf-controls').style.display = 'none';
-                document.getElementById('btn-extraer-pdf').style.display = 'none';
-            } else mostrarArchivo(archivosMemoria[archivosMemoria.length - 1].id);
-            evaluarChecklistCarga();
-        }
-        async function ejecutarOCRAuto(src, tipoDoc) {
-            ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo Datos... 🔍"; btnProcesar.disabled = true;
-            try {
-                let imgProc = src;
-                if(document.getElementById('chk-filtro-ocr').checked) {
-                    const imgT = new Image(); imgProc = await new Promise(r => { imgT.onload = () => { const c = document.createElement('canvas'); c.width = imgT.width; c.height = imgT.height; c.getContext('2d').filter = 'grayscale(100%) contrast(150%) brightness(110%)'; c.getContext('2d').drawImage(imgT, 0, 0); r(c.toDataURL('image/jpeg')); }; imgT.src = src; });
-                }
-                const result = await Tesseract.recognize(imgProc, 'spa');
-                const textoPlano = result.data.text, textoUpper = textoPlano.toUpperCase();
-                
-                if (tipoDoc === 'CONSTITUTIVO') {
-                    const mT = textoUpper.match(/TOMO[\s:]+([A-Z0-9\-]+)/); if (mT) document.getElementById('const_tomo').value = mT[1];
-                    const mN = textoUpper.match(/N[UÚ]MERO[\s:]+(\d+)/); if (mN) document.getElementById('const_numero').value = mN[1];
-                    const mE = textoUpper.match(/EXPEDIENTE[\s:]+([A-Z0-9\-]+)/); if (mE) document.getElementById('const_expediente').value = mE[1];
-                    const mF = textoPlano.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if (mF) document.getElementById('const_fecha').value = mF[0].replace(/\-/g, '/');
-                }
-                if (tipoDoc === 'CEDULA') { const mC = textoPlano.replace(/\s+/g, '').match(/(?:V|E)?[-]?(\d{6,8})/i); if (mC) document.getElementById('contacto_cedula').value = mC[1]; }
-                if (tipoDoc === 'BANCO' || tipoDoc === 'CORREO') { const mCu = textoPlano.replace(/[\s\-\.]/g, '').match(/01\d{18}/); if (mCu) { document.getElementById('cuenta').value = mCu[0]; evaluarBanco(mCu[0]); } }
-                if (tipoDoc === 'CORREO') {
-                    const sinEsp = textoPlano.replace(/\s+/g, '');
-                    const mCo = sinEsp.replace(/(?:\(a\)|\[a\]|\{a\}|©|®|&)/g, '@').match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/); if (mCo) document.getElementById('correo').value = mCo[0].toLowerCase();
-                    const mTe = sinEsp.match(/(?:0414|0424|0412|0416|0426|02\d{2})\d{7}/); if (mTe) document.getElementById('telefono').value = mTe[0];
-                    const mSe = textoUpper.replace(/(ASIGNADO|POSVENTA|PUNTO)/g, '').match(/(?:SERIAL|S\/N|SN)[\s\S]{0,35}?([A-Z0-9]{8,15})/);
-                    if (mSe && /\d/.test(mSe[1]) && !document.getElementById('serial_base').value) { document.querySelector('.serial-input').value = mSe[1]; verificarSerialEnInventario(mSe[1]); }
-                    const mAf = textoUpper.match(/(?:AFILIACI[OÓ]N|AFILIADO|C[OÓ]DIGO[\s\.]*AFILIACI[OÓ]N)[\s\S]{0,35}?([JGVE]?0?\d{11,14}|\d{8}|PENDIENTE)/); if (mAf) document.getElementById('afiliado').value = mAf[1];
-                    if (textoUpper.includes('DIGITEL')) document.getElementById('operadora').value = 'DIGITEL'; else if (textoUpper.includes('MOVISTAR')) document.getElementById('operadora').value = 'MOVISTAR'; else if (textoUpper.includes('MOVILNET')) document.getElementById('operadora').value = 'MOVILNET';
-                    const mMo = textoUpper.match(/(N950K|N750|N950S|N910|SP600|6210|7210|ME51|ME60)/); if (mMo) document.getElementById('modelo').value = mMo[1];
-                    const mAc = textoUpper.match(/(?:ACTIVIDAD\s+ECON[OÓ]MICA|ACTIVIDAD\s+COMERCIAL|RAMO)[\s\S]{0,35}?([A-ZÑ\s]{5,40})/); if (mAc) document.getElementById('actividad').value = mAc[1].replace(/\s+/g, ' ').trim();
-                }
-                if (tipoDoc === 'RIF') {
-                    const lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean), listaFirmas = document.getElementById('lista-firmas'); listaFirmas.innerHTML = ''; let arrayFirmas = [];
-                    const mCond = textoPlano.match(/Condici[oó]n:([^\n]+)/i);
-                    if (mCond) { if (mCond[1].toUpperCase().includes('ESPECIAL') || mCond[1].toUpperCase().includes('AGENTE DE RETENCI')) document.getElementById('contribuyente').value = 'ESPECIAL'; else document.getElementById('contribuyente').value = 'ORDINARIO'; }
-                    let estado = "BUSCANDO_RIF", dir = "";
-                    for (let i = 0; i < lineas.length; i++) {
-                        let linea = lineas[i].split(/(FECHA|ÚLTIMA|ULTIMA|N° COMP|N\* COMP|N°COMP|GERENCIA|DATOS DE REGISTRO|IDENTIFICACIÓN DEL CONTRIBUYENTE|TRIBUTOS|SEDE REGIONAL|INTERNOS)/i)[0].trim();
-                        if (!linea) continue; const lu = linea.toUpperCase();
-                        if (estado === "BUSCANDO_RIF") {
-                            const mRif = linea.match(/[JGVE]-?\d{8,9}/i);
-                            if (mRif) { document.getElementById('rif').value = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, ''); document.getElementById('rif').dispatchEvent(new Event('input'));
-                                let resto = linea.replace(/RIF[\s:]*/ig, '').replace(mRif[0], '').trim();
-                                if (resto.length > 3) { arrayFirmas.push(resto); estado = "BUSCANDO_DOMICILIO"; } else estado = "BUSCANDO_NOMBRE"; continue;
-                            }
-                        }
-                        if (estado === "BUSCANDO_NOMBRE") { if (!lu.includes('DOMICILIO') && !lu.includes('DIRECCIÓN') && !lu.includes('CONDICIÓN')) { if (linea.length > 3) { arrayFirmas.push(linea); estado = "BUSCANDO_DOMICILIO"; continue; } } else estado = "BUSCANDO_DOMICILIO"; }
-                        if (estado === "BUSCANDO_DOMICILIO" || lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL')) {
-                            if (lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
-                                estado = "CAPTURANDO_DIRECCION"; let frag = linea.replace(/(DOMICILIO FISCAL|DIRECCIÓN FISCAL|DIRECCION FISCAL)[\s:]*/ig, '').trim();
-                                if (frag) { let mz = frag.match(/(ZONA POSTAL\s*\d+)/i); if (mz) { dir += frag.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; } else dir += frag + " "; } continue;
-                            }
-                        }
-                        if (estado === "CAPTURANDO_DIRECCION") {
-                            if (lu.includes('ESTE CONTRIBUYENTE') || lu.includes('FIRMAS PERSONALES') || lu.includes('CONDICIÓN')) estado = "FIN_DIRECCION";
-                            else { let mz = linea.match(/(ZONA POSTAL\s*\d+)/i); if (mz) { dir += linea.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; } else dir += linea + " "; }
-                        }
-                        if (lu.includes('FIRMAS PERSONALES') && !lu.includes('NO POSEE')) { estado = "CAPTURANDO_FIRMAS"; let te = linea.replace(/FIRMAS PERSONALES\D*\d*/ig, '').replace(/^[^a-zA-Z0-9]+/, '').trim(); if (te.length > 3 && !te.toUpperCase().match(/(SISTEMAS EN L|SELLO H|CONDICI|MINISTERIO|GERENCIA)/)) arrayFirmas.push(te); continue; }
-                        if (estado === "CAPTURANDO_FIRMAS") { if (lu.match(/(SISTEMAS EN L|SELLO H[UÚ]MEDO|CONDICI[OÓ]N|MINISTERIO|GERENCIA|TRIBUTOS)/)) { estado = "FIN"; continue; } if (linea.length > 3 && !lu.includes('FIRMAS PERSONALES')) arrayFirmas.push(linea); }
-                    }
-                    if (dir) document.getElementById('direccion').value = dir.replace(/\s+/g, ' ').trim();
-                    if (arrayFirmas.length > 0) {
-                        let unicas = [...new Set(arrayFirmas)];
-                        unicas.forEach(f => { let opt = document.createElement('option'); opt.value = f; listaFirmas.appendChild(opt); });
-                        if (unicas.length > 1) { document.getElementById('comercio').value = ""; document.getElementById('comercio').placeholder = "👇 Elige la firma..."; document.getElementById('chk-firma-personal').checked = true; actualizarVisibilidadConstitutivo(); }
-                        else document.getElementById('comercio').value = unicas[0];
-                    }
-                    const vr = document.getElementById('rif').value.toUpperCase();
-                    if (vr.startsWith('V') || vr.startsWith('E')) { document.getElementById('contacto_cedula').value = vr.replace(/\D/g, ''); if (document.getElementById('comercio').value) document.getElementById('contacto_nombre').value = document.getElementById('comercio').value; }
-                }
-            } catch (e) { console.error(e); } finally { ocrLoading.style.display = 'none'; btnProcesar.disabled = false; }
-        }
-
-        function validarDatos() {
-            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
-            let rifInput = document.getElementById('rif'); rifInput.value = rifInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-            let cuentaInput = document.getElementById('cuenta'); cuentaInput.value = cuentaInput.value.replace(/\D/g, '');
-            let errores = [];
-            if (!/^[JGVE]\d{8,9}$/.test(rifInput.value)) { rifInput.classList.add('input-error'); errores.push("RIF inválido."); }
-
-            let equiposValidos = 0;
-            document.querySelectorAll('.equipo-row').forEach((row, idx) => {
-                const afInput = row.querySelector('.afiliado-input'), serInput = row.querySelector('.serial-input');
-                const afVal = afInput.value.replace(/\s/g, '').toUpperCase(), serVal = serInput.value.replace(/\s/g, '').toUpperCase();
-                afInput.value = afVal; serInput.value = serVal;
-                if (!/^(\d{8}|[JGVE]0\d{11,14}|PENDIENTE)$/i.test(afVal)) { afInput.classList.add('input-error'); errores.push(`Afiliado inválido en fila ${idx + 1}: ${afVal || '(vacío)'}`); }
-                if (!/^[A-Z0-9]{8,15}$/.test(serVal) || !/\d/.test(serVal)) { serInput.classList.add('input-error'); errores.push(`Serial inválido en fila ${idx + 1}: ${serVal || '(vacío)'}`); }
-                else equiposValidos++;
-            });
-
-            if (equiposValidos === 0) errores.push("Debes ingresar al menos un par Afiliado + Serial válido.");
-            if (!/^01\d{18}$/.test(cuentaInput.value)) { cuentaInput.classList.add('input-error'); errores.push("Cuenta Bancaria inválida (20 dígitos)."); }
-            if (!/^0[1-9]\d{9}$/.test(document.getElementById('telefono').value.replace(/\D/g, ''))) { document.getElementById('telefono').classList.add('input-error'); errores.push("Teléfono inválido."); }
-            if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(document.getElementById('correo').value.trim())) { document.getElementById('correo').classList.add('input-error'); errores.push("Correo inválido."); }
-            if (errores.length > 0) { alert("⚠️ ERRORES:\n\n- " + errores.join("\n- ")); return false; }
-            return true;
-        }
-
-        btnProcesar.addEventListener('click', async (e) => {
-            e.preventDefault();
-            if (!validarDatos()) return;
-            const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
-            const checkExp = evaluarChecklistCarga();
-
-            btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Optimizando archivos y guardando...";
-            btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
-
-            let archivosBase64 = [];
-            if (!modoTcrs) {
-                for (const a of archivosMemoria) {
-                    const archivoFinal = await optimizarArchivoSiPesado(a.file);
-                    const b64 = await new Promise((res, rej) => {
-                        const r = new FileReader();
-                        r.onload = () => res(r.result.split(',')[1]);
-                        r.onerror = rej;
-                        r.readAsDataURL(archivoFinal);
-                    });
-                    archivosBase64.push({ nombre: archivoFinal.name || 'doc_' + Date.now(), mimeType: archivoFinal.type, base64: b64 });
-                }
-            }
-
-            const equipos = [];
-            document.querySelectorAll('.equipo-row').forEach(row => {
-                const afiliado = row.querySelector('.afiliado-input').value.replace(/\s/g, '').toUpperCase();
-                const serial = row.querySelector('.serial-input').value.replace(/\s/g, '').toUpperCase();
-                if (serial) equipos.push({ afiliado, serial });
-            });
-
-            const payload = {
-                accion: modoTcrs ? "guardar_lote_tcrs" : "guardar",
-                tipo_solicitud: document.getElementById('tipo_solicitud').value,
-                id_tramite: document.getElementById('id_tramite_vinculado').value,
-                tipo_venta: document.getElementById('tipo_venta').value,
-                origen: document.getElementById('origen_venta').value.trim().toUpperCase(),
-                estatus_expediente: checkExp.estatus,
-                docs_cargados: checkExp.cargados,
-                usuario_actual: SESSION.usuario,
-                rol_actual: SESSION.rol,
-                comercio: document.getElementById('comercio').value,
-                direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
-                contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
-                contacto_cedula: document.getElementById('contacto_cedula').value,
-                afiliado: equipos[0] ? equipos[0].afiliado : "",
-                seriales: equipos.map(eq => eq.serial),
-                equipos: equipos,
-                telefono: document.getElementById('telefono').value, correo: document.getElementById('correo').value.trim(),
-                actividad: document.getElementById('actividad').value, cuenta: document.getElementById('cuenta').value,
-                banco: document.getElementById('banco').value, modelo: document.getElementById('modelo').value,
-                comunicacion: document.getElementById('comunicacion').value, operadora: document.getElementById('operadora').value,
-                const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
-                const_tomo: document.getElementById('const_tomo').value, const_numero: document.getElementById('const_numero').value,
-                const_expediente: document.getElementById('const_expediente').value,
-                cobro_moneda: document.getElementById('cobro_moneda').value,
-                cobro_tipo: document.getElementById('cobro_tipo').value,
-                cobro_fecha: document.getElementById('cobro_fecha').value,
-                cobro_banco: document.getElementById('cobro_banco').value.trim(),
-                cobro_monto: document.getElementById('cobro_monto').value.trim(),
-                cobro_referencia: document.getElementById('cobro_referencia').value.trim(),
-                archivos: archivosBase64
-            };
-
-            try {
-                const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const resultado = await response.json();
-                if(resultado.status === "exito") {
-                    alert((modoTcrs ? "✅ Guardado en hoja temporal TCRS." : "✅ Solicitud guardada con éxito.") + `\nEstado del expediente: ${checkExp.estatus}`);
-                    limpiarFormularioCarga();
-                } else { alert(resultado.mensaje); }
-            } catch (error) { alert("Fallo de conexión."); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
-        });
-    </script>
+    <script src="app-core.js?v=1"></script>
+    <script src="app-solicitudes.js?v=1"></script>
+    <script src="app-operaciones.js?v=1"></script>
 </body>
 </html>
