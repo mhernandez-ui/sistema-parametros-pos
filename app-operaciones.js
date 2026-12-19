@@ -64,10 +64,18 @@ document.getElementById('form-consulta-parque').addEventListener('submit', async
 function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
     limpiarFormularioCarga();
     document.getElementById('id_tramite_vinculado').value = idTramite || "";
+
+    const tipoNorm = String(tipoGestion || "").toUpperCase();
+    const llevaNuevoSerial = /REEMPLAZO|SUSTITUCI|PR[EÉ]STAMO|CORRECTIVO/.test(tipoNorm);
+
     const banner = document.getElementById('banner-tramite-vinculado');
-    banner.innerHTML = idTramite
-        ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`
-        : `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+    if (idTramite) {
+        banner.innerHTML = llevaNuevoSerial
+            ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial Salida: <b>${serialSalida}</b> → <i>Ingresa el nuevo serial</i>`
+            : `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+    } else {
+        banner.innerHTML = `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+    }
     banner.style.display = 'block';
 
     const selTipoSol = document.getElementById('tipo_solicitud');
@@ -76,16 +84,23 @@ function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operado
         selTipoSol.appendChild(opt);
     }
     selTipoSol.value = tipoGestion;
-    document.getElementById('serial_base').value = serialSalida;
-    const selMod = document.getElementById('modelo');
-    if (modeloSalida) {
-        const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
-        if (matchMod) selMod.value = matchMod.value;
+
+    const serialInput = document.getElementById('serial_base');
+    if (llevaNuevoSerial) {
+        serialInput.value = "";
+        serialInput.placeholder = "Ingresa el NUEVO Serial POS";
+    } else {
+        serialInput.value = serialSalida;
+        const selMod = document.getElementById('modelo');
+        if (modeloSalida) {
+            const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
+            if (matchMod) selMod.value = matchMod.value;
+        }
+        if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
     }
-    if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
+
     cambiarVista('carga');
 }
-
 document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
