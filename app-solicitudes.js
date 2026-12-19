@@ -44,7 +44,7 @@ async function ejecutarExtraccionPdf() {
 
 function obtenerDocsRequeridos(rifVal, esFirmaPersonal) {
     const rif = String(rifVal || "").trim().toUpperCase();
-    const base = ["RIF", "CEDULA", "BANCO", "CONTRATO"];
+    const base = ["RIF", "CEDULA", "BANCO", "CONTRATO", "PLANILLA"];
     if (rif.startsWith("J") || rif.startsWith("G") || esFirmaPersonal) base.push("CONSTITUTIVO");
     return base;
 }
@@ -113,9 +113,13 @@ function renderizarListaFaltantes() {
             <span style="flex:2; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📄 ${item.file.name}${avisoOpt}</span>
             <select onchange="ARCHIVOS_FALTANTES_TEMP[${idx}].tipo = this.value" style="flex:1; padding:5px; border-radius:4px; border:1px solid #0d6efd;">
                 <option value="">¿Tipo?</option>
-                <option value="RIF">RIF</option><option value="CEDULA">Cédula Identidad</option>
-                <option value="BANCO">Cert. Bancaria</option><option value="CONTRATO">Contrato Físico</option>
-                <option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option>
+                <option value="RIF">RIF</option>
+                <option value="CEDULA">Cédula Identidad</option>
+                <option value="BANCO">Cert. Bancaria</option>
+                <option value="CONTRATO">Contrato Físico</option>
+                <option value="PLANILLA">Planilla</option>
+                <option value="CONSTITUTIVO">Doc. Constitutivo</option>
+                <option value="CORREO">Correo</option>
                 <option value="OTRO">Otro</option>
             </select>
             <button type="button" onclick="ARCHIVOS_FALTANTES_TEMP.splice(${idx},1); renderizarListaFaltantes();" style="background:#dc3545; color:#fff; border:none; border-radius:4px; padding:4px 8px; cursor:pointer;">✕</button>
@@ -651,7 +655,7 @@ function agregarArchivo(file, tipoPreseleccionado = "") {
     preRenderizarArchivo(file, url).then((data) => {
         archivosMemoria.push({ id, file, url, renderedUrl: data.renderedUrl, isPdf: data.isPdf, pdfDoc: data.pdfDoc, totalPages: data.totalPages, currentPage: 1 });
         mostrarArchivo(id);
-        if (tipoPreseleccionado && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(tipoPreseleccionado)) {
+        if (tipoPreseleccionado && ['RIF','CORREO','PLANILLA','BANCO','CEDULA','CONSTITUTIVO'].includes(tipoPreseleccionado)) {
             ejecutarOCRAuto(data.renderedUrl, tipoPreseleccionado);
         }
     });
@@ -661,11 +665,11 @@ function agregarArchivo(file, tipoPreseleccionado = "") {
     if (file.type.startsWith('image/')) thumb.src = url; else { thumb.classList.add('pdf-icon'); thumb.innerText = "PDF"; }
     thumb.onclick = () => mostrarArchivo(id);
     const sel = document.createElement('select'); sel.className = 'doc-tipo pendiente';
-    sel.innerHTML = `<option value="">¿Tipo?</option><option value="RIF">RIF</option><option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="CORREO">Correo / Planilla</option><option value="BANCO">Cert. Bancaria</option><option value="CEDULA">Cédula Identidad</option><option value="CONTRATO">Contrato Físico</option><option value="OTRO">Otro</option>`;
+    sel.innerHTML = `<option value="">¿Tipo?</option><option value="RIF">RIF</option><option value="CONSTITUTIVO">Doc. Constitutivo</option><option value="PLANILLA">Planilla</option><option value="CORREO">Correo</option><option value="BANCO">Cert. Bancaria</option><option value="CEDULA">Cédula Identidad</option><option value="CONTRATO">Contrato Físico</option><option value="OTRO">Otro</option>`;
     if (tipoPreseleccionado) { sel.value = tipoPreseleccionado; sel.classList.remove('pendiente'); }
     sel.onchange = function() {
         evaluarChecklistCarga();
-        if (this.value && ['RIF','CORREO','BANCO','CEDULA','CONSTITUTIVO'].includes(this.value)) {
+        if (this.value && ['RIF','CORREO','PLANILLA','BANCO','CEDULA','CONSTITUTIVO'].includes(this.value)) {
             const ck = setInterval(() => { const a = archivosMemoria.find(x => x.id === id); if (a) { clearInterval(ck); ejecutarOCRAuto(a.renderedUrl, this.value); } }, 200);
         }
     };
@@ -758,8 +762,8 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mF = textoPlano.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if (mF) document.getElementById('const_fecha').value = mF[0].replace(/\-/g, '/');
         }
         if (tipoDoc === 'CEDULA') { const mC = textoPlano.replace(/\s+/g, '').match(/(?:V|E)?[-]?(\d{6,8})/i); if (mC) document.getElementById('contacto_cedula').value = mC[1]; }
-        if (tipoDoc === 'BANCO' || tipoDoc === 'CORREO') { const mCu = textoPlano.replace(/[\s\-\.]/g, '').match(/01\d{18}/); if (mCu) { document.getElementById('cuenta').value = mCu[0]; evaluarBanco(mCu[0]); } }
-        if (tipoDoc === 'CORREO') {
+        if (tipoDoc === 'BANCO' || tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') { const mCu = textoPlano.replace(/[\s\-\.]/g, '').match(/01\d{18}/); if (mCu) { document.getElementById('cuenta').value = mCu[0]; evaluarBanco(mCu[0]); } }
+        if (tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') {
             const sinEsp = textoPlano.replace(/\s+/g, '');
             const mCo = sinEsp.replace(/(?:\(a\)|\[a\]|\{a\}|©|®|&)/g, '@').match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/); if (mCo) document.getElementById('correo').value = mCo[0].toLowerCase();
             const mTe = sinEsp.match(/(?:0414|0424|0412|0416|0426|02\d{2})\d{7}/); if (mTe) document.getElementById('telefono').value = mTe[0];
