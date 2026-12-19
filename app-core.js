@@ -255,3 +255,50 @@ function cambiarVista(vista) {
     document.getElementById(`vista-${vista}`).classList.add('active');
     document.getElementById(`nav-${vista}`).classList.add('active');
 }
+
+// ==========================================
+// SISTEMA GLOBAL DE TOAST NOTIFICATIONS
+// ==========================================
+function mostrarToast(mensaje, tipo = "") {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
+
+    const txt = String(mensaje || "");
+    if (!tipo) {
+        const lower = txt.toLowerCase();
+        if (txt.includes('✅') || lower.includes('éxito') || lower.includes('actualizado') || lower.includes('validadas') || lower.includes('eliminado')) {
+            tipo = 'success';
+        } else if (txt.includes('❌') || lower.includes('error') || lower.includes('fallo') || lower.includes('inválid')) {
+            tipo = 'error';
+        } else if (txt.includes('⚠️') || lower.includes('advertencia') || lower.includes('debes') || lower.includes('selecciona')) {
+            tipo = 'warning';
+        } else {
+            tipo = 'info';
+        }
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast-item toast-${tipo}`;
+
+    const span = document.createElement('span');
+    span.textContent = txt;
+
+    const btnClose = document.createElement('button');
+    btnClose.className = 'toast-close';
+    btnClose.innerHTML = '&times;';
+    btnClose.title = 'Cerrar notificación';
+    btnClose.onclick = () => toast.remove();
+
+    toast.appendChild(span);
+    toast.appendChild(btnClose);
+    container.appendChild(toast);
+}
+
+// Redirige todos los alert() del sistema al Toast con cierre manual
+window.alert = function(msg) {
+    mostrarToast(msg);
+};
