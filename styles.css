@@ -156,3 +156,113 @@ th { background-color: #e9ecef; color: #495057; }
 .tcrs-resultado-box { background: #e8f0fe; padding: 20px; border-radius: 8px; border: 1px solid #b6d4fe; margin-top: 20px; display: none; }
 .tcrs-form-box { background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #ccc; margin-top: 15px; }
 #seccion-constitutivo { display: none; background: #fdfdfe; padding: 15px; border-radius: 8px; border: 1px dashed #0d6efd; margin-bottom: 15px; }
+
+/* ==========================================
+   TOAST NOTIFICATIONS (CIERRE MANUAL)
+   ========================================== */
+#toast-container {
+    position: fixed;
+    top: 62px;
+    right: 20px;
+    z-index: 20000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 400px;
+    width: calc(100% - 40px);
+}
+.toast-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    font-size: 0.9rem;
+    line-height: 1.4;
+    white-space: pre-line;
+    border-left: 5px solid #0d6efd;
+    background: #ffffff;
+    color: #212529;
+    animation: toastSlideIn 0.25s ease-out;
+}
+.toast-success { border-left-color: #198754; background: #f0fdf4; color: #0f5132; }
+.toast-error   { border-left-color: #dc3545; background: #fef2f2; color: #842029; }
+.toast-warning { border-left-color: #ffc107; background: #fffbeb; color: #664d03; }
+.toast-info    { border-left-color: #0d6efd; background: #eff6ff; color: #084298; }
+
+.toast-close {
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.65;
+    padding: 0 2px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+.toast-close:hover { opacity: 1; }
+
+@keyframes toastSlideIn {
+    from { transform: translateX(40px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+}
+
+/* ==========================================
+   MENÚ DESPLEGABLE DE ACCIONES (MIS SOLICITUDES)
+   ========================================== */
+.acciones-dropdown {
+    position: relative;
+    display: inline-block;
+}
+.btn-acciones-toggle {
+    background: #f8f9fa;
+    color: #212529;
+    border: 1px solid #ced4da;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: bold;
+    transition: 0.2s;
+}
+.btn-acciones-toggle:hover { background: #e9ecef; border-color: #adb5bd; }
+
+.acciones-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    min-width: 175px;
+    z-index: 500;
+    padding: 4px 0;
+    text-align: left;
+}
+.acciones-menu.open { display: block; }
+.acciones-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+    color: #212529;
+    cursor: pointer;
+}
+.acciones-menu button:hover { background: #f1f5f9; }
+.acciones-menu .accion-eliminar {
+    color: #dc3545;
+    font-weight: bold;
+    border-top: 1px solid #eee;
+    margin-top: 3px;
+    padding-top: 9px;
+}
+.acciones-menu .accion-eliminar:hover { background: #fff5f5; }
