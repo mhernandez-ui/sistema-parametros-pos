@@ -26,7 +26,7 @@ const SOLICITUDES_POR_PROCESADORA = {
         { val: "RECONEXIÓN", soloEntrada: true },
         { val: "DESINSTALACIÓN", requiereEntrada: false },
         { val: "TRASPASO O CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
-        { val: "CORRECTIVO", requiereEntrada: false },
+        { val: "CORRECTIVO", requiereEntrada: true },
         { val: "RECONEXIÓN TCRS", soloEntrada: true },
         { val: "RECONEXIÓN ASIGNACIÓN", soloEntrada: true },
         { val: "DESINSTALACIÓN ASIGNACIÓN", requiereEntrada: false }
@@ -36,7 +36,7 @@ const SOLICITUDES_POR_PROCESADORA = {
         { val: "CAMBIO DE AFILIACIÓN", requiereEntrada: true },
         { val: "CAMBIO DE RAZÓN SOCIAL", requiereEntrada: true },
         { val: "DESINSTALACIÓN", requiereEntrada: false },
-        { val: "PRESTAMO ST", requiereEntrada: false },
+        { val: "PRESTAMO ST", requiereEntrada: true },
         { val: "RECONEXIÓN", soloEntrada: true },
         { val: "REEMPLAZO ST", requiereEntrada: true },
         { val: "REQUERIMIENTO", requiereEntrada: false },
