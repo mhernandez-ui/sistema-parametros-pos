@@ -435,6 +435,46 @@
                         </div>
                     </div>
 
+                    <div class="form-section-title">Datos del Cobro (Opcional)</div>
+                    <div class="form-row" style="margin-bottom:12px;">
+                        <div class="form-group">
+                            <label>Moneda</label>
+                            <select id="cobro_moneda" onchange="actualizarBancosCobro()">
+                                <option value="Bolívares" selected>Bolívares</option>
+                                <option value="Dólares">Dólares</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Cobro</label>
+                            <select id="cobro_tipo">
+                                <option value="">Seleccione...</option>
+                                <option value="TRANSFERENCIA">Transferencia</option>
+                                <option value="PAGO MOVIL">Pago Móvil</option>
+                                <option value="DEPOSITO">Depósito</option>
+                                <option value="EFECTIVO">Efectivo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha Valor</label>
+                            <input type="date" id="cobro_fecha">
+                        </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom:12px;">
+                        <div class="form-group" style="flex: 2;">
+                            <label>Banco Receptor (Escribe nombre o últimos dígitos)</label>
+                            <input type="text" id="cobro_banco" list="lista-bancos-cobro" placeholder="Buscar banco o cuenta...">
+                            <datalist id="lista-bancos-cobro"></datalist>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Monto</label>
+                            <input type="text" id="cobro_monto" placeholder="Ej: 93060.00">
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label>Referencia / Ordenante (Nro. Ref, Cédula, RIF o Nombre)</label>
+                        <input type="text" id="cobro_referencia" placeholder="Ej: 12345678 o V204148097">
+                    </div>
+
                     <div class="botones-accion">
                         <button type="button" id="btn-limpiar" class="btn-secundario">Limpiar</button>
                         <button type="button" id="btn-copiar-cpos-carga" class="btn-cpos-directo" onclick="copiarDatosCPOSDesdeCarga()">📋 Copiar (CPOS)</button>
@@ -470,6 +510,7 @@
                     <select id="filtro-estatus" onchange="aplicarFiltros()">
                         <option value="">Todos los Estatus</option>
                         <option value="CARGADO">CARGADO</option>
+                        <option value="CARGADO EN CPOS">CARGADO EN CPOS</option>
                         <option value="VALIDADO">VALIDADO</option>
                     </select>
                     <select id="filtro-expediente" onchange="aplicarFiltros()">
@@ -780,6 +821,30 @@
         </div>
     </div>
 
+    <!-- MODAL CORREO TESORERÍA Y MARCAR CPOS -->
+    <div id="modal-correo-pago" class="modal-overlay">
+        <div class="modal-content" style="width:620px;">
+            <h3>📧 Reporte de Pago / Carga en CPOS</h3>
+            <input type="hidden" id="cpos_id_registro">
+            <div class="form-group">
+                <label>Asunto del Correo</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="correo_asunto" readonly style="flex:1; background:#f8f9fa; font-weight:bold;">
+                    <button type="button" class="btn-principal" style="flex:none; padding:8px 12px;" onclick="copiarCampoTexto('correo_asunto', this)">📋 Copiar Asunto</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Cuerpo del Correo (Listo para pegar en Gmail)</label>
+                <textarea id="correo_cuerpo" rows="13" style="font-family: Consolas, monospace; font-size:0.86rem; background:#f8f9fa;"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
+                <button type="button" id="btn-marcar-cpos-copiar" class="btn-cpos-directo" onclick="marcarCposYCopiarCorreo()">✔️ Marcar "CARGADO EN CPOS" y Copiar Correo</button>
+                <button type="button" class="btn-principal" style="flex:1;" onclick="copiarCampoTexto('correo_cuerpo', this)">📋 Solo Copiar Cuerpo</button>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-correo-pago').style.display='none'">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL COMPLETAR EXPEDIENTE (SUBIR FALTANTES) -->
     <div id="modal-completar-expediente" class="modal-overlay">
         <div class="modal-content" style="width:580px;">
@@ -1070,6 +1135,109 @@
                 { val: "SUSTITUCIÓN NEWLAND", requiereEntrada: true }
             ]
         };
+
+        const BANCOS_COBRO = {
+            "Bolívares": [
+                "Activo 0171...1276", "Bancamiga 0172...8159", "Bancaribe 0114...4365",
+                "Bancrecer 0168...2931", "Banesco 0134...0665", "Banplus 0174...3920",
+                "BNC 0191...0302", "Caroní 0128...3440", "Del Sur 0157...3520",
+                "Exterior 0115...7056", "Mercantil 0105...5501", "Plaza 0138...1210",
+                "Provincial 0108...4066", "R4 0169...0271", "Venezuela 0102...7962"
+            ],
+            "Dólares": [
+                "Activo 0171...4892", "Bancamiga 0172...9437", "Bancaribe 0114...3918",
+                "Bancrecer 0168...3576", "Banesco 0134...1241", "Banplus 0174...2759",
+                "BNC 0191...1031", "Caroní 0128...0124", "Del Sur 0157...2752",
+                "Exterior 0115...6660", "Mercantil 0105...2164", "Provincial 0108...5380",
+                "R4 0169...3152", "Venezuela 0102...9633", "Banesco Panamá",
+                "Mercantil Panamá", "Zelle"
+            ]
+        };
+
+        function actualizarBancosCobro() {
+            const moneda = document.getElementById('cobro_moneda').value;
+            const dl = document.getElementById('lista-bancos-cobro');
+            dl.innerHTML = '';
+            (BANCOS_COBRO[moneda] || []).forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                dl.appendChild(opt);
+            });
+            document.getElementById('cobro_banco').value = '';
+        }
+        actualizarBancosCobro();
+
+        function copiarCampoTexto(idInput, btn) {
+            const val = document.getElementById(idInput).value;
+            navigator.clipboard.writeText(val).then(() => {
+                const orig = btn.innerHTML;
+                btn.innerHTML = "✅ ¡Copiado!";
+                setTimeout(() => { btn.innerHTML = orig; }, 1800);
+            });
+        }
+
+        function abrirModalCorreoPago(idUnico) {
+            const reg = DATA_SOLICITUDES.find(r => r.id === idUnico);
+            if (!reg) return;
+            document.getElementById('cpos_id_registro').value = reg.id;
+
+            const origen = (reg.origen_venta || 'DIRECTO').toUpperCase();
+            const tipoVenta = (reg.tipo_venta || 'PROCESO REGULAR').toUpperCase();
+            const bancoSol = (reg.banco || '').toUpperCase();
+            const hoy = new Date();
+            const fechaRep = `${String(hoy.getDate()).padStart(2,'0')}/${String(hoy.getMonth()+1).padStart(2,'0')}/${hoy.getFullYear()}`;
+
+            const asunto = `PAGO ${origen} - ${tipoVenta} / BANCO ${bancoSol} / ${reg.rif} ${reg.comercio}`;
+            let cuerpo = `Estimados,\n\nSe reporta carga en CPOS y pago correspondiente a la siguiente solicitud:\n\n`;
+            cuerpo += `--- DATOS DE LA SOLICITUD ---\n`;
+            cuerpo += `Fecha de Reporte: ${fechaRep}\n`;
+            cuerpo += `Enviado por: ${SESSION.usuario.toUpperCase()}\n`;
+            cuerpo += `Comercio / Razón Social: ${reg.comercio}\n`;
+            cuerpo += `RIF: ${reg.rif}\n`;
+            cuerpo += `Banco de la Solicitud: ${reg.banco}\n`;
+            cuerpo += `Serial Asignado: ${reg.serial}\n`;
+            cuerpo += `Tipo de Venta: ${tipoVenta}\n\n`;
+            cuerpo += `--- DATOS DEL PAGO ---\n`;
+            cuerpo += `Moneda: ${reg.cobro_moneda || 'No especificado'}\n`;
+            cuerpo += `Fecha Valor: ${reg.cobro_fecha || 'No especificada'}\n`;
+            cuerpo += `Monto: ${reg.cobro_monto || 'No especificado'}\n`;
+            cuerpo += `Banco Receptor: ${reg.cobro_banco || 'No especificado'}\n`;
+            cuerpo += `Tipo de Cobro: ${reg.cobro_tipo || 'No especificado'}\n`;
+            cuerpo += `Referencia / Ordenante: ${reg.cobro_referencia || 'No especificada'}\n\n`;
+            cuerpo += `Saludos,\n${SESSION.usuario.toUpperCase()}`;
+
+            document.getElementById('correo_asunto').value = asunto;
+            document.getElementById('correo_cuerpo').value = cuerpo;
+            document.getElementById('modal-correo-pago').style.display = 'flex';
+        }
+
+        async function marcarCposYCopiarCorreo() {
+            const idReg = document.getElementById('cpos_id_registro').value;
+            const reg = DATA_SOLICITUDES.find(r => r.id === idReg);
+            const btn = document.getElementById('btn-marcar-cpos-copiar');
+            btn.innerText = "⏳ Actualizando..."; btn.disabled = true;
+
+            try {
+                await navigator.clipboard.writeText(document.getElementById('correo_cuerpo').value);
+                const payload = {
+                    accion: "marcar_cpos",
+                    origen: document.getElementById('filtro-origen').value,
+                    id_registro: idReg,
+                    serial: reg ? reg.serial : "",
+                    comercio: reg ? reg.comercio : "",
+                    usuario_actual: SESSION.usuario,
+                    rol_actual: SESSION.rol
+                };
+                const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if (data.status === "exito") {
+                    alert('✅ Estatus actualizado a "CARGADO EN CPOS" y cuerpo del correo copiado al portapapeles.');
+                    document.getElementById('modal-correo-pago').style.display = 'none';
+                    cargarSolicitudes();
+                } else { alert("Error: " + data.mensaje); }
+            } catch (e) { alert("Error de conexión."); }
+            btn.innerText = '✔️ Marcar "CARGADO EN CPOS" y Copiar Correo'; btn.disabled = false;
+        }
 
         (function initFechas() {
             const hoy = new Date();
@@ -1879,6 +2047,9 @@
             if (tipoPersona === 'NATURAL') textoCrm += `Cédula de Contacto: ${d.contacto_cedula}\nNombres y Apellidos / Firma: ${d.comercio}\nContacto: ${d.contacto_nombre}\n`;
             else textoCrm += `Razón Social: ${d.comercio}\nRazón Comercial: ${d.comercio}\nRepresentante / Contacto: ${d.contacto_nombre} (C.I: ${d.contacto_cedula})\n`;
             textoCrm += `Correo: ${d.correo}\nTeléfono: ${d.telefono}\nContribuyente Especial: ${d.contribuyente}\nActividad Comercial: ${d.actividad}\nDirección: ${d.direccion}\n` + txtConst + `------------------------------------------\nAfiliado: ${d.afiliado} | Banco: ${d.banco} | Cuenta: ${d.cuenta} | POS: ${d.modelo}\nSerial: ${d.serial}`;
+            if (d.cobro_monto || d.cobro_referencia || d.cobro_banco) {
+                textoCrm += `\n--- DATOS DEL COBRO ---\nMoneda: ${d.cobro_moneda || ''} | Tipo: ${d.cobro_tipo || ''} | Fecha Valor: ${d.cobro_fecha || ''}\nBanco: ${d.cobro_banco || ''} | Monto: ${d.cobro_monto || ''} | Ref/Ordenante: ${d.cobro_referencia || ''}`;
+            }
             return textoCrm;
         }
         function copiarDatosCPOSDesdeCarga() {
@@ -1894,7 +2065,13 @@
                 modelo: document.getElementById('modelo').value, serial: seriales,
                 const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
                 const_tomo: document.getElementById('const_tomo').value, const_numero: document.getElementById('const_numero').value,
-                const_expediente: document.getElementById('const_expediente').value
+                const_expediente: document.getElementById('const_expediente').value,
+                cobro_moneda: document.getElementById('cobro_moneda').value,
+                cobro_tipo: document.getElementById('cobro_tipo').value,
+                cobro_fecha: document.getElementById('cobro_fecha').value,
+                cobro_banco: document.getElementById('cobro_banco').value,
+                cobro_monto: document.getElementById('cobro_monto').value,
+                cobro_referencia: document.getElementById('cobro_referencia').value
             });
             navigator.clipboard.writeText(textoCrm).then(() => {
                 const btn = document.getElementById('btn-copiar-cpos-carga'), orig = btn.innerHTML;
@@ -1954,7 +2131,11 @@
                 const tr = document.createElement('tr');
                 if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
                 let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
-                let estatusBadge = esValidado ? '<span style="color:green;font-weight:bold;">VALIDADO</span>' : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`;
+                let estatusBadge = esValidado
+                    ? '<span style="color:green;font-weight:bold;">VALIDADO</span>'
+                    : (reg.estatus === "CARGADO EN CPOS"
+                        ? '<span style="color:#0dcaf0;font-weight:bold;">CARGADO EN CPOS</span>'
+                        : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`);
                 
                 let expHtml = '<span style="color:#6c757d; font-size:0.75rem;">N/A</span>';
                 if (!esDesinst) {
@@ -1964,10 +2145,11 @@
                     else expHtml = `<span style="color:#6c757d; font-size:0.75rem;">${estExp || 'Sin verif.'}</span>`;
                 }
 
+                let btnCposMail = (!esDesinst) ? `<button class="btn-tabla" style="background:#198754; color:#fff;" onclick="abrirModalCorreoPago('${reg.id}')" title="Marcar CPOS y generar correo a Tesorería">📧 CPOS</button>` : '';
                 let btnDocs = (!esDesinst) ? `<button class="btn-tabla btn-docs" onclick="abrirModalCompletarDocs('${reg.id}')" title="Subir documentos faltantes">📎 Docs</button>` : '';
                 let btnEdit = esValidado ? `<button class="btn-tabla" style="background:#6c757d; color:white;" onclick="verDetalleYEditar('${reg.id}')">👁️ Ver</button>` : `<button class="btn-tabla btn-editar" onclick="verDetalleYEditar('${reg.id}')">✏️</button>`;
                 let btnDel = esValidado ? `<button class="btn-tabla" style="background:#ccc; color:white;" disabled>🔒</button>` : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarRegistro('${reg.id}')">🗑️</button>`;
-                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${btnDocs}${btnEdit}${btnDel}</td>`;
+                tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${btnCposMail}${btnDocs}${btnEdit}${btnDel}</td>`;
                 tbody.appendChild(tr);
             });
             document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
@@ -2035,7 +2217,13 @@
                 modelo: document.getElementById('edit_modelo').value, serial: document.getElementById('edit_serial').value,
                 const_circ: reg ? (reg.const_circ || '') : '', const_fecha: reg ? (reg.const_fecha || '') : '',
                 const_tomo: document.getElementById('edit_const_tomo').value.trim(), const_numero: document.getElementById('edit_const_numero').value.trim(),
-                const_expediente: document.getElementById('edit_const_expediente').value.trim()
+                const_expediente: document.getElementById('edit_const_expediente').value.trim(),
+                cobro_moneda: reg ? (reg.cobro_moneda || '') : '',
+                cobro_tipo: reg ? (reg.cobro_tipo || '') : '',
+                cobro_fecha: reg ? (reg.cobro_fecha || '') : '',
+                cobro_banco: reg ? (reg.cobro_banco || '') : '',
+                cobro_monto: reg ? (reg.cobro_monto || '') : '',
+                cobro_referencia: reg ? (reg.cobro_referencia || '') : ''
             });
             navigator.clipboard.writeText(textoCrm).then(() => { const btn = document.getElementById('btn-copiar-cpos'), orig = btn.innerHTML; btn.innerHTML = "✅ ¡Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000); });
         }
@@ -2126,6 +2314,7 @@
             document.getElementById('banner-tramite-vinculado').style.display = "none";
             document.getElementById('tipo_venta').value = tipoVentaActual;
             document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
+            actualizarBancosCobro();
             actualizarBotonGuardar();
             document.getElementById('alerta-inventario-serial').style.display = 'none';
             document.getElementById('btn-extraer-pdf').style.display = 'none';
@@ -2424,7 +2613,14 @@
                 comunicacion: document.getElementById('comunicacion').value, operadora: document.getElementById('operadora').value,
                 const_circ: document.getElementById('const_circ').value, const_fecha: document.getElementById('const_fecha').value,
                 const_tomo: document.getElementById('const_tomo').value, const_numero: document.getElementById('const_numero').value,
-                const_expediente: document.getElementById('const_expediente').value, archivos: archivosBase64
+                const_expediente: document.getElementById('const_expediente').value,
+                cobro_moneda: document.getElementById('cobro_moneda').value,
+                cobro_tipo: document.getElementById('cobro_tipo').value,
+                cobro_fecha: document.getElementById('cobro_fecha').value,
+                cobro_banco: document.getElementById('cobro_banco').value.trim(),
+                cobro_monto: document.getElementById('cobro_monto').value.trim(),
+                cobro_referencia: document.getElementById('cobro_referencia').value.trim(),
+                archivos: archivosBase64
             };
 
             try {
