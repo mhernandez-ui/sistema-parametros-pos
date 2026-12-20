@@ -101,6 +101,7 @@ function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operado
 
     cambiarVista('carga');
 }
+
 document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
@@ -152,7 +153,7 @@ document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e
 });
 
 // ==========================================
-// ADMINISTRACIÓN Y LOGS DE AUDITORÍA
+// ADMINISTRACIÓN, EJECUTIVOS Y LOGS DE AUDITORÍA
 // ==========================================
 async function cargarAdmin() {
     const tbody = document.getElementById('tbody-admin-usuarios');
@@ -160,10 +161,77 @@ async function cargarAdmin() {
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_admin" }) });
         const data = await res.json();
-        if (data.status === "exito") { DATA_USUARIOS_ADMIN = data.usuarios || []; poblarSelectorTiposVenta(data.tipos_venta); renderizarAdminUsuarios(); renderizarAdminTipos(); }
+        if (data.status === "exito") {
+            DATA_USUARIOS_ADMIN = data.usuarios || [];
+            DATA_EJECUTIVOS = data.ejecutivos || [];
+            poblarSelectorTiposVenta(data.tipos_venta);
+            renderizarAdminUsuarios();
+            renderizarAdminTipos();
+            renderizarAdminEjecutivos();
+            poblarSelectoresEjecutivos();
+        }
     } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error al cargar.</td></tr>'; }
     cargarLogs();
 }
+
+function renderizarAdminEjecutivos() {
+    const tbody = document.getElementById('tbody-admin-ejecutivos');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (DATA_EJECUTIVOS.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay ejecutivos registrados.</td></tr>';
+        return;
+    }
+    DATA_EJECUTIVOS.forEach(e => {
+        const color = e.estatus === 'ACTIVO' ? 'green' : '#dc3545';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><b>${e.nombre}</b></td><td>${e.tipo}</td><td>${e.ubicacion}</td><td><span style="color:${color}; font-weight:bold;">${e.estatus}</span></td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="abrirModalEjecutivo('${e.id}')">✏️ Editar</button></td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function abrirModalEjecutivo(idEj) {
+    document.getElementById('form-ejecutivo').reset();
+    if (idEj) {
+        const e = DATA_EJECUTIVOS.find(x => x.id === idEj);
+        if (!e) return;
+        document.getElementById('titulo-modal-ejecutivo').innerText = "✏️ Editar Ejecutivo";
+        document.getElementById('ej_id').value = e.id;
+        document.getElementById('ej_nombre').value = e.nombre;
+        document.getElementById('ej_tipo').value = e.tipo;
+        document.getElementById('ej_ubicacion').value = e.ubicacion;
+        document.getElementById('ej_estatus').value = e.estatus;
+    } else {
+        document.getElementById('titulo-modal-ejecutivo').innerText = "➕ Nuevo Ejecutivo / Vendedor";
+        document.getElementById('ej_id').value = "";
+    }
+    document.getElementById('modal-ejecutivo').style.display = 'flex';
+}
+
+document.getElementById('form-ejecutivo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-guardar-ejecutivo'); btn.innerText = "Guardando..."; btn.disabled = true;
+    const payload = {
+        accion: "guardar_ejecutivo", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol,
+        id: document.getElementById('ej_id').value,
+        nombre: document.getElementById('ej_nombre').value.trim(),
+        tipo: document.getElementById('ej_tipo').value,
+        ubicacion: document.getElementById('ej_ubicacion').value.trim(),
+        estatus: document.getElementById('ej_estatus').value
+    };
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            DATA_EJECUTIVOS = data.ejecutivos || [];
+            renderizarAdminEjecutivos();
+            poblarSelectoresEjecutivos();
+            document.getElementById('modal-ejecutivo').style.display = 'none';
+            alert("✅ Ejecutivo guardado correctamente.");
+        } else alert("Error: " + data.mensaje);
+    } catch (err) { alert("Error de conexión."); }
+    btn.innerText = "💾 Guardar"; btn.disabled = false;
+});
 
 async function cargarLogs() {
     const tbody = document.getElementById('tbody-admin-logs');
@@ -395,12 +463,12 @@ async function verificarSerialEnInventario(serialVal) {
             document.getElementById('origen_venta').value = `${eq.tipo_ubicacion} - ${eq.ubicacion}`;
             if (eq.estatus === "DISPONIBLE") {
                 alerta.className = 'inv-ok';
-                alerta.innerText = `✅ DISPONIBLE en ${eq.tipo_ubicacion}: ${eq.ubicacion} | Modelo: ${eq.modelo} | SIM: ${eq.operadora}`;
+                alerta.innerText = `✅ DISPONIBLE en ${eq.tipo_ubicacion}: ${eq.ubicacion} | Ejecutivo: ${eq.ejecutivo || 'Sin asignar'} | Modelo: ${eq.modelo} | SIM: ${eq.operadora}`;
                 const selMod = document.getElementById('modelo'); if (eq.modelo && Array.from(selMod.options).some(o => o.value === eq.modelo)) selMod.value = eq.modelo;
                 const selOp = document.getElementById('operadora'); if (eq.operadora && Array.from(selOp.options).some(o => o.value === eq.operadora)) selOp.value = eq.operadora;
             } else {
                 alerta.className = 'inv-warn';
-                alerta.innerText = `⚠️ ATENCIÓN: Este serial figura como ${eq.estatus} (${eq.tipo_ubicacion}: ${eq.ubicacion}) — ${eq.observaciones}`;
+                alerta.innerText = `⚠️ ATENCIÓN: Este serial figura como ${eq.estatus} (${eq.tipo_ubicacion}: ${eq.ubicacion}${eq.ejecutivo ? ' | Ej: ' + eq.ejecutivo : ''}) — ${eq.observaciones}`;
             }
         } else { alerta.className = 'inv-info'; alerta.innerText = 'ℹ️ Serial no registrado en inventario interno (ingresa el Origen manualmente si aplica).'; }
     } catch (e) { alerta.style.display = 'none'; }
@@ -408,28 +476,45 @@ async function verificarSerialEnInventario(serialVal) {
 
 async function cargarInventario() {
     const tbody = document.getElementById('tbody-inventario');
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_inventario" }) });
         const data = await res.json();
-        if (data.status === "exito") { DATA_INVENTARIO = data.datos.reverse(); aplicarFiltrosInventario(); }
-        else tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
+        if (data.status === "exito") {
+            DATA_INVENTARIO = data.datos.reverse();
+            DATA_EJECUTIVOS = data.ejecutivos || [];
+            poblarSelectoresEjecutivos();
+            aplicarFiltrosInventario();
+        } else tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
 }
 
 function aplicarFiltrosInventario() {
-    const txt = document.getElementById('inv-filtro-buscar').value.toLowerCase(), est = document.getElementById('inv-filtro-estatus').value;
-    const tipo = document.getElementById('inv-filtro-tipo').value, op = document.getElementById('inv-filtro-operadora').value;
-    const filtrados = DATA_INVENTARIO.filter(item => (!txt || item.serial.toLowerCase().includes(txt) || item.ubicacion.toLowerCase().includes(txt) || item.banco.toLowerCase().includes(txt) || item.modelo.toLowerCase().includes(txt)) && (!est || item.estatus === est) && (!tipo || item.tipo_ubicacion === tipo) && (!op || item.operadora === op));
+    const txt = document.getElementById('inv-filtro-buscar').value.toLowerCase();
+    const est = document.getElementById('inv-filtro-estatus').value;
+    const tipo = document.getElementById('inv-filtro-tipo').value;
+    const op = document.getElementById('inv-filtro-operadora').value;
+    const ej = document.getElementById('inv-filtro-ejecutivo').value;
+
+    const filtrados = DATA_INVENTARIO.filter(item =>
+        (!txt || item.serial.toLowerCase().includes(txt) || item.ubicacion.toLowerCase().includes(txt) || item.banco.toLowerCase().includes(txt) || item.modelo.toLowerCase().includes(txt) || (item.ejecutivo || '').toLowerCase().includes(txt)) &&
+        (!est || item.estatus === est) &&
+        (!tipo || item.tipo_ubicacion === tipo) &&
+        (!op || item.operadora === op) &&
+        (!ej || (ej === '__SIN__' ? !item.ejecutivo : item.ejecutivo === ej))
+    );
+
     document.getElementById('kpi-inv-total').innerText = filtrados.length;
     document.getElementById('kpi-inv-disp').innerText = filtrados.filter(i => i.estatus === 'DISPONIBLE').length;
     document.getElementById('kpi-inv-asig').innerText = filtrados.filter(i => i.estatus !== 'DISPONIBLE').length;
+
     const tbody = document.getElementById('tbody-inventario'); tbody.innerHTML = '';
-    if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;">No hay equipos que coincidan.</td></tr>'; return; }
+    if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay equipos que coincidan.</td></tr>'; return; }
+
     filtrados.slice(0, 150).forEach(eq => {
         const colorEst = eq.estatus === 'DISPONIBLE' ? 'green' : (eq.estatus === 'ASIGNADO' ? '#0d6efd' : '#dc3545');
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fd7e14; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
+        tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td>${eq.ejecutivo || '<span style="color:#999;">—</span>'}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fd7e14; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
         tbody.appendChild(tr);
     });
 }
@@ -459,7 +544,19 @@ document.getElementById('form-despacho').addEventListener('submit', async (e) =>
     e.preventDefault();
     const btn = document.getElementById('btn-guardar-despacho'); btn.innerText = "Guardando..."; btn.disabled = true;
     const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-    const payload = { accion: "despachar_inventario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, seriales, modelo: document.getElementById('desp_modelo').value, operadora: document.getElementById('desp_operadora').value, tipo_ubicacion: document.getElementById('desp_tipo').value, banco: document.getElementById('desp_banco').value, ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(), observaciones: document.getElementById('desp_obs').value.trim() };
+    const payload = {
+        accion: "despachar_inventario",
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol,
+        seriales,
+        modelo: document.getElementById('desp_modelo').value,
+        operadora: document.getElementById('desp_operadora').value,
+        tipo_ubicacion: document.getElementById('desp_tipo').value,
+        banco: document.getElementById('desp_banco').value,
+        ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(),
+        ejecutivo: document.getElementById('desp_ejecutivo').value,
+        observaciones: document.getElementById('desp_obs').value.trim()
+    };
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const data = await res.json();
@@ -481,6 +578,7 @@ document.getElementById('form-transferencia').addEventListener('submit', async (
         tipo_ubicacion: document.getElementById('trans_tipo').value,
         estatus: document.getElementById('trans_estatus').value,
         ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
+        ejecutivo: document.getElementById('trans_ejecutivo').value,
         observaciones: document.getElementById('trans_obs').value.trim()
     };
     try {
