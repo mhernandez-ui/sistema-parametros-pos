@@ -761,7 +761,38 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mE = textoUpper.match(/EXPEDIENTE[\s:]+([A-Z0-9\-]+)/); if (mE) document.getElementById('const_expediente').value = mE[1];
             const mF = textoPlano.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if (mF) document.getElementById('const_fecha').value = mF[0].replace(/\-/g, '/');
         }
-        if (tipoDoc === 'CEDULA') { const mC = textoPlano.replace(/\s+/g, '').match(/(?:V|E)?[-]?(\d{6,8})/i); if (mC) document.getElementById('contacto_cedula').value = mC[1]; }
+        if (tipoDoc === 'CEDULA') {
+            // 1. Cédula (soporta puntos de miles, ej: V 14.826.454 -> 14826454)
+            const mC = textoPlano.match(/(?:V|E)[\s\-]*(\d{1,2}\.?\d{3}\.?\d{3})/i) || textoPlano.match(/\b(\d{1,2}\.\d{3}\.\d{3})\b/);
+            if (mC) document.getElementById('contacto_cedula').value = mC[1].replace(/\D/g, '');
+
+            // 2. Nombres y Apellidos (invierte el orden de la cédula: Nombres + Apellidos)
+            const lineasCed = textoUpper.split('\n').map(l => l.trim()).filter(Boolean);
+            const limpiarLineaCed = (str) => str
+                .split(/(?:GUSTAVO|VIZCAINO|DIRECTOR|\d{2,})/i)[0]
+                .replace(/[^A-ZÑÁÉÍÓÚ\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            let apellidos = "", nombres = "";
+            for (let i = 0; i < lineasCed.length; i++) {
+                const l = lineasCed[i];
+                if (!apellidos && /APELLID/.test(l)) {
+                    let val = limpiarLineaCed(l.replace(/^.*APELLID[A-Z0-9\s.:_-]{0,4}/, ''));
+                    if (!val && lineasCed[i + 1] && !/NOMBR/.test(lineasCed[i + 1])) val = limpiarLineaCed(lineasCed[i + 1]);
+                    apellidos = val;
+                } else if (!nombres && /NOMBR/.test(l)) {
+                    let val = limpiarLineaCed(l.replace(/^.*NOMBR[A-Z0-9\s.:_-]{0,4}/, ''));
+                    if (!val && lineasCed[i + 1]) val = limpiarLineaCed(lineasCed[i + 1]);
+                    nombres = val;
+                }
+            }
+
+            const nombreCompleto = `${nombres} ${apellidos}`.replace(/\s+/g, ' ').trim();
+            if (nombreCompleto.length > 3) {
+                document.getElementById('contacto_nombre').value = nombreCompleto;
+            }
+        }
         if (tipoDoc === 'BANCO' || tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') { const mCu = textoPlano.replace(/[\s\-\.]/g, '').match(/01\d{18}/); if (mCu) { document.getElementById('cuenta').value = mCu[0]; evaluarBanco(mCu[0]); } }
         if (tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') {
             const sinEsp = textoPlano.replace(/\s+/g, '');
