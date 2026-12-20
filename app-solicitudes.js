@@ -834,55 +834,63 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const esEspecial = !esNoEspecial && /(?:CONTRIBUYENTE\s+ESPECIAL|AGENTE\s+DE\s+RETENCI|CONDICI[OÓ]N\s*:\s*[^\n]*ESPECIAL)/.test(textoUpper);
             document.getElementById('contribuyente').value = esEspecial ? 'ESPECIAL' : 'ORDINARIO';
 
-            // 2. Extracción de RIF, Nombre/Razón Social, Dirección y Firmas Personales
-            let estado = "BUSCANDO_RIF", dir = "";
-            const regexCorteLinea = /(FECHA DE EMISI[OÓ]N|FECHA DE INSCRIPCI[OÓ]N|FECHA|ÚLTIMA|ULTIMA|N° COMP|N\* COMP|N°COMP|GERENCIA|DATOS DE REGISTRO|IDENTIFICACIÓN DEL CONTRIBUYENTE|TRIBUTOS|SEDE REGIONAL|INTERNOS|COMPROBANTE DE RIF|UNIDAD DE ADSCRIPCI[OÓ]N)/i;
+            // 2. Búsqueda robusta del RIF (soporta espacios y 1 o 2 guiones: V128850070, V-12885007-0, V 128850070)
+            const regexRif = /\b([JGVE])[\s\-]*(\d{8})[\s\-]*(\d)\b/i;
+            const regexRifAlt = /\b([JGVE])[\s\-]*(\d{8,9})\b/i;
+            let idxLineaRif = -1;
+            let rifEncontrado = "";
+
+            for (let i = 0; i < lineas.length; i++) {
+                const mRif = lineas[i].match(regexRif) || lineas[i].match(regexRifAlt);
+                if (mRif) {
+                    rifEncontrado = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    idxLineaRif = i;
+                    document.getElementById('rif').value = rifEncontrado;
+                    document.getElementById('rif').dispatchEvent(new Event('input'));
+
+                    // Si el nombre viene en la misma línea del RIF (formatos anteriores)
+                    let resto = lineas[i]
+                        .replace(mRif[0], '')
+                        .replace(/(?:RIF|REGISTRO DE INFORMACI[OÓ]N FISCAL|COMPROBANTE DE RIF|FECHA.*)[\s:]*/ig, '')
+                        .replace(/^[^A-ZÁÉÍÓÚÑ0-9]+/i, '')
+                        .trim();
+                    if (resto.length > 3 && /[A-Z]{3,}/i.test(resto)) {
+                        arrayFirmas.push(resto);
+                    }
+                    break;
+                }
+            }
+
+            // 3. Si el nombre no estaba en la misma línea, buscarlo en las líneas siguientes al RIF (RIF Digital 2.0)
+            const regexRuidoNombre = /^(?:COMPROBANTE|REGISTRO|SENIAT|SERVICIO NACIONAL|FECHA|NRO\.?|UNIDAD DE ADSCRIPCI|GERENCIA|TIPO DE CONTRIBUYENTE|DOMICILIO|DIRECCI[OÓ]N|ÚLTIMA|ULTIMA|\d+[\s\/\-\.]*\d*)/i;
+            if (arrayFirmas.length === 0 && idxLineaRif !== -1) {
+                for (let j = idxLineaRif + 1; j < Math.min(lineas.length, idxLineaRif + 6); j++) {
+                    let cand = lineas[j].split(/(?:COMPROBANTE DE RIF|FECHA DE EMISI|FECHA DE INSCRIPCI|NRO\.\s*\d)/i)[0].trim();
+                    if (cand.length > 3 && !regexRuidoNombre.test(cand) && /[A-ZÑÁÉÍÓÚ]{3,}/i.test(cand)) {
+                        arrayFirmas.push(cand);
+                        break;
+                    }
+                }
+            }
+
+            // 4. Dirección Fiscal y Firmas Personales
+            let estado = "BUSCANDO_DOMICILIO", dir = "";
             const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
 
             for (let i = 0; i < lineas.length; i++) {
-                let linea = lineas[i].split(regexCorteLinea)[0].trim();
+                let linea = lineas[i].trim();
                 if (!linea) continue;
                 const lu = linea.toUpperCase();
 
-                if (estado === "BUSCANDO_RIF") {
-                    const mRif = linea.match(/[JGVE]-?\d{8,9}/i);
-                    if (mRif) {
-                        document.getElementById('rif').value = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
-                        document.getElementById('rif').dispatchEvent(new Event('input'));
-                        let resto = linea.replace(/RIF[\s:]*/ig, '').replace(mRif[0], '').trim();
-                        if (resto.length > 3) {
-                            arrayFirmas.push(resto);
-                            estado = "BUSCANDO_DOMICILIO";
-                        } else {
-                            estado = "BUSCANDO_NOMBRE";
-                        }
-                        continue;
+                if (lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
+                    estado = "CAPTURANDO_DIRECCION";
+                    let frag = linea.replace(/(DOMICILIO FISCAL|DIRECCIÓN FISCAL|DIRECCION FISCAL)[\s:]*/ig, '').trim();
+                    if (frag) {
+                        let mz = frag.match(/(ZONA POSTAL\s*\d+)/i);
+                        if (mz) { dir += frag.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; }
+                        else dir += frag + " ";
                     }
-                }
-
-                if (estado === "BUSCANDO_NOMBRE") {
-                    if (!lu.includes('DOMICILIO') && !lu.includes('DIRECCIÓN') && !lu.includes('DIRECCION') && !lu.includes('CONDICIÓN') && !lu.includes('TIPO DE CONTRIBUYENTE')) {
-                        if (linea.length > 3) {
-                            arrayFirmas.push(linea);
-                            estado = "BUSCANDO_DOMICILIO";
-                            continue;
-                        }
-                    } else {
-                        estado = "BUSCANDO_DOMICILIO";
-                    }
-                }
-
-                if (estado === "BUSCANDO_DOMICILIO" || lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
-                    if (lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
-                        estado = "CAPTURANDO_DIRECCION";
-                        let frag = linea.replace(/(DOMICILIO FISCAL|DIRECCIÓN FISCAL|DIRECCION FISCAL)[\s:]*/ig, '').trim();
-                        if (frag) {
-                            let mz = frag.match(/(ZONA POSTAL\s*\d+)/i);
-                            if (mz) { dir += frag.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; }
-                            else dir += frag + " ";
-                        }
-                        continue;
-                    }
+                    continue;
                 }
 
                 if (estado === "CAPTURANDO_DIRECCION") {
@@ -923,7 +931,7 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // 3. Si es Persona Natural (V/E), extrae la cédula sin el dígito verificador del RIF
+            // 5. Si es Persona Natural (V/E), extrae la cédula sin el dígito verificador del RIF
             const vr = document.getElementById('rif').value.toUpperCase();
             if (vr.startsWith('V') || vr.startsWith('E')) {
                 let soloDigitos = vr.replace(/\D/g, '');
