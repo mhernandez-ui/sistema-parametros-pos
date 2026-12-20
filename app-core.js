@@ -15,6 +15,7 @@ let DATA_INVENTARIO = [];
 let DATA_METRICAS = [];
 let DATA_USUARIOS_ADMIN = [];
 let DATA_LOGS = [];
+let DATA_EJECUTIVOS = [];
 let TIPOS_VENTA_ACTIVOS = ["PROCESO REGULAR", "PROCESO ESPECIAL", "PROMOCION", "ASIGNACION"];
 let ARCHIVOS_FALTANTES_TEMP = [];
 let REGISTRO_DOCS_ACTUAL = null;
@@ -73,7 +74,7 @@ const BANCOS_COBRO = {
 })();
 
 // ==========================================
-// UTILIDADES DE COBRO, FORMATO Y ARCHIVOS
+// UTILIDADES DE COBRO, EJECUTIVOS Y ARCHIVOS
 // ==========================================
 function actualizarBancosCobro() {
     const moneda = document.getElementById('cobro_moneda').value;
@@ -98,6 +99,30 @@ function actualizarBancosCobroEdit(mantenerValor = false) {
         dl.appendChild(opt);
     });
     if (!mantenerValor) document.getElementById('edit_cobro_banco').value = '';
+}
+
+function poblarSelectoresEjecutivos() {
+    const activos = DATA_EJECUTIVOS.filter(e => e.estatus === 'ACTIVO');
+
+    const selDesp = document.getElementById('desp_ejecutivo');
+    if (selDesp) {
+        selDesp.innerHTML = '<option value="">Sin asignar</option>';
+        activos.forEach(e => selDesp.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.ubicacion})</option>`);
+    }
+
+    const selTrans = document.getElementById('trans_ejecutivo');
+    if (selTrans) {
+        selTrans.innerHTML = '<option value="">Mantener ejecutivo actual</option><option value="__SIN_ASIGNAR__">Sin asignar (Dejar libre)</option>';
+        activos.forEach(e => selTrans.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.ubicacion})</option>`);
+    }
+
+    const selFiltro = document.getElementById('inv-filtro-ejecutivo');
+    if (selFiltro) {
+        const valPrev = selFiltro.value;
+        selFiltro.innerHTML = '<option value="">Todos los Ejecutivos</option><option value="__SIN__">Sin asignar</option>';
+        DATA_EJECUTIVOS.forEach(e => selFiltro.innerHTML += `<option value="${e.nombre}">${e.nombre}${e.estatus === 'INACTIVO' ? ' (Inactivo)' : ''}</option>`);
+        selFiltro.value = valPrev;
+    }
 }
 
 function formatearMontoVE(valor) {
@@ -298,7 +323,6 @@ function mostrarToast(mensaje, tipo = "") {
     container.appendChild(toast);
 }
 
-// Redirige todos los alert() del sistema al Toast con cierre manual
 window.alert = function(msg) {
     mostrarToast(msg);
 };
