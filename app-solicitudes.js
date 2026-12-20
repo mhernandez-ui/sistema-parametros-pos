@@ -624,11 +624,34 @@ window.addEventListener('mouseup', (e) => {
 
 async function extraerTextoDeRecorte(x, y, w, h) {
     ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo recorte... ✂️";
-    const tc = document.createElement('canvas'); tc.width = w; tc.height = h; const tctx = tc.getContext('2d');
-    if (document.getElementById('chk-filtro-ocr').checked) tctx.filter = 'grayscale(100%) contrast(150%) brightness(110%)';
-    tctx.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+    const escala = (w < 500) ? 2 : 1; // Amplía recortes pequeños para mejorar lectura OCR
+    const tc = document.createElement('canvas');
+    tc.width = w * escala;
+    tc.height = h * escala;
+    const tctx = tc.getContext('2d');
+    tctx.imageSmoothingEnabled = true;
+    tctx.drawImage(canvas, x, y, w, h, 0, 0, tc.width, tc.height);
+
     try {
-        const res = await Tesseract.recognize(tc.toDataURL('image/png'), 'spa'); let txt = res.data.text.trim();
+        const res = await Tesseract.recognize(tc.toDataURL('image/png'), 'spa');
+        let txt = res.data.text.trim();
+
+        if (activeInputId === 'contacto_nombre') {
+            const limpiar = (s) => s
+                .toUpperCase()
+                .replace(/^(?:APELLID\w*|NOMBR\w*)[\s.:_-]*/i, '')
+                .replace(/[^A-ZÑÁÉÍÓÚ\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const lineas = txt.split('\n').map(limpiar).filter(l => l.length > 1);
+            if (lineas.length >= 2) {
+                // Cédula: línea 1 = Apellidos, línea 2 = Nombres -> Invierte a Nombres + Apellidos
+                txt = `${lineas[1]} ${lineas[0]}`.trim();
+            } else if (lineas.length === 1) {
+                txt = lineas[0];
+            }
+        }
         if (activeInputId === 'correo') txt = txt.replace(/\s+/g, '').toLowerCase();
         if (activeInputId === 'cuenta') { txt = txt.replace(/\D/g, ''); evaluarBanco(txt); }
         if (activeInputId === 'telefono') txt = txt.replace(/[^\d\-\s]/g, '');
@@ -636,7 +659,11 @@ async function extraerTextoDeRecorte(x, y, w, h) {
         if (activeInputId.startsWith('serial')) txt = txt.replace(/\s/g, '').toUpperCase().replace(/(ASIGNADO|POSVENTA)/g, '');
         if (activeInputId.startsWith('afiliado')) txt = txt.replace(/\s/g, '').toUpperCase();
         if (activeInputId === 'const_fecha') { const mf = txt.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if (mf) txt = mf[0].replace(/\-/g, '/'); }
-        if (txt) { document.getElementById(activeInputId).value = txt; if (activeInputId.startsWith('serial')) verificarSerialEnInventario(txt); }
+
+        if (txt) {
+            document.getElementById(activeInputId).value = txt;
+            if (activeInputId.startsWith('serial')) verificarSerialEnInventario(txt);
+        }
     } catch (e) { console.error(e); } finally { ocrLoading.style.display = 'none'; }
 }
 
@@ -748,11 +775,7 @@ function eliminarArchivo(id) {
 async function ejecutarOCRAuto(src, tipoDoc) {
     ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo Datos... 🔍"; btnProcesar.disabled = true;
     try {
-        let imgProc = src;
-        if (document.getElementById('chk-filtro-ocr').checked) {
-            const imgT = new Image(); imgProc = await new Promise(r => { imgT.onload = () => { const c = document.createElement('canvas'); c.width = imgT.width; c.height = imgT.height; c.getContext('2d').filter = 'grayscale(100%) contrast(150%) brightness(110%)'; c.getContext('2d').drawImage(imgT, 0, 0); r(c.toDataURL('image/jpeg')); }; imgT.src = src; });
-        }
-        const result = await Tesseract.recognize(imgProc, 'spa');
+        const result = await Tesseract.recognize(src, 'spa');
         const textoPlano = result.data.text, textoUpper = textoPlano.toUpperCase();
 
         if (tipoDoc === 'CONSTITUTIVO') {
@@ -762,11 +785,9 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mF = textoPlano.match(/\d{2}[\/\-]\d{2}[\/\-]\d{4}/); if (mF) document.getElementById('const_fecha').value = mF[0].replace(/\-/g, '/');
         }
         if (tipoDoc === 'CEDULA') {
-            // 1. Cédula (soporta puntos de miles, ej: V 14.826.454 -> 14826454)
             const mC = textoPlano.match(/(?:V|E)[\s\-]*(\d{1,2}\.?\d{3}\.?\d{3})/i) || textoPlano.match(/\b(\d{1,2}\.\d{3}\.\d{3})\b/);
             if (mC) document.getElementById('contacto_cedula').value = mC[1].replace(/\D/g, '');
 
-            // 2. Nombres y Apellidos (invierte el orden de la cédula: Nombres + Apellidos)
             const lineasCed = textoUpper.split('\n').map(l => l.trim()).filter(Boolean);
             const limpiarLineaCed = (str) => str
                 .split(/(?:GUSTAVO|VIZCAINO|DIRECTOR|\d{2,})/i)[0]
@@ -787,11 +808,8 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                     nombres = val;
                 }
             }
-
             const nombreCompleto = `${nombres} ${apellidos}`.replace(/\s+/g, ' ').trim();
-            if (nombreCompleto.length > 3) {
-                document.getElementById('contacto_nombre').value = nombreCompleto;
-            }
+            if (nombreCompleto.length > 3) document.getElementById('contacto_nombre').value = nombreCompleto;
         }
         if (tipoDoc === 'BANCO' || tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') { const mCu = textoPlano.replace(/[\s\-\.]/g, '').match(/01\d{18}/); if (mCu) { document.getElementById('cuenta').value = mCu[0]; evaluarBanco(mCu[0]); } }
         if (tipoDoc === 'CORREO' || tipoDoc === 'PLANILLA') {
