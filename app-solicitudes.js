@@ -823,44 +823,114 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mMo = textoUpper.match(/(N950K|N750|N950S|N910|SP600|6210|7210|ME51|ME60)/); if (mMo) document.getElementById('modelo').value = mMo[1];
             const mAc = textoUpper.match(/(?:ACTIVIDAD\s+ECON[OÓ]MICA|ACTIVIDAD\s+COMERCIAL|RAMO)[\s\S]{0,35}?([A-ZÑ\s]{5,40})/); if (mAc) document.getElementById('actividad').value = mAc[1].replace(/\s+/g, ' ').trim();
         }
-        if (tipoDoc === 'RIF') {
-            const lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean), listaFirmas = document.getElementById('lista-firmas'); listaFirmas.innerHTML = ''; let arrayFirmas = [];
-            const mCond = textoPlano.match(/Condici[oó]n:([^\n]+)/i);
-            if (mCond) { if (mCond[1].toUpperCase().includes('ESPECIAL') || mCond[1].toUpperCase().includes('AGENTE DE RETENCI')) document.getElementById('contribuyente').value = 'ESPECIAL'; else document.getElementById('contribuyente').value = 'ORDINARIO'; }
+    if (tipoDoc === 'RIF') {
+            const lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean);
+            const listaFirmas = document.getElementById('lista-firmas');
+            listaFirmas.innerHTML = '';
+            let arrayFirmas = [];
+
+            // 1. Tipo de Contribuyente (evita falso positivo con "CONTRIBUYENTE NO ESPECIAL")
+            const esNoEspecial = /CONTRIBUYENTE\s+NO\s+ESPECIAL|NO\s+ESPECIAL/.test(textoUpper);
+            const esEspecial = !esNoEspecial && /(?:CONTRIBUYENTE\s+ESPECIAL|AGENTE\s+DE\s+RETENCI|CONDICI[OÓ]N\s*:\s*[^\n]*ESPECIAL)/.test(textoUpper);
+            document.getElementById('contribuyente').value = esEspecial ? 'ESPECIAL' : 'ORDINARIO';
+
+            // 2. Extracción de RIF, Nombre/Razón Social, Dirección y Firmas Personales
             let estado = "BUSCANDO_RIF", dir = "";
+            const regexCorteLinea = /(FECHA DE EMISI[OÓ]N|FECHA DE INSCRIPCI[OÓ]N|FECHA|ÚLTIMA|ULTIMA|N° COMP|N\* COMP|N°COMP|GERENCIA|DATOS DE REGISTRO|IDENTIFICACIÓN DEL CONTRIBUYENTE|TRIBUTOS|SEDE REGIONAL|INTERNOS|COMPROBANTE DE RIF|UNIDAD DE ADSCRIPCI[OÓ]N)/i;
+            const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
+
             for (let i = 0; i < lineas.length; i++) {
-                let linea = lineas[i].split(/(FECHA|ÚLTIMA|ULTIMA|N° COMP|N\* COMP|N°COMP|GERENCIA|DATOS DE REGISTRO|IDENTIFICACIÓN DEL CONTRIBUYENTE|TRIBUTOS|SEDE REGIONAL|INTERNOS)/i)[0].trim();
-                if (!linea) continue; const lu = linea.toUpperCase();
+                let linea = lineas[i].split(regexCorteLinea)[0].trim();
+                if (!linea) continue;
+                const lu = linea.toUpperCase();
+
                 if (estado === "BUSCANDO_RIF") {
                     const mRif = linea.match(/[JGVE]-?\d{8,9}/i);
-                    if (mRif) { document.getElementById('rif').value = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, ''); document.getElementById('rif').dispatchEvent(new Event('input'));
+                    if (mRif) {
+                        document.getElementById('rif').value = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+                        document.getElementById('rif').dispatchEvent(new Event('input'));
                         let resto = linea.replace(/RIF[\s:]*/ig, '').replace(mRif[0], '').trim();
-                        if (resto.length > 3) { arrayFirmas.push(resto); estado = "BUSCANDO_DOMICILIO"; } else estado = "BUSCANDO_NOMBRE"; continue;
+                        if (resto.length > 3) {
+                            arrayFirmas.push(resto);
+                            estado = "BUSCANDO_DOMICILIO";
+                        } else {
+                            estado = "BUSCANDO_NOMBRE";
+                        }
+                        continue;
                     }
                 }
-                if (estado === "BUSCANDO_NOMBRE") { if (!lu.includes('DOMICILIO') && !lu.includes('DIRECCIÓN') && !lu.includes('CONDICIÓN')) { if (linea.length > 3) { arrayFirmas.push(linea); estado = "BUSCANDO_DOMICILIO"; continue; } } else estado = "BUSCANDO_DOMICILIO"; }
-                if (estado === "BUSCANDO_DOMICILIO" || lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL')) {
+
+                if (estado === "BUSCANDO_NOMBRE") {
+                    if (!lu.includes('DOMICILIO') && !lu.includes('DIRECCIÓN') && !lu.includes('DIRECCION') && !lu.includes('CONDICIÓN') && !lu.includes('TIPO DE CONTRIBUYENTE')) {
+                        if (linea.length > 3) {
+                            arrayFirmas.push(linea);
+                            estado = "BUSCANDO_DOMICILIO";
+                            continue;
+                        }
+                    } else {
+                        estado = "BUSCANDO_DOMICILIO";
+                    }
+                }
+
+                if (estado === "BUSCANDO_DOMICILIO" || lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
                     if (lu.includes('DOMICILIO FISCAL') || lu.includes('DIRECCIÓN FISCAL') || lu.includes('DIRECCION FISCAL')) {
-                        estado = "CAPTURANDO_DIRECCION"; let frag = linea.replace(/(DOMICILIO FISCAL|DIRECCIÓN FISCAL|DIRECCION FISCAL)[\s:]*/ig, '').trim();
-                        if (frag) { let mz = frag.match(/(ZONA POSTAL\s*\d+)/i); if (mz) { dir += frag.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; } else dir += frag + " "; } continue;
+                        estado = "CAPTURANDO_DIRECCION";
+                        let frag = linea.replace(/(DOMICILIO FISCAL|DIRECCIÓN FISCAL|DIRECCION FISCAL)[\s:]*/ig, '').trim();
+                        if (frag) {
+                            let mz = frag.match(/(ZONA POSTAL\s*\d+)/i);
+                            if (mz) { dir += frag.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; }
+                            else dir += frag + " ";
+                        }
+                        continue;
                     }
                 }
+
                 if (estado === "CAPTURANDO_DIRECCION") {
-                    if (lu.includes('ESTE CONTRIBUYENTE') || lu.includes('FIRMAS PERSONALES') || lu.includes('CONDICIÓN')) estado = "FIN_DIRECCION";
-                    else { let mz = linea.match(/(ZONA POSTAL\s*\d+)/i); if (mz) { dir += linea.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; } else dir += linea + " "; }
+                    if (regexFinDireccion.test(lu) || /^VENEZUELA\b/.test(lu)) {
+                        estado = "FIN_DIRECCION";
+                    } else {
+                        let mz = linea.match(/(ZONA POSTAL\s*\d+)/i);
+                        if (mz) { dir += linea.substring(0, mz.index + mz[0].length) + " "; estado = "FIN_DIRECCION"; }
+                        else dir += linea + " ";
+                    }
                 }
-                if (lu.includes('FIRMAS PERSONALES') && !lu.includes('NO POSEE')) { estado = "CAPTURANDO_FIRMAS"; let te = linea.replace(/FIRMAS PERSONALES\D*\d*/ig, '').replace(/^[^a-zA-Z0-9]+/, '').trim(); if (te.length > 3 && !te.toUpperCase().match(/(SISTEMAS EN L|SELLO H|CONDICI|MINISTERIO|GERENCIA)/)) arrayFirmas.push(te); continue; }
-                if (estado === "CAPTURANDO_FIRMAS") { if (lu.match(/(SISTEMAS EN L|SELLO H[UÚ]MEDO|CONDICI[OÓ]N|MINISTERIO|GERENCIA|TRIBUTOS)/)) { estado = "FIN"; continue; } if (linea.length > 3 && !lu.includes('FIRMAS PERSONALES')) arrayFirmas.push(linea); }
+
+                if (lu.includes('FIRMAS PERSONALES') && !lu.includes('NO POSEE')) {
+                    estado = "CAPTURANDO_FIRMAS";
+                    let te = linea.replace(/FIRMAS PERSONALES\D*\d*/ig, '').replace(/^[^a-zA-Z0-9]+/, '').trim();
+                    if (te.length > 3 && !te.toUpperCase().match(/(SISTEMAS EN L|SELLO H|CONDICI|MINISTERIO|GERENCIA)/)) arrayFirmas.push(te);
+                    continue;
+                }
+
+                if (estado === "CAPTURANDO_FIRMAS") {
+                    if (lu.match(/(SISTEMAS EN L|SELLO H[UÚ]MEDO|CONDICI[OÓ]N|MINISTERIO|GERENCIA|TRIBUTOS)/)) { estado = "FIN"; continue; }
+                    if (linea.length > 3 && !lu.includes('FIRMAS PERSONALES')) arrayFirmas.push(linea);
+                }
             }
+
             if (dir) document.getElementById('direccion').value = dir.replace(/\s+/g, ' ').trim();
+
             if (arrayFirmas.length > 0) {
                 let unicas = [...new Set(arrayFirmas)];
                 unicas.forEach(f => { let opt = document.createElement('option'); opt.value = f; listaFirmas.appendChild(opt); });
-                if (unicas.length > 1) { document.getElementById('comercio').value = ""; document.getElementById('comercio').placeholder = "👇 Elige la firma..."; document.getElementById('chk-firma-personal').checked = true; actualizarVisibilidadConstitutivo(); }
-                else document.getElementById('comercio').value = unicas[0];
+                if (unicas.length > 1) {
+                    document.getElementById('comercio').value = "";
+                    document.getElementById('comercio').placeholder = "👇 Elige la firma...";
+                    document.getElementById('chk-firma-personal').checked = true;
+                    actualizarVisibilidadConstitutivo();
+                } else {
+                    document.getElementById('comercio').value = unicas[0];
+                }
             }
+
+            // 3. Si es Persona Natural (V/E), extrae la cédula sin el dígito verificador del RIF
             const vr = document.getElementById('rif').value.toUpperCase();
-            if (vr.startsWith('V') || vr.startsWith('E')) { document.getElementById('contacto_cedula').value = vr.replace(/\D/g, ''); if (document.getElementById('comercio').value) document.getElementById('contacto_nombre').value = document.getElementById('comercio').value; }
+            if (vr.startsWith('V') || vr.startsWith('E')) {
+                let soloDigitos = vr.replace(/\D/g, '');
+                if (soloDigitos.length === 9) soloDigitos = soloDigitos.slice(0, -1).replace(/^0+/, '');
+                document.getElementById('contacto_cedula').value = soloDigitos;
+                if (document.getElementById('comercio').value) document.getElementById('contacto_nombre').value = document.getElementById('comercio').value;
+            }
         }
     } catch (e) { console.error(e); } finally { ocrLoading.style.display = 'none'; btnProcesar.disabled = false; }
 }
