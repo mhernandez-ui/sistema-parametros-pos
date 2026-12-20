@@ -483,7 +483,7 @@
                     <div class="kpi-card kpi-asig"><span>Asignados / Otros</span><span class="kpi-num" id="kpi-inv-asig">0</span></div>
                 </div>
                 <div class="filtros-container">
-                    <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación o Banco..." onkeyup="aplicarFiltrosInventario()">
+                    <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación, Banco o Ejecutivo..." onkeyup="aplicarFiltrosInventario()">
                     <select id="inv-filtro-estatus" onchange="aplicarFiltrosInventario()">
                         <option value="">Todos los Estatus</option>
                         <option value="DISPONIBLE">DISPONIBLE</option><option value="ASIGNADO">ASIGNADO</option>
@@ -497,16 +497,19 @@
                         <option value="">Todas las Operadoras</option>
                         <option value="DIGITEL">DIGITEL</option><option value="MOVISTAR">MOVISTAR</option><option value="MOVILNET">MOVILNET</option>
                     </select>
+                    <select id="inv-filtro-ejecutivo" onchange="aplicarFiltrosInventario()">
+                        <option value="">Todos los Ejecutivos</option>
+                    </select>
                 </div>
                 <table>
                     <thead>
                         <tr>
                             <th>Serial</th><th>Modelo</th><th>Operadora (SIM)</th><th>Banco</th>
-                            <th>Tipo</th><th>Ubicación Actual</th><th>Estatus</th><th>Última Act.</th><th>Acciones</th>
+                            <th>Tipo</th><th>Ubicación Actual</th><th>Ejecutivo / Vendedor</th><th>Estatus</th><th>Última Act.</th><th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tbody-inventario">
-                        <tr><td colspan="9" style="text-align:center;">Haz clic en Actualizar para cargar el inventario...</td></tr>
+                        <tr><td colspan="10" style="text-align:center;">Haz clic en Actualizar para cargar el inventario...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -578,6 +581,20 @@
                         <button type="button" id="btn-guardar-tipos" onclick="guardarTiposVentaBackend()" class="btn-cpos-directo" style="width:100%;">💾 Guardar Tipos de Venta</button>
                     </div>
                 </div>
+
+                <!-- DIRECTORIO DE EJECUTIVOS Y VENDEDORES -->
+                <div class="dash-card" style="margin-top:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="margin:0; border:none; padding:0;">👔 Directorio de Ejecutivos y Vendedores</h3>
+                        <button onclick="abrirModalEjecutivo(null)" class="btn-cpos-directo" style="flex:none; padding:6px 12px; font-size:0.85rem;">➕ Nuevo Ejecutivo</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Tipo</th><th>Ubicación / Banco</th><th>Estatus</th><th>Acciones</th></tr></thead>
+                        <tbody id="tbody-admin-ejecutivos"><tr><td colspan="5" style="text-align:center;">Cargando...</td></tr></tbody>
+                    </table>
+                </div>
+
+                <!-- REGISTRO DE ACTIVIDAD / AUDITORÍA IT -->
                 <div class="dash-card" style="margin-top:20px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                         <h3 style="margin:0; border:none; padding:0;">🛡️ Registro de Actividad (Auditoría IT)</h3>
@@ -691,6 +708,25 @@
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" id="btn-guardar-usuario" class="btn-principal" style="background:#198754;">💾 Guardar Usuario</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-usuario').style.display='none'">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-ejecutivo" class="modal-overlay">
+        <div class="modal-content" style="width:460px;">
+            <h3 id="titulo-modal-ejecutivo">👔 Gestionar Ejecutivo / Vendedor</h3>
+            <form id="form-ejecutivo">
+                <input type="hidden" id="ej_id">
+                <div class="form-group"><label>Nombre Completo</label><input type="text" id="ej_nombre" required></div>
+                <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-group"><label>Tipo</label><select id="ej_tipo"><option value="COOPERADOR">Cooperador</option><option value="AGENCIA">Agencia Bancaria</option></select></div>
+                    <div class="form-group"><label>Estatus</label><select id="ej_estatus"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select></div>
+                </div>
+                <div class="form-group"><label>Ubicación / Banco / Cooperador</label><input type="text" id="ej_ubicacion" placeholder="Ej: MEGAPOS / BANCARIBE CHACAO" required></div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" id="btn-guardar-ejecutivo" class="btn-principal" style="background:#198754;">💾 Guardar</button>
+                    <button type="button" class="btn-secundario" onclick="document.getElementById('modal-ejecutivo').style.display='none'">Cancelar</button>
                 </div>
             </form>
         </div>
@@ -814,6 +850,10 @@
                     </div>
                 </div>
                 <div class="form-group"><label>Nombre de Agencia o Cooperador</label><input type="text" id="desp_ubicacion" placeholder="Ej: MEGAPOS / SERVINET / AGENCIA CHACAO" required></div>
+                <div class="form-group">
+                    <label>Ejecutivo / Vendedor Asignado (Opcional)</label>
+                    <select id="desp_ejecutivo"><option value="">Sin asignar</option></select>
+                </div>
                 <div class="form-group"><label>Observaciones</label><input type="text" id="desp_obs"></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" id="btn-guardar-despacho" class="btn-principal" style="background:#198754;">💾 Registrar Despacho</button>
@@ -850,6 +890,13 @@
                     </select>
                 </div>
                 <div class="form-group"><label>Nueva Ubicación</label><input type="text" id="trans_ubicacion" required></div>
+                <div class="form-group">
+                    <label>Ejecutivo / Vendedor</label>
+                    <select id="trans_ejecutivo">
+                        <option value="">Mantener ejecutivo actual</option>
+                        <option value="__SIN_ASIGNAR__">Sin asignar (Dejar libre)</option>
+                    </select>
+                </div>
                 <div class="form-group"><label>Motivo / Observación</label><input type="text" id="trans_obs"></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" id="btn-guardar-transferencia" class="btn-principal" style="background:#fd7e14;">🔄 Aplicar Transferencia</button>
@@ -869,8 +916,8 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=3"></script>
-    <script src="app-solicitudes.js?v=7"></script>
-    <script src="app-operaciones.js?v=3"></script>
+    <script src="app-core.js?v=9"></script>
+    <script src="app-solicitudes.js?v=9"></script>
+    <script src="app-operaciones.js?v=9"></script>
 </body>
 </html>
