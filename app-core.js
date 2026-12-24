@@ -229,11 +229,11 @@ function poblarSelectorTiposVenta(lista) {
 }
 
 function aplicarPermisosMenu() {
-    const modulos = ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"];
+    const modulos = ["dashboard", "carga", "consulta", "tcrs", "inventario", "parametros", "reportes", "admin"];
     let primerModulo = null;
     modulos.forEach(m => {
         const btn = document.getElementById(`nav-${m}`), permitido = SESSION.permisos.includes(m);
-        btn.style.display = permitido ? "inline-block" : "none";
+        if (btn) btn.style.display = permitido ? "inline-block" : "none";
         if (permitido && !primerModulo) primerModulo = m;
     });
     if (primerModulo) {
@@ -241,6 +241,7 @@ function aplicarPermisosMenu() {
         if (primerModulo === "dashboard") cargarMetricas(true);
         if (primerModulo === "consulta") cargarSolicitudes();
         if (primerModulo === "inventario") cargarInventario();
+        if (primerModulo === "parametros") cargarParametros();
         if (primerModulo === "reportes") cargarMetricas(false);
         if (primerModulo === "admin") cargarAdmin();
     }
@@ -259,7 +260,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
             SESSION.usuario = data.usuario;
             SESSION.rol = String(data.rol || "operador").trim().toLowerCase();
             const esAdmin = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
-            const defaultPermisos = esAdmin ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "reportes", "admin"] : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
+            const defaultPermisos = esAdmin ? ["dashboard", "carga", "consulta", "tcrs", "inventario", "parametros", "reportes", "admin"] : ["dashboard", "carga", "consulta", "tcrs", "inventario"];
             SESSION.permisos = (Array.isArray(data.permisos) && data.permisos.length > 0) ? data.permisos : defaultPermisos;
             poblarSelectorTiposVenta(data.tipos_venta);
             document.getElementById('user-display').innerText = `👤 ${data.usuario} (${data.rol})`;
