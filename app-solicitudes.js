@@ -235,7 +235,7 @@ async function marcarCposYCopiarCorreo() {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const data = await res.json();
         if (data.status === "exito") {
-            alert('✅ Estatus actualizado a "CARGADO EN CPOS" y cuerpo del correo copiado al portapapeles.');
+            alert('✅ Estatus CPOS marcado como "CARGADO EN CPOS" y cuerpo del correo copiado al portapapeles.');
             document.getElementById('modal-correo-pago').style.display = 'none';
             cargarSolicitudes();
         } else { alert("Error: " + data.mensaje); }
@@ -296,7 +296,7 @@ function copiarDatosCPOSDesdeCarga() {
 
 async function cargarSolicitudes() {
     const tbody = document.getElementById('tbody-solicitudes'), origen = document.getElementById('filtro-origen').value;
-    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
     const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
     document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
     document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
@@ -311,8 +311,8 @@ async function cargarSolicitudes() {
             selUsu.innerHTML = '<option value="">Todos los Usuarios</option>';
             usuariosSet.forEach(u => selUsu.innerHTML += `<option value="${u}">${u}</option>`);
             aplicarFiltros();
-        } else tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
+        } else tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
 }
 
 function aplicarFiltros() {
@@ -320,13 +320,18 @@ function aplicarFiltros() {
     const expF = document.getElementById('filtro-expediente').value;
     const bnc = document.getElementById('filtro-banco').value, usu = document.getElementById('filtro-usuario').value, fch = document.getElementById('filtro-fecha').value;
     DATOS_FILTRADOS = DATA_SOLICITUDES.filter(reg => {
-        let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt);
+        let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.terminal || '').toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt);
         let matchFch = true;
         if (fch) { const [y, m, d] = fch.split('-'); matchFch = reg.fecha.split(' ')[0] === `${d}/${m}/${y}`; }
         let matchExp = true;
         if (expF === "COMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase() === "COMPLETO";
         if (expF === "INCOMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase().startsWith("INCOMPLETO");
-        return matchTxt && (!est || reg.estatus === est) && matchExp && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
+        let matchEst = true;
+        if (est === "CARGADO") matchEst = reg.estatus === "CARGADO";
+        else if (est === "VALIDADO") matchEst = reg.estatus === "VALIDADO";
+        else if (est === "CARGADO EN CPOS") matchEst = reg.estatus_cpos === "CARGADO EN CPOS";
+        else if (est === "SIN_CPOS") matchEst = reg.estatus_cpos !== "CARGADO EN CPOS";
+        return matchTxt && matchEst && matchExp && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
     });
     PAGINA_ACTUAL = 1; renderizarTabla();
 }
@@ -347,7 +352,7 @@ function renderizarTabla() {
     const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
     const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
     if (DATOS_FILTRADOS.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;">No se encontraron resultados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;">No se encontraron resultados.</td></tr>';
         document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
         document.getElementById('btn-prev-page').disabled = true; document.getElementById('btn-next-page').disabled = true; return;
     }
@@ -358,6 +363,7 @@ function renderizarTabla() {
 
     paginaDatos.forEach(reg => {
         const esValidado = (reg.estatus === "VALIDADO");
+        const esCpos = (reg.estatus_cpos === "CARGADO EN CPOS");
         const esPropia = String(reg.usuario || '').trim().toLowerCase() === SESSION.usuario.toLowerCase();
         const puedeGestionar = isMaestro || esPropia;
 
@@ -365,10 +371,11 @@ function renderizarTabla() {
         if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
         let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
         let estatusBadge = esValidado
-            ? '<span style="color:green;font-weight:bold;">VALIDADO</span>'
-            : (reg.estatus === "CARGADO EN CPOS"
-                ? '<span style="color:#0dcaf0;font-weight:bold;">CARGADO EN CPOS</span>'
-                : `<span style="color:#d39e00;font-weight:bold;">${reg.estatus}</span>`);
+            ? '<span style="color:#00bb31; font-weight:700;">VALIDADO</span>'
+            : `<span style="color:#d97706; font-weight:700;">${reg.estatus}</span>`;
+        if (!esDesinst && esCpos) {
+            estatusBadge += `<br><span style="display:inline-block; margin-top:2px; background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:10px; font-size:0.7rem; font-weight:700;">CPOS ✓</span>`;
+        }
 
         let expHtml = '<span style="color:#6c757d; font-size:0.75rem;">N/A</span>';
         if (!esDesinst) {
@@ -388,6 +395,9 @@ function renderizarTabla() {
         } else {
             opcionesMenu += `<button type="button" onclick="verDetalleYEditar('${reg.id}')">✏️ Editar Solicitud</button>`;
         }
+        if (isMaestro && esValidado) {
+            opcionesMenu += `<button type="button" onclick="quitarValidacion('${reg.id}')" style="color:#fe5000; font-weight:600;">🔓 Quitar Validación</button>`;
+        }
         if (puedeGestionar && !esValidado) {
             opcionesMenu += `<button type="button" class="accion-eliminar" onclick="eliminarRegistro('${reg.id}')">🗑️ Eliminar</button>`;
         }
@@ -398,7 +408,7 @@ function renderizarTabla() {
                 <div class="acciones-menu">${opcionesMenu}</div>
             </div>`;
 
-        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#0a58ca;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
+        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#005eb8;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.terminal || '<span style="color:#94a3b8;">—</span>'}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
         tbody.appendChild(tr);
     });
     document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
@@ -425,8 +435,24 @@ async function validarSeleccionadas() {
     try {
         const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "validar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, ids }) });
         const data = await response.json();
-        if (data.status === "exito") { alert("Solicitudes validadas."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
+        if (data.status === "exito") { alert("✅ Solicitudes validadas."); cargarSolicitudes(); } else alert("Error: " + data.mensaje);
     } catch (e) { alert("Fallo de conexión."); } finally { btn.innerText = "✔️ Validar Seleccionadas"; btn.disabled = false; }
+}
+
+async function quitarValidacion(idUnico) {
+    if (!confirm("¿Quitar la validación de esta solicitud?\n\nEsto permitirá que el operador pueda modificarla nuevamente.")) return;
+    const origen = document.getElementById('filtro-origen').value;
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "quitar_validacion", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: idUnico })
+        });
+        const data = await res.json();
+        if (data.status === "exito") {
+            alert("🔓 Validación removida. La solicitud vuelve a estar editable.");
+            cargarSolicitudes();
+        } else alert("Error: " + data.mensaje);
+    } catch (e) { alert("Fallo de conexión."); }
 }
 
 function verDetalleYEditar(idUnico) {
@@ -437,7 +463,7 @@ function verDetalleYEditar(idUnico) {
     const soloLectura = esValidado || (!isMaestro && !esPropia);
 
     document.getElementById('modal-titulo').innerText = soloLectura ? "👁️ Detalle de Solicitud (Solo Lectura)" : "📝 Editar Solicitud";
-    ['id','comercio','rif','afiliado','banco','cuenta','modelo','comunicacion','operadora','contacto_nombre','contacto_cedula','telefono','correo','actividad','contribuyente','direccion'].forEach(k => { document.getElementById('edit_' + k).value = reg[k] || ''; });
+    ['id','comercio','rif','afiliado','terminal','banco','cuenta','modelo','comunicacion','operadora','contacto_nombre','contacto_cedula','telefono','correo','actividad','contribuyente','direccion'].forEach(k => { document.getElementById('edit_' + k).value = reg[k] || ''; });
     document.getElementById('edit_serial').value = reg.serial !== 'undefined' ? reg.serial : '';
     document.getElementById('edit_const_tomo').value = reg.const_tomo || '';
     document.getElementById('edit_const_numero').value = reg.const_numero || '';
@@ -452,6 +478,16 @@ function verDetalleYEditar(idUnico) {
     document.getElementById('edit_cobro_banco').value = reg.cobro_banco || '';
     document.getElementById('edit_cobro_monto').value = reg.cobro_monto || '';
     document.getElementById('edit_cobro_referencia').value = reg.cobro_referencia || '';
+
+    const boxTL = document.getElementById('box-timeline-solicitud');
+    if (boxTL) {
+        if (!esDesinst) {
+            boxTL.innerHTML = `<b>⏱️ Línea de Tiempo:</b> &nbsp; Creación: <b>${reg.fecha || '—'}</b> &nbsp;|&nbsp; Validado: <b>${reg.fecha_validado || 'Pendiente'}</b> &nbsp;|&nbsp; CPOS: <b>${reg.fecha_cpos || 'Pendiente'}</b> &nbsp;|&nbsp; Últ. Act.: <b>${reg.ultima_actualizacion || reg.fecha || '—'}</b>`;
+            boxTL.style.display = 'block';
+        } else {
+            boxTL.style.display = 'none';
+        }
+    }
 
     const boxDes = document.getElementById('box-info-desinstalacion');
     if (esDesinst) {
@@ -510,7 +546,8 @@ document.getElementById('form-edicion').addEventListener('submit', async (e) => 
     const payload = {
         accion: "actualizar", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, origen, id_registro: document.getElementById('edit_id').value,
         comercio: document.getElementById('edit_comercio').value, rif: document.getElementById('edit_rif').value,
-        afiliado: document.getElementById('edit_afiliado').value, serial: document.getElementById('edit_serial').value,
+        afiliado: document.getElementById('edit_afiliado').value, terminal: document.getElementById('edit_terminal').value.trim(),
+        serial: document.getElementById('edit_serial').value,
         banco: document.getElementById('edit_banco').value, cuenta: document.getElementById('edit_cuenta').value,
         modelo: document.getElementById('edit_modelo').value, comunicacion: document.getElementById('edit_comunicacion').value,
         operadora: document.getElementById('edit_operadora').value, contacto_nombre: document.getElementById('edit_contacto_nombre').value,
@@ -624,7 +661,7 @@ window.addEventListener('mouseup', (e) => {
 
 async function extraerTextoDeRecorte(x, y, w, h) {
     ocrLoading.style.display = 'block'; ocrLoading.innerText = "Extrayendo recorte... ✂️";
-    const escala = (w < 500) ? 2 : 1; // Amplía recortes pequeños para mejorar lectura OCR
+    const escala = (w < 500) ? 2 : 1;
     const tc = document.createElement('canvas');
     tc.width = w * escala;
     tc.height = h * escala;
@@ -646,7 +683,6 @@ async function extraerTextoDeRecorte(x, y, w, h) {
 
             const lineas = txt.split('\n').map(limpiar).filter(l => l.length > 1);
             if (lineas.length >= 2) {
-                // Cédula: línea 1 = Apellidos, línea 2 = Nombres -> Invierte a Nombres + Apellidos
                 txt = `${lineas[1]} ${lineas[0]}`.trim();
             } else if (lineas.length === 1) {
                 txt = lineas[0];
@@ -823,32 +859,28 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mMo = textoUpper.match(/(N950K|N750|N950S|N910|SP600|6210|7210|ME51|ME60)/); if (mMo) document.getElementById('modelo').value = mMo[1];
             const mAc = textoUpper.match(/(?:ACTIVIDAD\s+ECON[OÓ]MICA|ACTIVIDAD\s+COMERCIAL|RAMO)[\s\S]{0,35}?([A-ZÑ\s]{5,40})/); if (mAc) document.getElementById('actividad').value = mAc[1].replace(/\s+/g, ' ').trim();
         }
-    if (tipoDoc === 'RIF') {
+        if (tipoDoc === 'RIF') {
             const lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean);
             const listaFirmas = document.getElementById('lista-firmas');
             listaFirmas.innerHTML = '';
             let arrayFirmas = [];
 
-            // 1. Tipo de Contribuyente (evita falso positivo con "CONTRIBUYENTE NO ESPECIAL")
             const esNoEspecial = /CONTRIBUYENTE\s+NO\s+ESPECIAL|NO\s+ESPECIAL/.test(textoUpper);
             const esEspecial = !esNoEspecial && /(?:CONTRIBUYENTE\s+ESPECIAL|AGENTE\s+DE\s+RETENCI|CONDICI[OÓ]N\s*:\s*[^\n]*ESPECIAL)/.test(textoUpper);
             document.getElementById('contribuyente').value = esEspecial ? 'ESPECIAL' : 'ORDINARIO';
 
-            // 2. Búsqueda robusta del RIF (soporta espacios y 1 o 2 guiones: V128850070, V-12885007-0, V 128850070)
             const regexRif = /\b([JGVE])[\s\-]*(\d{8})[\s\-]*(\d)\b/i;
             const regexRifAlt = /\b([JGVE])[\s\-]*(\d{8,9})\b/i;
             let idxLineaRif = -1;
-            let rifEncontrado = "";
 
             for (let i = 0; i < lineas.length; i++) {
                 const mRif = lineas[i].match(regexRif) || lineas[i].match(regexRifAlt);
                 if (mRif) {
-                    rifEncontrado = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    const rifEncontrado = mRif[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
                     idxLineaRif = i;
                     document.getElementById('rif').value = rifEncontrado;
                     document.getElementById('rif').dispatchEvent(new Event('input'));
 
-                    // Si el nombre viene en la misma línea del RIF (formatos anteriores)
                     let resto = lineas[i]
                         .replace(mRif[0], '')
                         .replace(/(?:RIF|REGISTRO DE INFORMACI[OÓ]N FISCAL|COMPROBANTE DE RIF|FECHA.*)[\s:]*/ig, '')
@@ -861,7 +893,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // 3. Si el nombre no estaba en la misma línea, buscarlo en las líneas siguientes al RIF (RIF Digital 2.0)
             const regexRuidoNombre = /^(?:COMPROBANTE|REGISTRO|SENIAT|SERVICIO NACIONAL|FECHA|NRO\.?|UNIDAD DE ADSCRIPCI|GERENCIA|TIPO DE CONTRIBUYENTE|DOMICILIO|DIRECCI[OÓ]N|ÚLTIMA|ULTIMA|\d+[\s\/\-\.]*\d*)/i;
             if (arrayFirmas.length === 0 && idxLineaRif !== -1) {
                 for (let j = idxLineaRif + 1; j < Math.min(lineas.length, idxLineaRif + 6); j++) {
@@ -873,7 +904,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // 4. Dirección Fiscal y Firmas Personales
             let estado = "BUSCANDO_DOMICILIO", dir = "";
             const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
 
@@ -931,7 +961,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // 5. Si es Persona Natural (V/E), extrae la cédula sin el dígito verificador del RIF
             const vr = document.getElementById('rif').value.toUpperCase();
             if (vr.startsWith('V') || vr.startsWith('E')) {
                 let soloDigitos = vr.replace(/\D/g, '');
@@ -975,7 +1004,7 @@ btnProcesar.addEventListener('click', async (e) => {
     const checkExp = evaluarChecklistCarga();
 
     btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Optimizando archivos y guardando...";
-    btnProcesar.style.backgroundColor = "#ffc107"; btnProcesar.style.color = "#000"; btnProcesar.disabled = true;
+    btnProcesar.style.backgroundColor = "#fe5000"; btnProcesar.style.color = "#fff"; btnProcesar.disabled = true;
 
     let archivosBase64 = [];
     if (!modoTcrs) {
@@ -1038,5 +1067,5 @@ btnProcesar.addEventListener('click', async (e) => {
             alert((modoTcrs ? "✅ Guardado en hoja temporal TCRS." : "✅ Solicitud guardada con éxito.") + `\nEstado del expediente: ${checkExp.estatus}`);
             limpiarFormularioCarga();
         } else { alert(resultado.mensaje); }
-    } catch (error) { alert("Fallo de conexión."); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = "#0d6efd"; btnProcesar.style.color = "white"; btnProcesar.disabled = false; }
+    } catch (error) { alert("Fallo de conexión."); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = ""; btnProcesar.style.color = ""; btnProcesar.disabled = false; }
 });
