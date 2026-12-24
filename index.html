@@ -46,6 +46,7 @@
             <button onclick="cambiarVista('consulta'); cargarSolicitudes();" id="nav-consulta"><i data-lucide="clipboard-list"></i>Mis Solicitudes</button>
             <button onclick="cambiarVista('tcrs')" id="nav-tcrs"><i data-lucide="refresh-cw"></i>Desinst. / TCRS</button>
             <button onclick="cambiarVista('inventario'); cargarInventario();" id="nav-inventario"><i data-lucide="package"></i>Inventario</button>
+            <button onclick="cambiarVista('parametros'); cargarParametros();" id="nav-parametros"><i data-lucide="sliders-horizontal"></i>Parámetros</button>
             <button onclick="cambiarVista('reportes'); cargarMetricas(false);" id="nav-reportes"><i data-lucide="bar-chart-3"></i>Reportería</button>
             <button onclick="cambiarVista('admin'); cargarAdmin();" id="nav-admin"><i data-lucide="settings"></i>Admin</button>
             <span class="nav-user" id="user-display">User</span>
@@ -529,6 +530,74 @@
             </div>
         </div>
 
+        <!-- VISTA 4B: MÓDULO DE PARÁMETROS -->
+        <div id="vista-parametros" class="vista vista-tabla">
+            <div class="tabla-contenedor">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <h2 style="margin: 0; color: #00205b;">🎛️ Módulo de Parámetros (PLATCO / CREDICARD)</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="tab-param-cola" onclick="cambiarTabParametros('cola')" class="btn-principal" style="flex:none; padding:8px 14px;">📥 Cola de Auditoría (<span id="badge-param-cola">0</span>)</button>
+                        <button type="button" id="tab-param-transito" onclick="cambiarTabParametros('transito')" class="btn-secundario" style="flex:none; padding:8px 14px;">🚚 En Tránsito (<span id="badge-param-transito">0</span>)</button>
+                        <button type="button" onclick="cargarParametros()" class="btn-principal" style="flex:none; padding:8px 14px; background:#00205b;">↻ Actualizar</button>
+                    </div>
+                </div>
+
+                <!-- SUBVISTA 1: COLA DE AUDITORÍA Y EXPORTACIÓN -->
+                <div id="panel-param-cola">
+                    <div class="kpi-row">
+                        <div class="kpi-card kpi-total"><span>Total en Cola (Validados)</span><span class="kpi-num" id="kpi-param-total">0</span></div>
+                        <div class="kpi-card kpi-disp"><span>Listos para Exportar</span><span class="kpi-num" id="kpi-param-ok">0</span></div>
+                        <div class="kpi-card kpi-pend"><span>Con Errores de Auditoría</span><span class="kpi-num" id="kpi-param-err">0</span></div>
+                    </div>
+
+                    <div class="filtros-container" style="align-items:center;">
+                        <input type="text" id="param-filtro-buscar" placeholder="🔍 Buscar Solicitud, Comercio, RIF, Serial o Afiliado..." onkeyup="aplicarFiltrosParametros()">
+                        <select id="param-filtro-proc" onchange="aplicarFiltrosParametros()">
+                            <option value="">Todas las Procesadoras</option>
+                            <option value="PLATCO">PLATCO</option>
+                            <option value="CREDICARD">CREDICARD</option>
+                        </select>
+                        <select id="param-filtro-cat" onchange="aplicarFiltrosParametros()">
+                            <option value="">Todas las Categorías</option>
+                            <option value="INSTALACION_PROV">PLATCO - Provincial Inst.</option>
+                            <option value="DESINSTALACION">PLATCO - Provincial Desinst.</option>
+                            <option value="INSTALACION_MERC">PLATCO - Mercantil Inst.</option>
+                            <option value="MANTENIMIENTO_MERC">PLATCO - Mercantil Mant./Retiro</option>
+                            <option value="INST_REC">CREDICARD - Inst. / Reconexión</option>
+                            <option value="DESINST">CREDICARD - Desinstalación</option>
+                            <option value="CORRECTIVO">CREDICARD - Correctivo</option>
+                        </select>
+                        <select id="param-filtro-auditoria" onchange="aplicarFiltrosParametros()">
+                            <option value="">Toda la Auditoría</option>
+                            <option value="VALIDOS">✓ Solo Válidos</option>
+                            <option value="ERRORES">✕ Solo con Errores</option>
+                        </select>
+                        <button type="button" id="btn-exportar-param" onclick="exportarLoteParametros()" class="btn-cpos-directo" style="flex:none; padding:9px 16px;">📤 Exportar Lote a Plantilla Excel</button>
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" onclick="toggleAllParamCola(this)"></th>
+                                    <th>Solicitud</th><th>Procesadora / Banco</th><th>Categoría</th><th>Tipo Solicitud</th>
+                                    <th>Comercio / RIF</th><th>Afiliado / Term.</th><th>Serial(es)</th><th>Auditoría</th><th>Hoja</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-param-cola">
+                                <tr><td colspan="10" style="text-align:center;">Haz clic en Actualizar para cargar la cola...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUBVISTA 2: EN TRÁNSITO (FASE 2) -->
+                <div id="panel-param-transito" style="display:none; padding:24px; text-align:center; color:#64748b;">
+                    <p style="font-size:0.95rem;">Los registros exportados pasan automáticamente a esta cola de Tránsito.<br>En la <b>Fase 2</b> habilitaremos aquí la edición de Terminal / Orden de Servicio, el generador TXT y el cierre Procesado / Rechazado.</p>
+                </div>
+            </div>
+        </div>
+
         <!-- VISTA 5: REPORTERÍA -->
         <div id="vista-reportes" class="vista vista-tabla">
             <div class="tabla-contenedor" style="max-width: 1380px;">
@@ -672,7 +741,8 @@
                                 <option value="">Todos los Módulos</option>
                                 <option value="ACCESO">ACCESO</option><option value="INSTALACIONES">INSTALACIONES</option>
                                 <option value="DESINSTALACIONES">DESINSTALACIONES</option><option value="EXPEDIENTES">EXPEDIENTES</option>
-                                <option value="INVENTARIO">INVENTARIO</option><option value="ADMIN">ADMIN</option>
+                                <option value="INVENTARIO">INVENTARIO</option><option value="PARAMETROS">PARAMETROS</option>
+                                <option value="ADMIN">ADMIN</option>
                             </select>
                             <button type="button" onclick="cargarLogs()" class="btn-principal" style="flex:none; padding:6px 12px; font-size:0.85rem;">↻ Cargar Logs</button>
                         </div>
@@ -769,6 +839,7 @@
                         <label><input type="checkbox" class="chk-perm" value="consulta"> 📋 Mis Solicitudes</label>
                         <label><input type="checkbox" class="chk-perm" value="tcrs"> 🔄 Desinst. / TCRS</label>
                         <label><input type="checkbox" class="chk-perm" value="inventario"> 📦 Inventario</label>
+                        <label><input type="checkbox" class="chk-perm" value="parametros"> 🎛️ Parámetros</label>
                         <label><input type="checkbox" class="chk-perm" value="reportes"> 📈 Reportería</label>
                         <label><input type="checkbox" class="chk-perm" value="admin"> ⚙️ Administración</label>
                     </div>
@@ -986,9 +1057,10 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=14"></script>
-    <script src="app-solicitudes.js?v=14"></script>
-    <script src="app-operaciones.js?v=14"></script>
+    <script src="app-core.js?v=15"></script>
+    <script src="app-solicitudes.js?v=15"></script>
+    <script src="app-operaciones.js?v=15"></script>
+    <script src="app-parametros.js?v=15"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
