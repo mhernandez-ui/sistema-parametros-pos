@@ -36,8 +36,8 @@ function actualizarBotonTCRS() {
     document.getElementById('tcrs-correo').required = !esSoloEntrada && esCredicard;
 
     if (esSoloEntrada) { btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)"; btn.style.background = "#0dcaf0"; btn.style.color = "#000"; }
-    else if (opt && opt.dataset.entrada === "1") { btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)"; btn.style.background = "#0d6efd"; btn.style.color = "#fff"; }
-    else { btn.innerText = "💾 Guardar Desinstalación / Gestión"; btn.style.background = "#198754"; btn.style.color = "#fff"; }
+    else if (opt && opt.dataset.entrada === "1") { btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)"; btn.style.background = "#005eb8"; btn.style.color = "#fff"; }
+    else { btn.innerText = "💾 Guardar Desinstalación / Gestión"; btn.style.background = "#00bb31"; btn.style.color = "#fff"; }
 }
 
 document.getElementById('form-consulta-parque').addEventListener('submit', async (e) => {
@@ -183,7 +183,7 @@ function renderizarAdminEjecutivos() {
         return;
     }
     DATA_EJECUTIVOS.forEach(e => {
-        const color = e.estatus === 'ACTIVO' ? 'green' : '#dc3545';
+        const color = e.estatus === 'ACTIVO' ? '#00bb31' : '#dc2626';
         const tr = document.createElement('tr');
         tr.innerHTML = `<td><b>${e.nombre}</b></td><td>${e.tipo}</td><td>${e.ubicacion}</td><td><span style="color:${color}; font-weight:bold;">${e.estatus}</span></td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="abrirModalEjecutivo('${e.id}')">✏️ Editar</button></td>`;
         tbody.appendChild(tr);
@@ -256,7 +256,7 @@ function renderizarLogs() {
     const tbody = document.getElementById('tbody-admin-logs'); tbody.innerHTML = '';
     if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sin registros de actividad.</td></tr>'; return; }
     filtrados.slice(0, 200).forEach(l => {
-        const colorAccion = l.accion.includes('FALLIDO') || l.accion.includes('ELIMINAR') ? '#dc3545' : '#0a58ca';
+        const colorAccion = l.accion.includes('FALLIDO') || l.accion.includes('ELIMINAR') ? '#dc2626' : '#005eb8';
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${l.fecha}</td><td><b>${l.usuario}</b></td><td>${l.rol}</td><td>${l.modulo}</td><td style="color:${colorAccion}; font-weight:bold;">${l.accion}</td><td>${l.referencia}</td><td style="font-size:0.8rem;">${l.detalle}</td>`;
         tbody.appendChild(tr);
@@ -338,6 +338,9 @@ async function guardarTiposVentaBackend() {
 // ==========================================
 // DASHBOARD Y REPORTERÍA
 // ==========================================
+let REPORTE_DETALLE_ACTUAL = [];
+let REPORTE_RESUMEN_ACTUAL = [];
+
 function obtenerProcesadora(banco) { const b = String(banco || '').toUpperCase(); return (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD'; }
 function normalizarNombreBanco(banco) {
     const b = String(banco || '').toUpperCase().trim();
@@ -363,13 +366,18 @@ async function cargarMetricas(paraDashboard) {
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_metricas" }) });
         const data = await res.json();
-        if (data.status === "exito") { DATA_METRICAS = data.datos || []; if (paraDashboard) renderizarDashboard(); generarReporteWhatsApp(); }
+        if (data.status === "exito") {
+            DATA_METRICAS = data.datos || [];
+            poblarFiltroTiposReporte();
+            if (paraDashboard) renderizarDashboard();
+            actualizarReportes();
+        }
     } catch (e) { console.error(e); }
 }
 
 function renderizarTablaDash(containerId, conteoObj, total) {
     const cont = document.getElementById(containerId), entries = Object.entries(conteoObj).sort((a, b) => b[1] - a[1]);
-    if (entries.length === 0) { cont.innerHTML = '<p style="color:#6c757d; font-size:0.85rem;">Sin datos en este mes.</p>'; return; }
+    if (entries.length === 0) { cont.innerHTML = '<p style="color:#64748b; font-size:0.85rem;">Sin datos en este mes.</p>'; return; }
     let html = '<table style="margin:0;"><tbody>';
     entries.forEach(([clave, cant]) => {
         const pct = total > 0 ? Math.round((cant / total) * 100) : 0;
@@ -381,7 +389,11 @@ function renderizarTablaDash(containerId, conteoObj, total) {
 function renderizarDashboard() {
     const mesVal = document.getElementById('dash-mes').value; if (!mesVal) return;
     const [anioSel, mesSel] = mesVal.split('-').map(Number);
-    const delMes = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d.getFullYear() === anioSel && (d.getMonth() + 1) === mesSel; });
+    const delMes = DATA_METRICAS.filter(r => {
+        if (r.fuente === 'DESINSTALACIONES') return false;
+        const d = parsearFechaDMY(r.fecha);
+        return d && d.getFullYear() === anioSel && (d.getMonth() + 1) === mesSel;
+    });
     const total = delMes.length, proc = delMes.filter(r => r.estatus === 'VALIDADO').length;
     document.getElementById('dash-kpi-total').innerText = total; document.getElementById('dash-kpi-proc').innerText = proc; document.getElementById('dash-kpi-pend').innerText = total - proc;
     const porUsu = {}, porBanco = {}, porProc = { CREDICARD: 0, PLATCO: 0 }, porMod = {};
@@ -395,6 +407,30 @@ function renderizarDashboard() {
     renderizarTablaDash('dash-por-procesadora', porProc, total); renderizarTablaDash('dash-por-modelo', porMod, total);
 }
 
+function cambiarTabReporte(tab) {
+    const esDetalle = (tab === 'detalle');
+    document.getElementById('panel-rep-whatsapp').style.display = esDetalle ? 'none' : 'block';
+    document.getElementById('panel-rep-detalle').style.display = esDetalle ? 'block' : 'none';
+    document.getElementById('tab-rep-whatsapp').className = esDetalle ? 'btn-secundario' : 'btn-principal';
+    document.getElementById('tab-rep-detalle').className = esDetalle ? 'btn-principal' : 'btn-secundario';
+    if (esDetalle) generarReporteDetalle();
+}
+
+function actualizarReportes() {
+    generarReporteWhatsApp();
+    generarReporteDetalle();
+}
+
+function poblarFiltroTiposReporte() {
+    const sel = document.getElementById('rep-tipo-solicitud');
+    if (!sel) return;
+    const prev = sel.value;
+    const tipos = [...new Set(DATA_METRICAS.map(r => r.tipo_solicitud).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Todos los Tipos</option>';
+    tipos.forEach(t => { sel.innerHTML += `<option value="${t}">${t}</option>`; });
+    if (tipos.includes(prev)) sel.value = prev;
+}
+
 function generarReporteWhatsApp() {
     const desdeStr = document.getElementById('rep-desde').value, hastaStr = document.getElementById('rep-hasta').value;
     const procSel = document.getElementById('rep-procesadora').value, bancoSel = document.getElementById('rep-banco').value;
@@ -402,6 +438,7 @@ function generarReporteWhatsApp() {
     const [y1, m1, d1] = desdeStr.split('-').map(Number), [y2, m2, d2] = hastaStr.split('-').map(Number);
     const fDesde = new Date(y1, m1 - 1, d1), fHasta = new Date(y2, m2 - 1, d2);
     const filtrarBase = (r) => {
+        if (r.fuente === 'DESINSTALACIONES') return false;
         if (procSel !== 'TODAS' && obtenerProcesadora(r.banco) !== procSel) return false;
         if (bancoSel && !r.banco.includes(bancoSel) && normalizarNombreBanco(r.banco).toUpperCase() !== bancoSel) return false;
         return true;
@@ -445,6 +482,121 @@ function copiarReporteWhatsApp() {
         const btn = document.getElementById('btn-copiar-reporte'), orig = btn.innerHTML;
         btn.innerHTML = "✅ ¡Reporte Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000);
     });
+}
+
+function generarReporteDetalle() {
+    const desdeStr = document.getElementById('rep-desde').value;
+    const hastaStr = document.getElementById('rep-hasta').value;
+    const procSel = document.getElementById('rep-procesadora').value;
+    const bancoSel = document.getElementById('rep-banco').value;
+    const tipoSel = document.getElementById('rep-tipo-solicitud')?.value || '';
+    const agruparBanco = document.getElementById('rep-agrupar-banco')?.checked || false;
+    if (!desdeStr || !hastaStr) return;
+
+    const [y1, m1, d1] = desdeStr.split('-').map(Number);
+    const [y2, m2, d2] = hastaStr.split('-').map(Number);
+    const fDesde = new Date(y1, m1 - 1, d1), fHasta = new Date(y2, m2 - 1, d2);
+
+    REPORTE_DETALLE_ACTUAL = DATA_METRICAS.filter(r => {
+        const d = parsearFechaDMY(r.fecha);
+        if (!d || d < fDesde || d > fHasta) return false;
+        if (procSel !== 'TODAS' && obtenerProcesadora(r.banco) !== procSel) return false;
+        if (bancoSel && !r.banco.includes(bancoSel) && normalizarNombreBanco(r.banco).toUpperCase() !== bancoSel) return false;
+        if (tipoSel && r.tipo_solicitud !== tipoSel) return false;
+        return true;
+    });
+
+    // 1. Resumen Agrupado
+    const mapa = new Map();
+    REPORTE_DETALLE_ACTUAL.forEach(r => {
+        const bancoNorm = normalizarNombreBanco(r.banco);
+        const esInstalacion = (r.fuente !== 'DESINSTALACIONES');
+        const tipoVenta = esInstalacion ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
+        const clave = agruparBanco ? `${bancoNorm}||${r.tipo_solicitud}||${tipoVenta}` : `${r.tipo_solicitud}||${tipoVenta}`;
+        if (!mapa.has(clave)) {
+            mapa.set(clave, { banco: bancoNorm, tipo_solicitud: r.tipo_solicitud, tipo_venta: tipoVenta, cantidad: 0 });
+        }
+        mapa.get(clave).cantidad++;
+    });
+
+    REPORTE_RESUMEN_ACTUAL = Array.from(mapa.values()).sort((a, b) =>
+        agruparBanco
+            ? (a.banco.localeCompare(b.banco) || a.tipo_solicitud.localeCompare(b.tipo_solicitud) || a.tipo_venta.localeCompare(b.tipo_venta))
+            : (a.tipo_solicitud.localeCompare(b.tipo_solicitud) || a.tipo_venta.localeCompare(b.tipo_venta))
+    );
+
+    const theadRes = document.getElementById('thead-rep-resumen');
+    const tbodyRes = document.getElementById('tbody-rep-resumen');
+    if (theadRes && tbodyRes) {
+        theadRes.innerHTML = agruparBanco
+            ? '<tr><th>Banco</th><th>Tipo de Solicitud</th><th>Tipo de Venta</th><th style="text-align:right;">Cantidad</th></tr>'
+            : '<tr><th>Tipo de Solicitud</th><th>Tipo de Venta</th><th style="text-align:right;">Cantidad</th></tr>';
+
+        if (REPORTE_RESUMEN_ACTUAL.length === 0) {
+            tbodyRes.innerHTML = `<tr><td colspan="${agruparBanco ? 4 : 3}" style="text-align:center;">Sin registros en este rango.</td></tr>`;
+        } else {
+            let htmlRes = '';
+            REPORTE_RESUMEN_ACTUAL.forEach(row => {
+                htmlRes += agruparBanco
+                    ? `<tr><td><b>${row.banco}</b></td><td>${row.tipo_solicitud}</td><td>${row.tipo_venta}</td><td style="text-align:right; font-weight:700;">${row.cantidad}</td></tr>`
+                    : `<tr><td><b>${row.tipo_solicitud}</b></td><td>${row.tipo_venta}</td><td style="text-align:right; font-weight:700;">${row.cantidad}</td></tr>`;
+            });
+            htmlRes += `<tr style="background:#f1f5f9; font-weight:700;"><td colspan="${agruparBanco ? 3 : 2}">TOTAL GENERAL</td><td style="text-align:right;">${REPORTE_DETALLE_ACTUAL.length}</td></tr>`;
+            tbodyRes.innerHTML = htmlRes;
+        }
+    }
+
+    // 2. Tabla de Detalle
+    const contEl = document.getElementById('rep-detalle-contador');
+    const tbodyDet = document.getElementById('tbody-rep-detalle');
+    if (contEl) contEl.innerText = `${REPORTE_DETALLE_ACTUAL.length} registro(s)`;
+    if (!tbodyDet) return;
+
+    if (REPORTE_DETALLE_ACTUAL.length === 0) {
+        tbodyDet.innerHTML = '<tr><td colspan="12" style="text-align:center;">No hay solicitudes que coincidan con los filtros.</td></tr>';
+        return;
+    }
+
+    tbodyDet.innerHTML = REPORTE_DETALLE_ACTUAL.map(r => {
+        const tipoVenta = (r.fuente !== 'DESINSTALACIONES') ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
+        return `<tr><td>${r.fecha}</td><td>${r.fuente}</td><td><b>${r.tipo_solicitud}</b></td><td>${tipoVenta}</td><td>${normalizarNombreBanco(r.banco)}</td><td>${r.comercio}</td><td>${r.rif}</td><td>${r.afiliado}</td><td>${r.terminal || ''}</td><td>${r.serial}</td><td>${r.usuario}</td><td>${r.estatus}${r.estatus_cpos ? ' / CPOS' : ''}</td></tr>`;
+    }).join('');
+}
+
+function descargarReporteExcel(modo) {
+    if (typeof XLSX === 'undefined') {
+        return alert("No se pudo cargar la librería de Excel. Recarga la página con Ctrl + F5.");
+    }
+    const desdeStr = document.getElementById('rep-desde').value || 'inicio';
+    const hastaStr = document.getElementById('rep-hasta').value || 'fin';
+    const agruparBanco = document.getElementById('rep-agrupar-banco')?.checked || false;
+
+    const filas = [];
+    if (modo === 'resumen') {
+        if (REPORTE_RESUMEN_ACTUAL.length === 0) return alert("No hay datos para descargar.");
+        filas.push(agruparBanco ? ["Banco", "Tipo de Solicitud", "Tipo de Venta", "Cantidad"] : ["Tipo de Solicitud", "Tipo de Venta", "Cantidad"]);
+        REPORTE_RESUMEN_ACTUAL.forEach(r => {
+            filas.push(agruparBanco ? [String(r.banco), String(r.tipo_solicitud), String(r.tipo_venta), r.cantidad] : [String(r.tipo_solicitud), String(r.tipo_venta), r.cantidad]);
+        });
+    } else {
+        if (REPORTE_DETALLE_ACTUAL.length === 0) return alert("No hay datos para descargar.");
+        filas.push(["Fecha", "Hoja", "Tipo de Solicitud", "Tipo de Venta", "Banco", "Procesadora", "Comercio", "RIF", "Afiliado", "Terminal", "Serial", "Modelo", "Usuario", "Estatus", "Estatus CPOS"]);
+        REPORTE_DETALLE_ACTUAL.forEach(r => {
+            const tipoVenta = (r.fuente !== 'DESINSTALACIONES') ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
+            filas.push([
+                String(r.fecha || ''), String(r.fuente || ''), String(r.tipo_solicitud || ''), String(tipoVenta),
+                String(normalizarNombreBanco(r.banco)), String(obtenerProcesadora(r.banco)),
+                String(r.comercio || ''), String(r.rif || ''), String(r.afiliado || ''),
+                String(r.terminal || ''), String(r.serial || ''), String(r.modelo || ''),
+                String(r.usuario || ''), String(r.estatus || ''), String(r.estatus_cpos || '')
+            ]);
+        });
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(filas);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, modo === 'resumen' ? "Resumen" : "Detalle");
+    XLSX.writeFile(wb, `reporte_${modo}_${desdeStr}_a_${hastaStr}.xlsx`);
 }
 
 // ==========================================
@@ -512,9 +664,9 @@ function aplicarFiltrosInventario() {
     if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay equipos que coincidan.</td></tr>'; return; }
 
     filtrados.slice(0, 150).forEach(eq => {
-        const colorEst = eq.estatus === 'DISPONIBLE' ? 'green' : (eq.estatus === 'ASIGNADO' ? '#0d6efd' : '#dc3545');
+        const colorEst = eq.estatus === 'DISPONIBLE' ? '#00bb31' : (eq.estatus === 'ASIGNADO' ? '#005eb8' : '#dc2626');
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td>${eq.ejecutivo || '<span style="color:#999;">—</span>'}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fd7e14; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
+        tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td>${eq.ejecutivo || '<span style="color:#94a3b8;">—</span>'}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fe5000; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
         tbody.appendChild(tr);
     });
 }
