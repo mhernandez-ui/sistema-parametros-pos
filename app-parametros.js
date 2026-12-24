@@ -17,6 +17,7 @@ async function cargarParametros() {
         if (data.status === "exito") {
             DATA_PARAM_COLA = data.cola || [];
             DATA_PARAM_TRANSITO = data.transito || [];
+            poblarFiltroBancosParametros();
             aplicarFiltrosParametros();
             const badgeCola = document.getElementById('badge-param-cola');
             const badgeTrans = document.getElementById('badge-param-transito');
@@ -38,14 +39,26 @@ function cambiarTabParametros(tab) {
     document.getElementById('tab-param-transito').className = esTransito ? 'btn-principal' : 'btn-secundario';
 }
 
+function poblarFiltroBancosParametros() {
+    const sel = document.getElementById('param-filtro-banco');
+    if (!sel) return;
+    const prev = sel.value;
+    const bancos = [...new Set(DATA_PARAM_COLA.map(i => i.banco).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Todos los Bancos</option>';
+    bancos.forEach(b => { sel.innerHTML += `<option value="${b}">${b}</option>`; });
+    if (bancos.includes(prev)) sel.value = prev;
+}
+
 function aplicarFiltrosParametros() {
     const proc = document.getElementById('param-filtro-proc').value;
+    const banco = document.getElementById('param-filtro-banco')?.value || '';
     const cat = document.getElementById('param-filtro-cat').value;
     const aud = document.getElementById('param-filtro-auditoria').value;
     const txt = (document.getElementById('param-filtro-buscar').value || '').toLowerCase().trim();
 
     PARAM_COLA_FILTRADA = DATA_PARAM_COLA.filter(item => {
         if (proc && item.procesadora !== proc) return false;
+        if (banco && item.banco !== banco) return false;
         if (cat && item.categoria_lote !== cat) return false;
         if (aud === 'VALIDOS' && !item.control.valido) return false;
         if (aud === 'ERRORES' && item.control.valido) return false;
@@ -157,6 +170,16 @@ async function exportarLoteParametros() {
     const esCredicard = categorias.every(c => ['INST_REC', 'DESINST', 'CORRECTIVO'].includes(c));
     if (!esCredicard && categorias.length > 1) {
         return alert(`⚠️ Seleccionaste categorías de plantillas distintas (${categorias.join(', ')}).\n\nFiltra o selecciona una sola categoría de PLATCO por lote, o solo registros de CREDICARD.`);
+    }
+
+    if (esCredicard) {
+        const bancosSel = [...new Set(seleccionados.map(s => {
+            const reg = DATA_PARAM_COLA.find(r => r.hoja_origen === s.hoja_origen && r.id_registro === s.id_registro);
+            return reg ? reg.banco : '';
+        }).filter(Boolean))];
+        if (bancosSel.length > 1) {
+            return alert(`⚠️ Para CREDICARD debes exportar un solo banco por lote.\n\nTienes seleccionados: ${bancosSel.join(', ')}.\nUsa el filtro de Banco arriba y selecciona nuevamente.`);
+        }
     }
 
     if (!confirm(`¿Generar archivo Excel en Google Drive con ${seleccionados.length} solicitud(es) y pasarlas a Tránsito?`)) return;
