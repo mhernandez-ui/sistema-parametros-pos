@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="styles.css?v=3">
 
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -530,23 +531,28 @@
 
         <!-- VISTA 5: REPORTERÍA -->
         <div id="vista-reportes" class="vista vista-tabla">
-            <div class="tabla-contenedor" style="max-width: 950px;">
+            <div class="tabla-contenedor" style="max-width: 1380px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h2 style="margin: 0; color: #00205b;">📈 Reportería (Resumen WhatsApp)</h2>
-                    <button onclick="cargarMetricas(false)" class="btn-principal" style="flex:none; padding:8px 14px;">↻ Recargar Datos</button>
+                    <h2 style="margin: 0; color: #00205b;">📈 Reportería Operativa</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" id="tab-rep-whatsapp" onclick="cambiarTabReporte('whatsapp')" class="btn-principal" style="flex:none; padding:8px 14px;">📱 Resumen WhatsApp</button>
+                        <button type="button" id="tab-rep-detalle" onclick="cambiarTabReporte('detalle')" class="btn-secundario" style="flex:none; padding:8px 14px;">📑 Detalle por Tipo de Solicitud</button>
+                        <button type="button" onclick="cargarMetricas(false)" class="btn-principal" style="flex:none; padding:8px 14px; background:#00205b;">↻ Recargar</button>
+                    </div>
                 </div>
+
                 <div class="filtros-container">
-                    <div class="form-group" style="margin:0; flex:1;"><label>Desde</label><input type="date" id="rep-desde" onchange="generarReporteWhatsApp()"></div>
-                    <div class="form-group" style="margin:0; flex:1;"><label>Hasta</label><input type="date" id="rep-hasta" onchange="generarReporteWhatsApp()"></div>
+                    <div class="form-group" style="margin:0; flex:1;"><label>Desde</label><input type="date" id="rep-desde" onchange="actualizarReportes()"></div>
+                    <div class="form-group" style="margin:0; flex:1;"><label>Hasta</label><input type="date" id="rep-hasta" onchange="actualizarReportes()"></div>
                     <div class="form-group" style="margin:0; flex:1;">
                         <label>Procesadora</label>
-                        <select id="rep-procesadora" onchange="generarReporteWhatsApp()">
-                            <option value="CREDICARD">CREDICARD</option><option value="PLATCO">PLATCO</option><option value="TODAS">TODAS</option>
+                        <select id="rep-procesadora" onchange="actualizarReportes()">
+                            <option value="TODAS">TODAS</option><option value="CREDICARD">CREDICARD</option><option value="PLATCO">PLATCO</option>
                         </select>
                     </div>
                     <div class="form-group" style="margin:0; flex:1;">
                         <label>Banco (Opcional)</label>
-                        <select id="rep-banco" onchange="generarReporteWhatsApp()">
+                        <select id="rep-banco" onchange="actualizarReportes()">
                             <option value="">Todos los Bancos</option>
                             <option value="BANCARIBE">Bancaribe</option><option value="EXTERIOR">Exterior</option>
                             <option value="DEL SUR">Del Sur</option><option value="ACTIVO">Activo</option>
@@ -558,10 +564,59 @@
                         </select>
                     </div>
                 </div>
-                <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
-                    <button id="btn-copiar-reporte" onclick="copiarReporteWhatsApp()" class="btn-cpos-directo" style="flex:none; padding:10px 20px;">📋 Copiar Reporte para WhatsApp</button>
+
+                <!-- SUBVISTA A: RESUMEN WHATSAPP -->
+                <div id="panel-rep-whatsapp">
+                    <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                        <button id="btn-copiar-reporte" onclick="copiarReporteWhatsApp()" class="btn-cpos-directo" style="flex:none; padding:10px 20px;">📋 Copiar Reporte para WhatsApp</button>
+                    </div>
+                    <div id="reporte-preview" class="reporte-box">Selecciona un rango de fechas para generar el reporte...</div>
                 </div>
-                <div id="reporte-preview" class="reporte-box">Selecciona un rango de fechas para generar el reporte...</div>
+
+                <!-- SUBVISTA B: DETALLE POR TIPO DE SOLICITUD -->
+                <div id="panel-rep-detalle" style="display:none;">
+                    <div class="filtros-container" style="margin-top:0; align-items:center;">
+                        <div class="form-group" style="margin:0; flex:1.5;">
+                            <label>Tipo de Solicitud</label>
+                            <select id="rep-tipo-solicitud" onchange="generarReporteDetalle()">
+                                <option value="">Todos los Tipos</option>
+                            </select>
+                        </div>
+                        <label style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:0.86rem; color:#00205b; cursor:pointer; padding-top:16px; flex:1;">
+                            <input type="checkbox" id="rep-agrupar-banco" onchange="generarReporteDetalle()" style="width:auto; accent-color:#fe5000;">
+                            Desglosar resumen por Banco
+                        </label>
+                        <div style="display:flex; gap:8px; padding-top:14px; flex-wrap:wrap;">
+                            <button type="button" onclick="descargarReporteExcel('resumen')" class="btn-principal" style="flex:none; padding:8px 14px; background:#fe5000;">📥 Excel Plano (Resumen)</button>
+                            <button type="button" onclick="descargarReporteExcel('detalle')" class="btn-cpos-directo" style="flex:none; padding:8px 14px;">📥 Excel Plano (Detalle)</button>
+                        </div>
+                    </div>
+
+                    <h3 style="margin:12px 0 6px; font-size:0.95rem; color:#00205b;">Resumen Agrupado</h3>
+                    <div style="overflow-x:auto; margin-bottom:18px;">
+                        <table>
+                            <thead id="thead-rep-resumen"></thead>
+                            <tbody id="tbody-rep-resumen"><tr><td style="text-align:center;">Sin datos.</td></tr></tbody>
+                        </table>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <h3 style="margin:0; font-size:0.95rem; color:#00205b;">Detalle de Registros</h3>
+                        <span id="rep-detalle-contador" style="font-size:0.82rem; font-weight:600; color:#64748b;">0 registros</span>
+                    </div>
+                    <div style="max-height:420px; overflow:auto; border:1px solid #e2e8f0; border-radius:6px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th><th>Hoja</th><th>Tipo de Solicitud</th><th>Tipo de Venta</th>
+                                    <th>Banco</th><th>Comercio</th><th>RIF</th><th>Afiliado</th>
+                                    <th>Terminal</th><th>Serial</th><th>Usuario</th><th>Estatus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rep-detalle"><tr><td colspan="12" style="text-align:center;">Sin datos.</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -931,9 +986,9 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=10"></script>
-    <script src="app-solicitudes.js?v=13"></script>
-    <script src="app-operaciones.js?v=10"></script>
+    <script src="app-core.js?v=14"></script>
+    <script src="app-solicitudes.js?v=14"></script>
+    <script src="app-operaciones.js?v=14"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
