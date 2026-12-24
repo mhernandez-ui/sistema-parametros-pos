@@ -58,10 +58,10 @@
         <div id="vista-dashboard" class="vista vista-tabla">
             <div class="tabla-contenedor">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h2 style="margin: 0; color: #0d6efd;">📊 Dashboard General de Operaciones</h2>
+                    <h2 style="margin: 0; color: #00205b;">📊 Dashboard General de Operaciones</h2>
                     <div style="display:flex; align-items:center; gap:10px;">
                         <label style="font-weight:bold; font-size:0.9rem;">Mes:</label>
-                        <input type="month" id="dash-mes" onchange="renderizarDashboard()" style="padding:7px; border:1px solid #ccc; border-radius:5px; font-weight:bold;">
+                        <input type="month" id="dash-mes" onchange="renderizarDashboard()" style="padding:7px; border:1px solid #cbd5e1; border-radius:6px; font-weight:bold;">
                         <button onclick="cargarMetricas(true)" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
                     </div>
                 </div>
@@ -128,7 +128,7 @@
                     <div class="box-modo-temporal">
                         <div class="form-row">
                             <div class="form-group">
-                                <label style="color:#664d03;">Tipo de Solicitud</label>
+                                <label style="color:#00205b;">Tipo de Solicitud</label>
                                 <select id="tipo_solicitud">
                                     <option value="VENTA NUEVA">Venta Nueva (Flujo Normal)</option>
                                     <option value="CAMBIO DE RAZÓN SOCIAL">Cambio de Razón Social (TCRS)</option>
@@ -144,7 +144,7 @@
                                 </select>
                             </div>
                             <div class="form-group">
-                                <label style="color:#664d03;">Tipo de Venta</label>
+                                <label style="color:#00205b;">Tipo de Venta</label>
                                 <select id="tipo_venta">
                                     <option value="PROCESO REGULAR">PROCESO REGULAR</option>
                                     <option value="PROCESO ESPECIAL">PROCESO ESPECIAL</option>
@@ -333,7 +333,7 @@
             <div class="tabla-contenedor">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <div style="display:flex; align-items:center; gap:15px; flex-wrap:wrap;">
-                        <h2 style="margin: 0; color: #0d6efd;">Gestión de Solicitudes</h2>
+                        <h2 style="margin: 0; color: #00205b;">Gestión de Solicitudes</h2>
                         <div class="selector-origen-box">
                             <span>📂 Ver Hoja:</span>
                             <select id="filtro-origen" onchange="cargarSolicitudes()">
@@ -345,17 +345,18 @@
                     </div>
                     <div>
                         <button onclick="cargarSolicitudes()" class="btn-principal" style="padding: 8px 15px;">↻ Actualizar Datos</button>
-                        <button id="btn-validar-masivo" class="btn-principal" style="background:#198754; display:none; margin-left:10px;" onclick="validarSeleccionadas()">✔️ Validar Seleccionadas</button>
+                        <button id="btn-validar-masivo" class="btn-cpos-directo" style="display:none; margin-left:10px; padding: 8px 15px;" onclick="validarSeleccionadas()">✔️ Validar Seleccionadas</button>
                     </div>
                 </div>
                 
                 <div class="filtros-container">
-                    <input type="text" id="filtro-buscar" placeholder="🔍 Buscar RIF, Nombre, Serial, Afiliado o Tipo..." onkeyup="aplicarFiltros()">
+                    <input type="text" id="filtro-buscar" placeholder="🔍 Buscar RIF, Nombre, Serial, Afiliado, Terminal o Tipo..." onkeyup="aplicarFiltros()">
                     <select id="filtro-estatus" onchange="aplicarFiltros()">
                         <option value="">Todos los Estatus</option>
-                        <option value="CARGADO">CARGADO</option>
-                        <option value="CARGADO EN CPOS">CARGADO EN CPOS</option>
+                        <option value="CARGADO">Pendiente de Validar (CARGADO)</option>
                         <option value="VALIDADO">VALIDADO</option>
+                        <option value="CARGADO EN CPOS">CARGADO EN CPOS</option>
+                        <option value="SIN_CPOS">Pendiente de CPOS</option>
                     </select>
                     <select id="filtro-expediente" onchange="aplicarFiltros()">
                         <option value="">Todos los Expedientes</option>
@@ -395,11 +396,11 @@
                         <tr>
                             <th id="th-checkbox" style="display:none;"><input type="checkbox" onclick="toggleAll(this)"></th>
                             <th>Fecha</th><th>Usuario</th><th>Tipo</th><th>Comercio</th><th>RIF</th><th>Afiliado</th>
-                            <th>Serial</th><th>Banco</th><th>Expediente</th><th>Estatus</th><th>Acciones</th>
+                            <th>Terminal</th><th>Serial</th><th>Banco</th><th>Expediente</th><th>Estatus</th><th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tbody-solicitudes">
-                        <tr><td colspan="12" style="text-align:center;">Cargando información...</td></tr>
+                        <tr><td colspan="13" style="text-align:center;">Cargando información...</td></tr>
                     </tbody>
                 </table>
                 
@@ -414,7 +415,7 @@
         <!-- VISTA 3: DESINSTALACIONES Y TCRS -->
         <div id="vista-tcrs" class="vista vista-tabla">
             <div class="tabla-contenedor tcrs-panel">
-                <h2 style="margin-top: 0; color: #0d6efd;">🔄 Desinstalaciones y TCRS (Parque Total)</h2>
+                <h2 style="margin-top: 0; color: #00205b;">🔄 Desinstalaciones y TCRS (Parque Total)</h2>
                 <form id="form-consulta-parque">
                     <div class="form-row">
                         <div class="form-group"><label>Serial del Equipo</label><input type="text" id="tcrs-serial-buscar" required></div>
@@ -431,12 +432,12 @@
                 </form>
                 
                 <div id="tcrs-resultado-box" class="tcrs-resultado-box">
-                    <h3 style="margin-top:0; color:#084298;">✅ Equipo Activo Encontrado</h3>
-                    <p style="font-size:0.85rem; color:#495057; margin-bottom:10px;">Archivo Leído: <b id="tcrs-archivo-nombre"></b></p>
-                    <div id="tcrs-tabla-datos" style="max-height: 220px; overflow-y: auto; background: white; border: 1px solid #ccc; padding: 10px; margin-bottom: 15px;"></div>
+                    <h3 style="margin-top:0; color:#00205b;">✅ Equipo Activo Encontrado</h3>
+                    <p style="font-size:0.85rem; color:#475569; margin-bottom:10px;">Archivo Leído: <b id="tcrs-archivo-nombre"></b></p>
+                    <div id="tcrs-tabla-datos" style="max-height: 220px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; padding: 10px; margin-bottom: 15px;"></div>
                     
                     <div class="tcrs-form-box">
-                        <h4 style="margin-top:0; color:#dc3545;">Registrar Salida / Gestión</h4>
+                        <h4 style="margin-top:0; color:#dc2626;">Registrar Salida / Gestión</h4>
                         <form id="form-guardar-tcrs">
                             <div class="form-row" style="margin-bottom:12px;">
                                 <div class="form-group" style="flex:2;"><label>Tipo de Solicitud</label><select id="tcrs-gestion" required onchange="actualizarBotonTCRS()"></select></div>
@@ -471,7 +472,7 @@
                                 <div class="form-group"><label id="lbl-tcrs-tel">Teléfono de Contacto</label><input type="text" id="tcrs-telefono"></div>
                                 <div class="form-group"><label id="lbl-tcrs-correo">Correo de Contacto</label><input type="email" id="tcrs-correo"></div>
                             </div>
-                            <button type="submit" class="btn-principal" id="btn-enviar-tcrs" style="width:100%; margin-top:5px; background:#198754;">💾 Guardar Desinstalación</button>
+                            <button type="submit" class="btn-cpos-directo" id="btn-enviar-tcrs" style="width:100%; margin-top:5px;">💾 Guardar Desinstalación</button>
                         </form>
                     </div>
                 </div>
@@ -482,10 +483,10 @@
         <div id="vista-inventario" class="vista vista-tabla">
             <div class="tabla-contenedor">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h2 style="margin: 0; color: #0d6efd;">📦 Control de Inventario (Agencias y Cooperadores)</h2>
+                    <h2 style="margin: 0; color: #00205b;">📦 Control de Inventario (Agencias y Cooperadores)</h2>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button onclick="document.getElementById('modal-despacho').style.display='flex'" class="btn-principal" style="background:#198754; padding:8px 14px;">➕ Despacho / Ingreso</button>
-                        <button onclick="abrirModalTransferencia('')" class="btn-principal" style="background:#fd7e14; padding:8px 14px;">🔄 Transferir Equipos</button>
+                        <button onclick="document.getElementById('modal-despacho').style.display='flex'" class="btn-cpos-directo" style="padding:8px 14px;">➕ Despacho / Ingreso</button>
+                        <button onclick="abrirModalTransferencia('')" class="btn-principal" style="background:#fe5000; padding:8px 14px;">🔄 Transferir Equipos</button>
                         <button onclick="cargarInventario()" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
                     </div>
                 </div>
@@ -531,7 +532,7 @@
         <div id="vista-reportes" class="vista vista-tabla">
             <div class="tabla-contenedor" style="max-width: 950px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h2 style="margin: 0; color: #0d6efd;">📈 Reportería (Resumen WhatsApp)</h2>
+                    <h2 style="margin: 0; color: #00205b;">📈 Reportería (Resumen WhatsApp)</h2>
                     <button onclick="cargarMetricas(false)" class="btn-principal" style="flex:none; padding:8px 14px;">↻ Recargar Datos</button>
                 </div>
                 <div class="filtros-container">
@@ -568,7 +569,7 @@
         <div id="vista-admin" class="vista vista-tabla">
             <div class="tabla-contenedor">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                    <h2 style="margin: 0; color: #0d6efd;">⚙️ Administración del Sistema</h2>
+                    <h2 style="margin: 0; color: #00205b;">⚙️ Administración del Sistema</h2>
                     <button onclick="cargarAdmin()" class="btn-principal" style="flex:none; padding:8px 14px;">↻ Actualizar</button>
                 </div>
                 <div class="admin-grid">
@@ -584,9 +585,9 @@
                     </div>
                     <div class="dash-card">
                         <h3>🏷️ Tipos de Venta y Promociones</h3>
-                        <p style="font-size:0.82rem; color:#6c757d; margin-top:0;">Estos valores alimentan el selector <b>Tipo de Venta</b> en Nueva Instalación.</p>
+                        <p style="font-size:0.82rem; color:#64748b; margin-top:0;">Estos valores alimentan el selector <b>Tipo de Venta</b> en Nueva Instalación.</p>
                         <div style="display:flex; gap:6px; margin-bottom:12px;">
-                            <input type="text" id="admin-nuevo-tipo" placeholder="Ej: PROMO NAVIDAD" style="flex:1; padding:8px; border:1px solid #ccc; border-radius:5px;">
+                            <input type="text" id="admin-nuevo-tipo" placeholder="Ej: PROMO NAVIDAD" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
                             <button type="button" onclick="agregarTipoVentaLocal()" class="btn-principal" style="flex:none; padding:8px 12px;">➕</button>
                         </div>
                         <div id="admin-lista-tipos" style="min-height:60px; margin-bottom:15px;"></div>
@@ -611,8 +612,8 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                         <h3 style="margin:0; border:none; padding:0;">🛡️ Registro de Actividad (Auditoría IT)</h3>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                            <input type="text" id="log-filtro-buscar" placeholder="🔍 Filtrar usuario, acción o serial..." onkeyup="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
-                            <select id="log-filtro-modulo" onchange="renderizarLogs()" style="padding:6px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.85rem;">
+                            <input type="text" id="log-filtro-buscar" placeholder="🔍 Filtrar usuario, acción o serial..." onkeyup="renderizarLogs()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+                            <select id="log-filtro-modulo" onchange="renderizarLogs()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
                                 <option value="">Todos los Módulos</option>
                                 <option value="ACCESO">ACCESO</option><option value="INSTALACIONES">INSTALACIONES</option>
                                 <option value="DESINSTALACIONES">DESINSTALACIONES</option><option value="EXPEDIENTES">EXPEDIENTES</option>
@@ -636,7 +637,7 @@
     <div id="modal-extraer-pdf" class="modal-overlay">
         <div class="modal-content" style="width:460px;">
             <h3>✂️ Extraer Páginas de PDF</h3>
-            <p id="info-extraer-pdf" style="font-size:0.88rem; color:#495057; margin-top:0;"></p>
+            <p id="info-extraer-pdf" style="font-size:0.88rem; color:#475569; margin-top:0;"></p>
             <div class="form-group"><label>Páginas a extraer (Ej: 1 | 2-4 | 1, 3-5)</label><input type="text" id="extraer_rango" placeholder="Ej: 1-2"></div>
             <div class="form-group">
                 <label>Asignar Tipo de Documento</label>
@@ -653,7 +654,7 @@
                 </select>
             </div>
             <div style="display:flex; gap:10px; margin-top:15px;">
-                <button type="button" id="btn-confirmar-extraer" class="btn-principal" style="background:#6f42c1;" onclick="ejecutarExtraccionPdf()">✂️ Extraer a Galería</button>
+                <button type="button" id="btn-confirmar-extraer" class="btn-principal" style="background:#fe5000;" onclick="ejecutarExtraccionPdf()">✂️ Extraer a Galería</button>
                 <button type="button" class="btn-secundario" onclick="document.getElementById('modal-extraer-pdf').style.display='none'">Cancelar</button>
             </div>
         </div>
@@ -666,13 +667,13 @@
             <div class="form-group">
                 <label>Asunto del Correo</label>
                 <div style="display:flex; gap:8px;">
-                    <input type="text" id="correo_asunto" readonly style="flex:1; background:#f8f9fa; font-weight:bold;">
+                    <input type="text" id="correo_asunto" readonly style="flex:1; background:#f8fafc; font-weight:bold;">
                     <button type="button" class="btn-principal" style="flex:none; padding:8px 12px;" onclick="copiarCampoTexto('correo_asunto', this)">📋 Copiar Asunto</button>
                 </div>
             </div>
             <div class="form-group">
                 <label>Cuerpo del Correo (Listo para pegar en Gmail)</label>
-                <textarea id="correo_cuerpo" rows="13" style="font-family: Consolas, monospace; font-size:0.86rem; background:#f8f9fa;"></textarea>
+                <textarea id="correo_cuerpo" rows="13" style="font-family: Consolas, monospace; font-size:0.86rem; background:#f8fafc;"></textarea>
             </div>
             <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
                 <button type="button" id="btn-marcar-cpos-copiar" class="btn-cpos-directo" onclick="marcarCposYCopiarCorreo()">✔️ Marcar "CARGADO EN CPOS" y Copiar Correo</button>
@@ -690,7 +691,7 @@
             <div class="form-group"><label>Seleccionar Archivo(s) Faltante(s)</label><input type="file" id="docs_file_input" multiple accept="image/*,application/pdf" onchange="prepararArchivosFaltantes(this.files)"></div>
             <div id="lista-archivos-faltantes" style="margin-bottom:15px;"></div>
             <div style="display:flex; gap:10px;">
-                <button type="button" id="btn-subir-faltantes" class="btn-principal" style="background:#198754;" onclick="subirArchivosFaltantes()">⬆️ Subir a Drive y Actualizar</button>
+                <button type="button" id="btn-subir-faltantes" class="btn-cpos-directo" onclick="subirArchivosFaltantes()">⬆️ Subir a Drive y Actualizar</button>
                 <button type="button" class="btn-secundario" onclick="document.getElementById('modal-completar-expediente').style.display='none'">Cancelar</button>
             </div>
         </div>
@@ -704,7 +705,7 @@
                     <div class="form-group"><label>Usuario</label><input type="text" id="adm_user" required></div>
                     <div class="form-group"><label>Rol Base</label><select id="adm_rol"><option value="operador">Operador</option><option value="maestro">Maestro / Supervisor</option></select></div>
                 </div>
-                <div class="form-group"><label>Contraseña <span id="adm-pass-hint" style="font-weight:normal; color:#6c757d;"></span></label><input type="password" id="adm_pass" placeholder="••••••••"></div>
+                <div class="form-group"><label>Contraseña <span id="adm-pass-hint" style="font-weight:normal; color:#64748b;"></span></label><input type="password" id="adm_pass" placeholder="••••••••"></div>
                 <div class="form-group">
                     <label>Módulos Habilitados para este Usuario:</label>
                     <div class="perm-grid">
@@ -718,7 +719,7 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="submit" id="btn-guardar-usuario" class="btn-principal" style="background:#198754;">💾 Guardar Usuario</button>
+                    <button type="submit" id="btn-guardar-usuario" class="btn-cpos-directo">💾 Guardar Usuario</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-usuario').style.display='none'">Cancelar</button>
                 </div>
             </form>
@@ -737,7 +738,7 @@
                 </div>
                 <div class="form-group"><label>Ubicación / Banco / Cooperador</label><input type="text" id="ej_ubicacion" placeholder="Ej: MEGAPOS / BANCARIBE CHACAO" required></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="submit" id="btn-guardar-ejecutivo" class="btn-principal" style="background:#198754;">💾 Guardar</button>
+                    <button type="submit" id="btn-guardar-ejecutivo" class="btn-cpos-directo">💾 Guardar</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-ejecutivo').style.display='none'">Cancelar</button>
                 </div>
             </form>
@@ -748,12 +749,14 @@
         <div class="modal-content">
             <h3 id="modal-titulo">📝 Detalle de Solicitud</h3>
             <div id="box-info-desinstalacion"></div>
+            <div id="box-timeline-solicitud" style="display:none; background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #005eb8; padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:0.8rem; color:#1e293b;"></div>
             <form id="form-edicion">
                 <input type="hidden" id="edit_id">
                 <div class="detalle-grid">
                     <div class="form-group"><label>Comercio / Razón Social</label><input type="text" id="edit_comercio" required></div>
                     <div class="form-group"><label>RIF</label><input type="text" id="edit_rif" required></div>
                     <div class="form-group"><label>Nº Afiliado</label><input type="text" id="edit_afiliado" required></div>
+                    <div class="form-group"><label>Terminal (Credicard)</label><input type="text" id="edit_terminal" placeholder="Asignado posteriormente"></div>
                     <div class="form-group"><label>Serial</label><input type="text" id="edit_serial"></div>
                     <div class="form-group">
                         <label>Banco</label>
@@ -813,8 +816,8 @@
                     <div class="form-group"><label>Referencia / Ordenante</label><input type="text" id="edit_cobro_referencia"></div>
                 </div>
                 <div style="margin-top: 20px; text-align: center; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-                    <a id="btn-abrir-drive-edit" href="#" target="_blank" class="btn-principal" style="text-decoration:none; padding:10px; flex:1; background:#0dcaf0; color:black;">📁 Expediente Drive</a>
-                    <button type="button" class="btn-principal" id="btn-copiar-cpos" style="background:#198754; flex:1;" onclick="copiarDatosCPOS()">📋 Copiar Datos (CPOS)</button>
+                    <a id="btn-abrir-drive-edit" href="#" target="_blank" class="btn-principal" style="text-decoration:none; padding:10px; flex:1; background:#00205b; color:#fff;">📁 Expediente Drive</a>
+                    <button type="button" class="btn-cpos-directo" id="btn-copiar-cpos" style="flex:1;" onclick="copiarDatosCPOS()">📋 Copiar Datos (CPOS)</button>
                     <button type="submit" class="btn-principal" id="btn-guardar-edicion" style="flex:1;">💾 Guardar Cambios</button>
                     <button type="button" class="btn-secundario" style="flex:1;" onclick="document.getElementById('modal-edicion').style.display='none'">Cerrar</button>
                 </div>
@@ -868,7 +871,7 @@
                 </div>
                 <div class="form-group"><label>Observaciones</label><input type="text" id="desp_obs"></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="submit" id="btn-guardar-despacho" class="btn-principal" style="background:#198754;">💾 Registrar Despacho</button>
+                    <button type="submit" id="btn-guardar-despacho" class="btn-cpos-directo">💾 Registrar Despacho</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-despacho').style.display='none'">Cancelar</button>
                 </div>
             </form>
@@ -911,7 +914,7 @@
                 </div>
                 <div class="form-group"><label>Motivo / Observación</label><input type="text" id="trans_obs"></div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="submit" id="btn-guardar-transferencia" class="btn-principal" style="background:#fd7e14;">🔄 Aplicar Transferencia</button>
+                    <button type="submit" id="btn-guardar-transferencia" class="btn-principal" style="background:#fe5000;">🔄 Aplicar Transferencia</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-transferencia').style.display='none'">Cancelar</button>
                 </div>
             </form>
@@ -928,10 +931,9 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=9"></script>
-    <script src="app-solicitudes.js?v=9"></script>
-    <script src="app-operaciones.js?v=9"></script>
+    <script src="app-core.js?v=10"></script>
+    <script src="app-solicitudes.js?v=10"></script>
+    <script src="app-operaciones.js?v=10"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
-</body>
 </body>
 </html>
