@@ -349,13 +349,18 @@ document.addEventListener('click', () => {
 });
 
 function renderizarTabla() {
-    const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
+    const tbody = document.getElementById('tbody-solicitudes');
+    tbody.innerHTML = '';
     const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
+
     if (DATOS_FILTRADOS.length === 0) {
         tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;">No se encontraron resultados.</td></tr>';
         document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
-        document.getElementById('btn-prev-page').disabled = true; document.getElementById('btn-next-page').disabled = true; return;
+        document.getElementById('btn-prev-page').disabled = true;
+        document.getElementById('btn-next-page').disabled = true;
+        return;
     }
+
     const totalPaginas = Math.ceil(DATOS_FILTRADOS.length / ITEMS_POR_PAGINA);
     document.getElementById('paginacion-info').innerText = `Página ${PAGINA_ACTUAL} de ${totalPaginas} (${DATOS_FILTRADOS.length} registros)`;
     const paginaDatos = DATOS_FILTRADOS.slice((PAGINA_ACTUAL - 1) * ITEMS_POR_PAGINA, PAGINA_ACTUAL * ITEMS_POR_PAGINA);
@@ -369,6 +374,7 @@ function renderizarTabla() {
 
         const tr = document.createElement('tr');
         if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
+
         let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
         let estatusBadge = esValidado
             ? '<span style="color:#00bb31; font-weight:700;">VALIDADO</span>'
@@ -413,7 +419,9 @@ function renderizarTabla() {
             : '<span style="color:#94a3b8;">—</span>';
 
         tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td style="font-size:0.78rem;">${ultModHtml}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#005eb8;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.terminal || '<span style="color:#94a3b8;">—</span>'}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
+        tbody.appendChild(tr);
     });
+
     document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
     document.getElementById('btn-next-page').disabled = (PAGINA_ACTUAL === totalPaginas);
 }
