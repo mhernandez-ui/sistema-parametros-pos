@@ -296,7 +296,7 @@ function copiarDatosCPOSDesdeCarga() {
 
 async function cargarSolicitudes() {
     const tbody = document.getElementById('tbody-solicitudes'), origen = document.getElementById('filtro-origen').value;
-    tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="14" style="text-align:center;">Cargando ${origen}... ⏳</td></tr>`;
     const isMaestro = ["maestro", "admin", "administrador", "supervisor"].includes(SESSION.rol);
     document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
     document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
@@ -311,8 +311,8 @@ async function cargarSolicitudes() {
             selUsu.innerHTML = '<option value="">Todos los Usuarios</option>';
             usuariosSet.forEach(u => selUsu.innerHTML += `<option value="${u}">${u}</option>`);
             aplicarFiltros();
-        } else tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
+        } else tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
+    } catch (e) { tbody.innerHTML = '<tr><td colspan="14" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
 }
 
 function aplicarFiltros() {
@@ -352,7 +352,7 @@ function renderizarTabla() {
     const tbody = document.getElementById('tbody-solicitudes'); tbody.innerHTML = '';
     const esDesinst = (document.getElementById('filtro-origen').value === "DESINSTALACIONES");
     if (DATOS_FILTRADOS.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center;">No se encontraron resultados.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;">No se encontraron resultados.</td></tr>';
         document.getElementById('paginacion-info').innerText = `Página 1 de 1`;
         document.getElementById('btn-prev-page').disabled = true; document.getElementById('btn-next-page').disabled = true; return;
     }
@@ -408,8 +408,11 @@ function renderizarTabla() {
                 <div class="acciones-menu">${opcionesMenu}</div>
             </div>`;
 
-        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#005eb8;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.terminal || '<span style="color:#94a3b8;">—</span>'}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
-        tbody.appendChild(tr);
+        const ultModHtml = reg.ultima_actualizacion
+            ? `<span style="color:#005eb8; font-weight:500;">${reg.ultima_actualizacion}</span>`
+            : '<span style="color:#94a3b8;">—</span>';
+
+        tr.innerHTML = `${checkTd}<td>${reg.fecha}</td><td style="font-size:0.78rem;">${ultModHtml}</td><td>${reg.usuario}</td><td style="font-size:0.76rem; font-weight:bold; color:#005eb8;">${reg.tipo_solicitud}</td><td>${reg.comercio}</td><td>${reg.rif}</td><td style="font-weight:bold;">${reg.afiliado}</td><td>${reg.terminal || '<span style="color:#94a3b8;">—</span>'}</td><td>${reg.serial}</td><td>${reg.banco}</td><td>${expHtml}</td><td>${estatusBadge}</td><td class="acciones-col">${menuAcciones}</td>`;
     });
     document.getElementById('btn-prev-page').disabled = (PAGINA_ACTUAL === 1);
     document.getElementById('btn-next-page').disabled = (PAGINA_ACTUAL === totalPaginas);
