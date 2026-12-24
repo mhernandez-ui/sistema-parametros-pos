@@ -3,9 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema POS - Credicard / Platco</title>
-    
-    <link rel="stylesheet" href="styles.css?v=2">
+    <title>Gestor Operativo de Solicitudes POS - VATC</title>
+    <link rel="icon" type="image/png" href="VATC_logo%20digital.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
@@ -15,28 +21,34 @@
 
     <div id="login-screen">
         <div class="login-box">
-            <h2>Acceso al Sistema</h2>
+            <img src="Logo%20Normal.png" alt="VAT & C" class="login-logo">
+            <h2>Gestor Operativo de Solicitudes POS</h2>
+            <p class="login-subtitle">VA Technology &amp; Communication</p>
             <form id="form-login">
                 <input type="text" id="login-user" placeholder="Usuario" required>
                 <input type="password" id="login-pass" placeholder="Contraseña" required>
                 <button type="submit" id="btn-login">Ingresar</button>
             </form>
-            <div id="login-error" style="color: #dc3545; margin-top: 10px; font-size: 0.9rem; display: none;"></div>
+            <div id="login-error" style="color: #dc2626; margin-top: 10px; font-size: 0.86rem; display: none;"></div>
         </div>
     </div>
 
     <div class="navbar" id="navbar" style="display: none;">
-        <div class="nav-brand">Gestor POS Integrado</div>
+        <div class="nav-brand">
+            <img src="VATC_logo%20digital.png" alt="VAT & C" class="nav-logo">
+            <span class="nav-divider"></span>
+            <span class="nav-title">Gestor Operativo de Solicitudes POS - VATC</span>
+        </div>
         <div class="nav-menu">
-            <button onclick="cambiarVista('dashboard'); cargarMetricas(true);" id="nav-dashboard">📊 Dashboard</button>
-            <button onclick="cambiarVista('carga')" id="nav-carga">➕ Nueva Instalación</button>
-            <button onclick="cambiarVista('consulta'); cargarSolicitudes();" id="nav-consulta">📋 Mis Solicitudes</button>
-            <button onclick="cambiarVista('tcrs')" id="nav-tcrs">🔄 Desinst. / TCRS</button>
-            <button onclick="cambiarVista('inventario'); cargarInventario();" id="nav-inventario">📦 Inventario</button>
-            <button onclick="cambiarVista('reportes'); cargarMetricas(false);" id="nav-reportes">📈 Reportería</button>
-            <button onclick="cambiarVista('admin'); cargarAdmin();" id="nav-admin">⚙️ Admin</button>
+            <button onclick="cambiarVista('dashboard'); cargarMetricas(true);" id="nav-dashboard"><i data-lucide="layout-dashboard"></i>Dashboard</button>
+            <button onclick="cambiarVista('carga')" id="nav-carga"><i data-lucide="plus-circle"></i>Nueva Instalación</button>
+            <button onclick="cambiarVista('consulta'); cargarSolicitudes();" id="nav-consulta"><i data-lucide="clipboard-list"></i>Mis Solicitudes</button>
+            <button onclick="cambiarVista('tcrs')" id="nav-tcrs"><i data-lucide="refresh-cw"></i>Desinst. / TCRS</button>
+            <button onclick="cambiarVista('inventario'); cargarInventario();" id="nav-inventario"><i data-lucide="package"></i>Inventario</button>
+            <button onclick="cambiarVista('reportes'); cargarMetricas(false);" id="nav-reportes"><i data-lucide="bar-chart-3"></i>Reportería</button>
+            <button onclick="cambiarVista('admin'); cargarAdmin();" id="nav-admin"><i data-lucide="settings"></i>Admin</button>
             <span class="nav-user" id="user-display">User</span>
-            <button onclick="cerrarSesion()" style="background: #dc3545;">Salir</button>
+            <button onclick="cerrarSesion()" class="btn-salir"><i data-lucide="log-out"></i>Salir</button>
         </div>
     </div>
 
@@ -919,5 +931,7 @@
     <script src="app-core.js?v=9"></script>
     <script src="app-solicitudes.js?v=9"></script>
     <script src="app-operaciones.js?v=9"></script>
+    <script>if (window.lucide) lucide.createIcons();</script>
+</body>
 </body>
 </html>
