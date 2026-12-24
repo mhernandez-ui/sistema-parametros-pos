@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3">
+    <link rel="stylesheet" href="styles.css?v=4">
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -35,10 +35,16 @@
     </div>
 
     <div class="navbar" id="navbar" style="display: none;">
-        <div class="nav-brand">
-            <img src="VATC_logo%20digital.png" alt="VAT & C" class="nav-logo">
-            <span class="nav-divider"></span>
-            <span class="nav-title">Gestor Operativo de Solicitudes POS - VATC</span>
+        <div class="nav-top">
+            <div class="nav-brand">
+                <img src="VATC_logo%20digital.png" alt="VAT & C" class="nav-logo">
+                <span class="nav-divider"></span>
+                <span class="nav-title">Gestor Operativo de Solicitudes POS - VATC</span>
+            </div>
+            <div class="nav-right">
+                <span class="nav-user" id="user-display">User</span>
+                <button onclick="cerrarSesion()" class="btn-salir"><i data-lucide="log-out"></i>Salir</button>
+            </div>
         </div>
         <div class="nav-menu">
             <button onclick="cambiarVista('dashboard'); cargarMetricas(true);" id="nav-dashboard"><i data-lucide="layout-dashboard"></i>Dashboard</button>
@@ -49,8 +55,6 @@
             <button onclick="cambiarVista('parametros'); cargarParametros();" id="nav-parametros"><i data-lucide="sliders-horizontal"></i>Parámetros</button>
             <button onclick="cambiarVista('reportes'); cargarMetricas(false);" id="nav-reportes"><i data-lucide="bar-chart-3"></i>Reportería</button>
             <button onclick="cambiarVista('admin'); cargarAdmin();" id="nav-admin"><i data-lucide="settings"></i>Admin</button>
-            <span class="nav-user" id="user-display">User</span>
-            <button onclick="cerrarSesion()" class="btn-salir"><i data-lucide="log-out"></i>Salir</button>
         </div>
     </div>
 
@@ -557,6 +561,9 @@
                             <option value="PLATCO">PLATCO</option>
                             <option value="CREDICARD">CREDICARD</option>
                         </select>
+                        <select id="param-filtro-banco" onchange="aplicarFiltrosParametros()">
+                            <option value="">Todos los Bancos</option>
+                        </select>
                         <select id="param-filtro-cat" onchange="aplicarFiltrosParametros()">
                             <option value="">Todas las Categorías</option>
                             <option value="INSTALACION_PROV">PLATCO - Provincial Inst.</option>
@@ -1060,7 +1067,7 @@
     <script src="app-core.js?v=15"></script>
     <script src="app-solicitudes.js?v=15"></script>
     <script src="app-operaciones.js?v=15"></script>
-    <script src="app-parametros.js?v=15"></script>
+    <script src="app-parametros.js?v=16"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
