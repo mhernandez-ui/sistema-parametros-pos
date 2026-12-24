@@ -108,20 +108,25 @@ body {
 .login-box button:hover { background: var(--vatc-navy); }
 
 /* ==========================================
-   BARRA DE NAVEGACIÓN (OPCIÓN A: BLANCA LIMPIA)
+   BARRA DE NAVEGACIÓN (CORPORATIVA 2 NIVELES)
    ========================================== */
 .navbar {
     background: var(--bg-card);
     color: var(--vatc-navy);
-    padding: 8px 22px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
     border-bottom: 3px solid var(--vatc-orange);
     box-shadow: 0 2px 10px rgba(0, 32, 91, 0.06);
     z-index: 100;
+}
+.nav-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 24px;
+    border-bottom: 1px solid var(--border-soft);
+    gap: 12px;
+    flex-wrap: wrap;
 }
 .nav-brand {
     display: flex;
@@ -129,13 +134,13 @@ body {
     gap: 12px;
 }
 .nav-logo {
-    height: 32px;
+    height: 30px;
     width: auto;
     display: block;
 }
 .nav-divider {
     width: 1px;
-    height: 24px;
+    height: 22px;
     background: var(--vatc-gray);
 }
 .nav-title {
@@ -144,17 +149,56 @@ body {
     color: var(--vatc-navy);
     letter-spacing: -0.2px;
 }
-.nav-menu {
+.nav-right {
     display: flex;
     align-items: center;
+    gap: 10px;
+}
+.nav-user {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--vatc-navy);
+    background: #f1f5f9;
+    border: 1px solid var(--border-soft);
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+.btn-salir {
+    background: #fef2f2;
+    color: var(--danger);
+    border: 1px solid #fecaca;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.18s ease;
+}
+.btn-salir svg { width: 14px; height: 14px; }
+.btn-salir:hover {
+    background: var(--danger);
+    color: #ffffff;
+    border-color: var(--danger);
+}
+
+.nav-menu {
+    display: flex;
+    justify-content: center;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 6px;
+    padding: 6px 20px;
+    background: #f8fafc;
 }
 .nav-menu button {
     background: transparent;
     border: 1px solid transparent;
     color: #334155;
-    padding: 7px 11px;
+    padding: 7px 12px;
     cursor: pointer;
     font-size: 0.84rem;
     font-weight: 500;
@@ -180,28 +224,10 @@ body {
 }
 .nav-menu button.active svg { color: var(--vatc-orange); }
 
-.nav-user {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--vatc-navy);
-    background: #f1f5f9;
-    border: 1px solid var(--border-soft);
-    padding: 6px 12px;
-    border-radius: 20px;
-    margin-left: 6px;
-}
-.nav-menu button.btn-salir {
-    background: #fef2f2;
-    color: var(--danger);
-    border-color: #fecaca;
-    font-weight: 600;
-    margin-left: 4px;
-}
-.nav-menu button.btn-salir:hover {
-    background: var(--danger);
-    color: #ffffff;
-    border-color: var(--danger);
-}
+/* ==========================================
+   LAYOUT PRINCIPAL Y VISOR OCR
+   ========================================== */
+#app-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
 
 /* ==========================================
    LAYOUT PRINCIPAL Y VISOR OCR
