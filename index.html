@@ -159,10 +159,6 @@
                                 </select>
                             </div>
                         </div>
-                        <label class="chk-label">
-                            <input type="checkbox" id="chk-modo-tcrs">
-                            Guardar en hoja temporal "TCRS" (Sin generar expediente en Drive)
-                        </label>
                     </div>
 
                     <div class="form-section-title">Datos del RIF</div>
@@ -343,8 +339,7 @@
                         <div class="selector-origen-box">
                             <span>📂 Ver Hoja:</span>
                             <select id="filtro-origen" onchange="cargarSolicitudes()">
-                                <option value="SOLICITUDES">INSTALACIONES (Normal)</option>
-                                <option value="TCRS">Lote TCRS (Temporal)</option>
+                                <option value="SOLICITUDES">INSTALACIONES</option>
                                 <option value="DESINSTALACIONES">Desinstalaciones / Salidas</option>
                             </select>
                         </div>
@@ -601,8 +596,7 @@
                     </div>
                 </div>
 
-                <!-- SUBVISTA 2: EN TRÁNSITO (FASE 2) -->
-                <!-- SUBVISTA 2: EN TRÁNSITO (FASE 2) -->
+                <!-- SUBVISTA 2: EN TRÁNSITO -->
                 <div id="panel-param-transito" style="display:none;">
                     <div class="kpi-row">
                         <div class="kpi-card kpi-total"><span>Total en Tránsito</span><span class="kpi-num" id="kpi-trans-total">0</span></div>
@@ -1113,9 +1107,9 @@
     </div>
 
     <script src="app-core.js?v=15"></script>
-    <script src="app-solicitudes.js?v=16"></script>
+    <script src="app-solicitudes.js?v=17"></script>
     <script src="app-operaciones.js?v=15"></script>
-    <script src="app-parametros.js?v=17"></script>
+    <script src="app-parametros.js?v=18"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
