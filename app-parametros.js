@@ -227,7 +227,7 @@ async function exportarLoteParametros() {
 }
 
 // ==========================================
-// FASE 2: EN TRÁNSITO (TERMINAL / OS / TXT / CIERRE)
+// FASE 2 Y 3: EN TRÁNSITO (TERMINAL / OS / TXT / CIERRE CON MOTIVO)
 // ==========================================
 function poblarFiltroBancosTransito() {
     const sel = document.getElementById('trans-filtro-banco');
@@ -364,11 +364,15 @@ async function cerrarTransitoParametros(modo) {
         return { hoja_origen, id_registro, procesadora };
     });
 
-    const msg = (modo === 'PROCESADO')
-        ? `¿Marcar ${items.length} registro(s) como PROCESADO?\n\nEn PLATCO se registrará automáticamente la vinculación ('R') o desvinculación ('SI').`
-        : `¿Marcar ${items.length} registro(s) como RECHAZADO?\n\nQuedarán excluidos del historial cronológico de movimientos.`;
-
-    if (!confirm(msg)) return;
+    let observacion = "";
+    if (modo === 'RECHAZADO') {
+        const motivo = prompt(`Indica el motivo del rechazo para los ${items.length} registro(s) seleccionados:\n(Este mensaje será visible para el operador y supervisor en Mis Solicitudes)`);
+        if (motivo === null) return;
+        observacion = motivo.trim();
+        if (!observacion) return alert("⚠️ Debes indicar un motivo breve para rechazar la solicitud.");
+    } else {
+        if (!confirm(`¿Marcar ${items.length} registro(s) como PROCESADO?\n\nEn PLATCO se registrará automáticamente la vinculación ('R') o desvinculación ('SI').`)) return;
+    }
 
     const btnId = (modo === 'PROCESADO') ? 'btn-cerrar-procesado' : 'btn-cerrar-rechazado';
     const btn = document.getElementById(btnId);
@@ -381,6 +385,7 @@ async function cerrarTransitoParametros(modo) {
             body: JSON.stringify({
                 accion: "cerrar_transito_parametros",
                 modo: modo,
+                observacion: observacion,
                 items: items,
                 usuario_actual: SESSION.usuario,
                 rol_actual: SESSION.rol
