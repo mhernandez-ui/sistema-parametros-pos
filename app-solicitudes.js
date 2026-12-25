@@ -326,11 +326,17 @@ function aplicarFiltros() {
         let matchExp = true;
         if (expF === "COMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase() === "COMPLETO";
         if (expF === "INCOMPLETO") matchExp = String(reg.estatus_expediente).toUpperCase().startsWith("INCOMPLETO");
+
         let matchEst = true;
+        const estP = String(reg.estatus_param || "").toUpperCase();
         if (est === "CARGADO") matchEst = reg.estatus === "CARGADO";
-        else if (est === "VALIDADO") matchEst = reg.estatus === "VALIDADO";
+        else if (est === "VALIDADO") matchEst = (reg.estatus === "VALIDADO" && !estP);
+        else if (est === "EN_TRANSITO") matchEst = (estP === "ENVIADO A PLATCO" || estP === "ENVIADO A CCR");
+        else if (est === "PROCESADO") matchEst = (estP === "PROCESADO");
+        else if (est === "RECHAZADO") matchEst = estP.includes("RECHAZADO");
         else if (est === "CARGADO EN CPOS") matchEst = reg.estatus_cpos === "CARGADO EN CPOS";
         else if (est === "SIN_CPOS") matchEst = reg.estatus_cpos !== "CARGADO EN CPOS";
+
         return matchTxt && matchEst && matchExp && (!bnc || String(reg.banco).toUpperCase().includes(bnc)) && (!usu || reg.usuario === usu) && matchFch;
     });
     PAGINA_ACTUAL = 1; renderizarTabla();
@@ -376,9 +382,22 @@ function renderizarTabla() {
         if (String(reg.afiliado).toUpperCase() === "PENDIENTE") tr.className = "fila-pendiente";
 
         let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
-        let estatusBadge = esValidado
-            ? '<span style="color:#00bb31; font-weight:700;">VALIDADO</span>'
-            : `<span style="color:#d97706; font-weight:700;">${reg.estatus}</span>`;
+
+        const estP = String(reg.estatus_param || "").toUpperCase();
+        let estatusBadge = '';
+        if (estP === "PROCESADO") {
+            estatusBadge = '<span style="color:#00bb31; font-weight:700;">✅ PROCESADO</span>';
+        } else if (estP === "ENVIADO A PLATCO" || estP === "ENVIADO A CCR") {
+            const labelTrans = estP === "ENVIADO A PLATCO" ? "EN TRÁNSITO (PLATCO)" : "EN TRÁNSITO (CCR)";
+            estatusBadge = `<span style="color:#005eb8; font-weight:700; font-size:0.76rem;">🚚 ${labelTrans}</span>`;
+        } else if (estP.includes("RECHAZADO")) {
+            estatusBadge = `<span style="color:#dc2626; font-weight:700; font-size:0.76rem;">❌ ${estP}</span>`;
+        } else if (esValidado) {
+            estatusBadge = '<span style="color:#00bb31; font-weight:700;">VALIDADO</span>';
+        } else {
+            estatusBadge = `<span style="color:#d97706; font-weight:700;">${reg.estatus}</span>`;
+        }
+
         if (!esDesinst && esCpos) {
             estatusBadge += `<br><span style="display:inline-block; margin-top:2px; background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:10px; font-size:0.7rem; font-weight:700;">CPOS ✓</span>`;
         }
@@ -492,12 +511,12 @@ function verDetalleYEditar(idUnico) {
 
     const boxTL = document.getElementById('box-timeline-solicitud');
     if (boxTL) {
-        if (!esDesinst) {
-            boxTL.innerHTML = `<b>⏱️ Línea de Tiempo:</b> &nbsp; Creación: <b>${reg.fecha || '—'}</b> &nbsp;|&nbsp; Validado: <b>${reg.fecha_validado || 'Pendiente'}</b> &nbsp;|&nbsp; CPOS: <b>${reg.fecha_cpos || 'Pendiente'}</b> &nbsp;|&nbsp; Últ. Act.: <b>${reg.ultima_actualizacion || reg.fecha || '—'}</b>`;
-            boxTL.style.display = 'block';
-        } else {
-            boxTL.style.display = 'none';
-        }
+        const estP = String(reg.estatus_param || "").toUpperCase();
+        const estadoFinal = estP || reg.estatus || 'CARGADO';
+        const cposTxt = esDesinst ? '' : ` &nbsp;|&nbsp; CPOS: <b>${reg.fecha_cpos || 'Pendiente'}</b>`;
+        const osTxt = reg.orden_servicio ? ` &nbsp;|&nbsp; OS: <b>${reg.orden_servicio}</b>` : '';
+        boxTL.innerHTML = `<b>⏱️ Línea de Tiempo (${estadoFinal}):</b> &nbsp; Creación: <b>${reg.fecha || '—'}</b> &nbsp;|&nbsp; Validado: <b>${reg.fecha_validado || 'Pendiente'}</b>${cposTxt} &nbsp;|&nbsp; Envío Parámetros: <b>${reg.fecha_envio_param || 'Pendiente'}</b> &nbsp;|&nbsp; Procesado: <b>${reg.fecha_procesado_param || 'Pendiente'}</b>${osTxt} &nbsp;|&nbsp; Últ. Act.: <b>${reg.ultima_actualizacion || reg.fecha || '—'}</b>`;
+        boxTL.style.display = 'block';
     }
 
     const boxDes = document.getElementById('box-info-desinstalacion');
