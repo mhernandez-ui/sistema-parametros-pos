@@ -246,12 +246,6 @@ async function marcarCposYCopiarCorreo() {
 // ==========================================
 // MIS SOLICITUDES (CONSULTA, FILTROS Y EDICIÓN)
 // ==========================================
-function actualizarBotonGuardar() {
-    const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
-    document.getElementById('btn-procesar').innerText = modoTcrs ? "Guardar en TCRS (Sin Drive)" : "Guardar Expediente";
-}
-document.getElementById('chk-modo-tcrs').addEventListener('change', actualizarBotonGuardar);
-
 function armarTextoCPOS(d) {
     const rifLimpio = (d.rif || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     const tipoPersona = (rifLimpio.startsWith('V') || rifLimpio.startsWith('E')) ? 'NATURAL' : 'JURÍDICA';
@@ -384,6 +378,9 @@ function renderizarTabla() {
         let checkTd = isMaestro ? `<td><input type="checkbox" class="chk-solicitud" value="${reg.id}" ${esValidado ? 'disabled' : ''}></td>` : '';
 
         const estP = String(reg.estatus_param || "").toUpperCase();
+        const errsParam = Array.isArray(reg.errores_param) ? reg.errores_param : [];
+        const obsParam = String(reg.observacion_param || "").trim();
+
         let estatusBadge = '';
         if (estP === "PROCESADO") {
             estatusBadge = '<span style="color:#00bb31; font-weight:700;">✅ PROCESADO</span>';
@@ -392,8 +389,14 @@ function renderizarTabla() {
             estatusBadge = `<span style="color:#005eb8; font-weight:700; font-size:0.76rem;">🚚 ${labelTrans}</span>`;
         } else if (estP.includes("RECHAZADO")) {
             estatusBadge = `<span style="color:#dc2626; font-weight:700; font-size:0.76rem;">❌ ${estP}</span>`;
+            if (obsParam) {
+                estatusBadge += `<div style="font-size:0.7rem; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; border-radius:4px; padding:2px 5px; margin-top:3px; max-width:190px; line-height:1.25;"><b>Motivo:</b> ${obsParam}</div>`;
+            }
         } else if (esValidado) {
             estatusBadge = '<span style="color:#00bb31; font-weight:700;">VALIDADO</span>';
+            if (errsParam.length > 0) {
+                estatusBadge += `<div style="font-size:0.7rem; color:#991b1b; background:#fef2f2; border:1px solid #fecaca; border-radius:4px; padding:2px 5px; margin-top:3px; max-width:190px; line-height:1.25;" title="${errsParam.join(' | ')}"><b>⚠️ Error Parámetros:</b><br>${errsParam.join('<br>')}</div>`;
+            }
         } else {
             estatusBadge = `<span style="color:#d97706; font-weight:700;">${reg.estatus}</span>`;
         }
@@ -515,7 +518,13 @@ function verDetalleYEditar(idUnico) {
         const estadoFinal = estP || reg.estatus || 'CARGADO';
         const cposTxt = esDesinst ? '' : ` &nbsp;|&nbsp; CPOS: <b>${reg.fecha_cpos || 'Pendiente'}</b>`;
         const osTxt = reg.orden_servicio ? ` &nbsp;|&nbsp; OS: <b>${reg.orden_servicio}</b>` : '';
-        boxTL.innerHTML = `<b>⏱️ Línea de Tiempo (${estadoFinal}):</b> &nbsp; Creación: <b>${reg.fecha || '—'}</b> &nbsp;|&nbsp; Validado: <b>${reg.fecha_validado || 'Pendiente'}</b>${cposTxt} &nbsp;|&nbsp; Envío Parámetros: <b>${reg.fecha_envio_param || 'Pendiente'}</b> &nbsp;|&nbsp; Procesado: <b>${reg.fecha_procesado_param || 'Pendiente'}</b>${osTxt} &nbsp;|&nbsp; Últ. Act.: <b>${reg.ultima_actualizacion || reg.fecha || '—'}</b>`;
+        let alertaParamHtml = '';
+        if (estP.includes("RECHAZADO") && reg.observacion_param) {
+            alertaParamHtml = `<div style="margin-top:6px; padding:6px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:4px; color:#991b1b;"><b>❌ Motivo de Rechazo:</b> ${reg.observacion_param}</div>`;
+        } else if (esValidado && !estP && Array.isArray(reg.errores_param) && reg.errores_param.length > 0) {
+            alertaParamHtml = `<div style="margin-top:6px; padding:6px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:4px; color:#991b1b;"><b>⚠️ Bloqueado en Parámetros (requiere corrección):</b> ${reg.errores_param.join(' | ')}</div>`;
+        }
+        boxTL.innerHTML = `<b>⏱️ Línea de Tiempo (${estadoFinal}):</b> &nbsp; Creación: <b>${reg.fecha || '—'}</b> &nbsp;|&nbsp; Validado: <b>${reg.fecha_validado || 'Pendiente'}</b>${cposTxt} &nbsp;|&nbsp; Envío Parámetros: <b>${reg.fecha_envio_param || 'Pendiente'}</b> &nbsp;|&nbsp; Procesado: <b>${reg.fecha_procesado_param || 'Pendiente'}</b>${osTxt} &nbsp;|&nbsp; Últ. Act.: <b>${reg.ultima_actualizacion || reg.fecha || '—'}</b>${alertaParamHtml}`;
         boxTL.style.display = 'block';
     }
 
@@ -648,14 +657,12 @@ function bindFocusEvent(input) {
 document.querySelectorAll('.form-group input, .form-group textarea').forEach(bindFocusEvent);
 
 function limpiarFormularioCarga() {
-    const tipoVentaActual = document.getElementById('tipo_venta').value, modoTcrsActual = document.getElementById('chk-modo-tcrs').checked;
+    const tipoVentaActual = document.getElementById('tipo_venta').value;
     form.reset();
     document.getElementById('id_tramite_vinculado').value = "";
     document.getElementById('banner-tramite-vinculado').style.display = "none";
     document.getElementById('tipo_venta').value = tipoVentaActual;
-    document.getElementById('chk-modo-tcrs').checked = modoTcrsActual;
     actualizarBancosCobro();
-    actualizarBotonGuardar();
     document.getElementById('alerta-inventario-serial').style.display = 'none';
     document.getElementById('btn-extraer-pdf').style.display = 'none';
     document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
@@ -1030,24 +1037,21 @@ function validarDatos() {
 btnProcesar.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!validarDatos()) return;
-    const modoTcrs = document.getElementById('chk-modo-tcrs').checked;
     const checkExp = evaluarChecklistCarga();
 
-    btnProcesar.innerText = modoTcrs ? "⏳ Guardando en TCRS..." : "⏳ Optimizando archivos y guardando...";
+    btnProcesar.innerText = "⏳ Optimizando archivos y guardando...";
     btnProcesar.style.backgroundColor = "#fe5000"; btnProcesar.style.color = "#fff"; btnProcesar.disabled = true;
 
     let archivosBase64 = [];
-    if (!modoTcrs) {
-        for (const a of archivosMemoria) {
-            const archivoFinal = await optimizarArchivoSiPesado(a.file);
-            const b64 = await new Promise((res, rej) => {
-                const r = new FileReader();
-                r.onload = () => res(r.result.split(',')[1]);
-                r.onerror = rej;
-                r.readAsDataURL(archivoFinal);
-            });
-            archivosBase64.push({ nombre: archivoFinal.name || 'doc_' + Date.now(), mimeType: archivoFinal.type, base64: b64 });
-        }
+    for (const a of archivosMemoria) {
+        const archivoFinal = await optimizarArchivoSiPesado(a.file);
+        const b64 = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result.split(',')[1]);
+            r.onerror = rej;
+            r.readAsDataURL(archivoFinal);
+        });
+        archivosBase64.push({ nombre: archivoFinal.name || 'doc_' + Date.now(), mimeType: archivoFinal.type, base64: b64 });
     }
 
     const equipos = [];
@@ -1058,7 +1062,7 @@ btnProcesar.addEventListener('click', async (e) => {
     });
 
     const payload = {
-        accion: modoTcrs ? "guardar_lote_tcrs" : "guardar",
+        accion: "guardar",
         tipo_solicitud: document.getElementById('tipo_solicitud').value,
         id_tramite: document.getElementById('id_tramite_vinculado').value,
         tipo_venta: document.getElementById('tipo_venta').value,
@@ -1094,8 +1098,8 @@ btnProcesar.addEventListener('click', async (e) => {
         const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const resultado = await response.json();
         if (resultado.status === "exito") {
-            alert((modoTcrs ? "✅ Guardado en hoja temporal TCRS." : "✅ Solicitud guardada con éxito.") + `\nEstado del expediente: ${checkExp.estatus}`);
+            alert(`✅ Solicitud guardada con éxito.\nEstado del expediente: ${checkExp.estatus}`);
             limpiarFormularioCarga();
         } else { alert(resultado.mensaje); }
-    } catch (error) { alert("Fallo de conexión."); } finally { actualizarBotonGuardar(); btnProcesar.style.backgroundColor = ""; btnProcesar.style.color = ""; btnProcesar.disabled = false; }
+    } catch (error) { alert("Fallo de conexión."); } finally { btnProcesar.innerText = "Guardar Expediente"; btnProcesar.style.backgroundColor = ""; btnProcesar.style.color = ""; btnProcesar.disabled = false; }
 });
