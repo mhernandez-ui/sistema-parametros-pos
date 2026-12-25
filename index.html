@@ -360,7 +360,10 @@
                     <select id="filtro-estatus" onchange="aplicarFiltros()">
                         <option value="">Todos los Estatus</option>
                         <option value="CARGADO">Pendiente de Validar (CARGADO)</option>
-                        <option value="VALIDADO">VALIDADO</option>
+                        <option value="VALIDADO">VALIDADO (En cola Parámetros)</option>
+                        <option value="EN_TRANSITO">🚚 En Tránsito (PLATCO / CCR)</option>
+                        <option value="PROCESADO">✅ PROCESADO</option>
+                        <option value="RECHAZADO">❌ RECHAZADO</option>
                         <option value="CARGADO EN CPOS">CARGADO EN CPOS</option>
                         <option value="SIN_CPOS">Pendiente de CPOS</option>
                     </select>
@@ -1110,7 +1113,7 @@
     </div>
 
     <script src="app-core.js?v=15"></script>
-    <script src="app-solicitudes.js?v=15"></script>
+    <script src="app-solicitudes.js?v=16"></script>
     <script src="app-operaciones.js?v=15"></script>
     <script src="app-parametros.js?v=17"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
