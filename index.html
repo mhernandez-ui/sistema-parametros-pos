@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="styles.css?v=5">
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -42,6 +42,7 @@
                 <span class="nav-title">Gestor Operativo de Solicitudes POS - VATC</span>
             </div>
             <div class="nav-right">
+                <button type="button" id="btn-toggle-menu" onclick="toggleMenuModulos()" class="btn-secundario" style="padding:6px 10px; font-size:0.8rem; flex:none;" title="Ocultar o mostrar barra de módulos">🔼 Ocultar Menú</button>
                 <span class="nav-user" id="user-display">User</span>
                 <button onclick="cerrarSesion()" class="btn-salir"><i data-lucide="log-out"></i>Salir</button>
             </div>
@@ -91,6 +92,7 @@
                 <div class="toolbar">
                     <button class="btn-agregar" onclick="document.getElementById('file-input').click()">➕ Agregar Archivo</button>
                     <button class="btn-extraer-pdf" id="btn-extraer-pdf" onclick="abrirModalExtraerPdf()">✂️ Extraer Páginas</button>
+                    <button type="button" class="btn-extraer-pdf" id="btn-rotar-doc" onclick="rotarDocumentoActivo()" style="display:none; background:#005eb8;">🔄 Rotar 90°</button>
                 </div>
                 <input type="file" id="file-input" multiple accept="image/*,application/pdf" style="display: none;">
                 <div id="drop-zone-overlay">Tus documentos aparecerán aquí.</div>
@@ -1106,8 +1108,8 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=15"></script>
-    <script src="app-solicitudes.js?v=17"></script>
+    <script src="app-core.js?v=16"></script>
+    <script src="app-solicitudes.js?v=18"></script>
     <script src="app-operaciones.js?v=15"></script>
     <script src="app-parametros.js?v=18"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
