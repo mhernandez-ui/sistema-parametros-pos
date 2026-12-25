@@ -4,10 +4,14 @@
 let DATA_PARAM_COLA = [];
 let DATA_PARAM_TRANSITO = [];
 let PARAM_COLA_FILTRADA = [];
+let PARAM_TRANSITO_FILTRADO = [];
 
 async function cargarParametros() {
-    const tbody = document.getElementById('tbody-param-cola');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando cola de auditoría... ⏳</td></tr>';
+    const tbodyCola = document.getElementById('tbody-param-cola');
+    const tbodyTrans = document.getElementById('tbody-param-transito');
+    if (tbodyCola) tbodyCola.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando cola de auditoría... ⏳</td></tr>';
+    if (tbodyTrans) tbodyTrans.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando registros en tránsito... ⏳</td></tr>';
+
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
@@ -17,17 +21,23 @@ async function cargarParametros() {
         if (data.status === "exito") {
             DATA_PARAM_COLA = data.cola || [];
             DATA_PARAM_TRANSITO = data.transito || [];
+
             poblarFiltroBancosParametros();
+            poblarFiltroBancosTransito();
             aplicarFiltrosParametros();
+            aplicarFiltrosTransito();
+
             const badgeCola = document.getElementById('badge-param-cola');
             const badgeTrans = document.getElementById('badge-param-transito');
             if (badgeCola) badgeCola.innerText = DATA_PARAM_COLA.length;
             if (badgeTrans) badgeTrans.innerText = DATA_PARAM_TRANSITO.length;
         } else {
-            if (tbody) tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#dc2626;">${data.mensaje}</td></tr>`;
+            if (tbodyCola) tbodyCola.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#dc2626;">${data.mensaje}</td></tr>`;
+            if (tbodyTrans) tbodyTrans.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#dc2626;">${data.mensaje}</td></tr>`;
         }
     } catch (e) {
-        if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#dc2626;">Error de conexión al cargar Parámetros.</td></tr>';
+        if (tbodyCola) tbodyCola.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#dc2626;">Error de conexión al cargar Parámetros.</td></tr>';
+        if (tbodyTrans) tbodyTrans.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#dc2626;">Error de conexión al cargar Tránsito.</td></tr>';
     }
 }
 
@@ -37,8 +47,12 @@ function cambiarTabParametros(tab) {
     document.getElementById('panel-param-transito').style.display = esTransito ? 'block' : 'none';
     document.getElementById('tab-param-cola').className = esTransito ? 'btn-secundario' : 'btn-principal';
     document.getElementById('tab-param-transito').className = esTransito ? 'btn-principal' : 'btn-secundario';
+    if (esTransito) aplicarFiltrosTransito();
 }
 
+// ==========================================
+// FASE 1: COLA DE AUDITORÍA Y EXPORTACIÓN
+// ==========================================
 function poblarFiltroBancosParametros() {
     const sel = document.getElementById('param-filtro-banco');
     if (!sel) return;
@@ -50,11 +64,11 @@ function poblarFiltroBancosParametros() {
 }
 
 function aplicarFiltrosParametros() {
-    const proc = document.getElementById('param-filtro-proc').value;
+    const proc = document.getElementById('param-filtro-proc')?.value || '';
     const banco = document.getElementById('param-filtro-banco')?.value || '';
-    const cat = document.getElementById('param-filtro-cat').value;
-    const aud = document.getElementById('param-filtro-auditoria').value;
-    const txt = (document.getElementById('param-filtro-buscar').value || '').toLowerCase().trim();
+    const cat = document.getElementById('param-filtro-cat')?.value || '';
+    const aud = document.getElementById('param-filtro-auditoria')?.value || '';
+    const txt = (document.getElementById('param-filtro-buscar')?.value || '').toLowerCase().trim();
 
     PARAM_COLA_FILTRADA = DATA_PARAM_COLA.filter(item => {
         if (proc && item.procesadora !== proc) return false;
@@ -210,4 +224,202 @@ async function exportarLoteParametros() {
     } finally {
         btn.innerText = "📤 Exportar Lote a Plantilla Excel"; btn.disabled = false;
     }
+}
+
+// ==========================================
+// FASE 2: EN TRÁNSITO (TERMINAL / OS / TXT / CIERRE)
+// ==========================================
+function poblarFiltroBancosTransito() {
+    const sel = document.getElementById('trans-filtro-banco');
+    if (!sel) return;
+    const prev = sel.value;
+    const bancos = [...new Set(DATA_PARAM_TRANSITO.map(i => i.banco).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Todos los Bancos</option>';
+    bancos.forEach(b => { sel.innerHTML += `<option value="${b}">${b}</option>`; });
+    if (bancos.includes(prev)) sel.value = prev;
+}
+
+function aplicarFiltrosTransito() {
+    const proc = document.getElementById('trans-filtro-proc')?.value || '';
+    const banco = document.getElementById('trans-filtro-banco')?.value || '';
+    const tabla = document.getElementById('trans-filtro-tabla')?.value || '';
+    const txt = (document.getElementById('trans-filtro-buscar')?.value || '').toLowerCase().trim();
+
+    PARAM_TRANSITO_FILTRADO = DATA_PARAM_TRANSITO.filter(item => {
+        if (proc && item.procesadora !== proc) return false;
+        if (banco && item.banco !== banco) return false;
+        if (tabla && item.tabla_origen !== tabla) return false;
+        if (txt) {
+            const hay = [
+                item.numero_solicitud, item.banco, item.tipo_solicitud,
+                item.datos_comercio.nombre, item.datos_comercio.rif, item.datos_comercio.afiliacion,
+                item.datos_equipo.serial_principal, item.datos_equipo.terminal, item.datos_equipo.orden_servicio
+            ].join(' ').toLowerCase();
+            if (!hay.includes(txt)) return false;
+        }
+        return true;
+    });
+
+    const elTotal = document.getElementById('kpi-trans-total');
+    const elPlatco = document.getElementById('kpi-trans-platco');
+    const elCcr = document.getElementById('kpi-trans-ccr');
+    if (elTotal) elTotal.innerText = PARAM_TRANSITO_FILTRADO.length;
+    if (elPlatco) elPlatco.innerText = PARAM_TRANSITO_FILTRADO.filter(i => i.procesadora === 'PLATCO').length;
+    if (elCcr) elCcr.innerText = PARAM_TRANSITO_FILTRADO.filter(i => i.procesadora === 'CREDICARD').length;
+
+    renderizarTransitoParametros();
+}
+
+function renderizarTransitoParametros() {
+    const tbody = document.getElementById('tbody-param-transito');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (PARAM_TRANSITO_FILTRADO.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay registros en tránsito con los filtros actuales.</td></tr>';
+        return;
+    }
+
+    PARAM_TRANSITO_FILTRADO.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        const esPlatco = (item.procesadora === 'PLATCO');
+        const procColor = esPlatco ? '#005eb8' : '#00205b';
+        const keyVal = `${item.hoja_origen}||${item.id_registro}||${item.procesadora}`;
+
+        const inputCampo = esPlatco
+            ? `<input type="text" id="trans_os_${idx}" value="${item.datos_equipo.orden_servicio || ''}" placeholder="Orden Servicio" style="width:125px; padding:5px 7px; border:1px solid #cbd5e1; border-radius:4px; font-size:0.8rem;">`
+            : `<input type="text" id="trans_term_${idx}" value="${item.datos_equipo.terminal || ''}" placeholder="Terminal" style="width:125px; padding:5px 7px; border:1px solid #cbd5e1; border-radius:4px; font-size:0.8rem;">`;
+
+        tr.innerHTML = `
+            <td><input type="checkbox" class="chk-param-transito" value="${keyVal}"></td>
+            <td style="font-size:0.78rem;"><b>${item.numero_solicitud || item.id_registro}</b><br><span style="color:#64748b;">${item.tabla_origen}</span></td>
+            <td style="font-size:0.78rem;">${item.control.fecha_envio || '—'}</td>
+            <td><span style="color:${procColor}; font-weight:700;">${item.procesadora}</span><br><span style="font-size:0.78rem;">${item.banco}</span></td>
+            <td style="font-size:0.78rem;">${item.tipo_solicitud}</td>
+            <td><b>${item.datos_comercio.nombre}</b><br><span style="font-size:0.76rem; color:#475569;">${item.datos_comercio.rif}</span></td>
+            <td style="font-size:0.78rem;">${item.datos_comercio.afiliacion || '—'}</td>
+            <td style="font-weight:700;">${item.datos_equipo.serial_principal || '—'}</td>
+            <td>
+                <div style="display:flex; gap:5px; align-items:center;">
+                    ${inputCampo}
+                    <button type="button" onclick="guardarDatoTransito('${item.hoja_origen}','${item.id_registro}',${idx},'${item.procesadora}', this)" class="btn-tabla btn-editar" title="Guardar">💾</button>
+                </div>
+            </td>
+            <td style="font-size:0.74rem; font-weight:700; color:#d97706;">${item.control.estatus}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function toggleAllParamTransito(source) {
+    document.querySelectorAll('.chk-param-transito').forEach(c => { c.checked = source.checked; });
+}
+
+async function guardarDatoTransito(hojaOrigen, idRegistro, idx, procesadora, btn) {
+    const esPlatco = (procesadora === 'PLATCO');
+    const payload = {
+        accion: "actualizar_transito_parametros",
+        hoja_origen: hojaOrigen,
+        id_registro: idRegistro,
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol
+    };
+
+    if (esPlatco) {
+        payload.orden_servicio = document.getElementById(`trans_os_${idx}`).value.trim().toUpperCase();
+    } else {
+        payload.terminal = document.getElementById(`trans_term_${idx}`).value.trim().toUpperCase();
+    }
+
+    const orig = btn.innerText;
+    btn.innerText = "⏳"; btn.disabled = true;
+
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            const reg = DATA_PARAM_TRANSITO.find(r => r.hoja_origen === hojaOrigen && r.id_registro === idRegistro);
+            if (reg) {
+                if (esPlatco) reg.datos_equipo.orden_servicio = payload.orden_servicio;
+                else reg.datos_equipo.terminal = payload.terminal;
+            }
+            btn.innerText = "✅";
+            setTimeout(() => { btn.innerText = orig; btn.disabled = false; }, 1200);
+        } else {
+            alert("Error: " + data.mensaje);
+            btn.innerText = orig; btn.disabled = false;
+        }
+    } catch (e) {
+        alert("Error de conexión al guardar.");
+        btn.innerText = orig; btn.disabled = false;
+    }
+}
+
+async function cerrarTransitoParametros(modo) {
+    const checks = Array.from(document.querySelectorAll('.chk-param-transito:checked'));
+    if (checks.length === 0) return alert("Selecciona al menos un registro en tránsito.");
+
+    const items = checks.map(c => {
+        const [hoja_origen, id_registro, procesadora] = c.value.split('||');
+        return { hoja_origen, id_registro, procesadora };
+    });
+
+    const msg = (modo === 'PROCESADO')
+        ? `¿Marcar ${items.length} registro(s) como PROCESADO?\n\nEn PLATCO se registrará automáticamente la vinculación ('R') o desvinculación ('SI').`
+        : `¿Marcar ${items.length} registro(s) como RECHAZADO?\n\nQuedarán excluidos del historial cronológico de movimientos.`;
+
+    if (!confirm(msg)) return;
+
+    const btnId = (modo === 'PROCESADO') ? 'btn-cerrar-procesado' : 'btn-cerrar-rechazado';
+    const btn = document.getElementById(btnId);
+    const origTxt = btn.innerText;
+    btn.innerText = "⏳ Procesando..."; btn.disabled = true;
+
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                accion: "cerrar_transito_parametros",
+                modo: modo,
+                items: items,
+                usuario_actual: SESSION.usuario,
+                rol_actual: SESSION.rol
+            })
+        });
+        const data = await res.json();
+        if (data.status === "exito") {
+            alert(`✅ ${data.actualizados} registro(s) actualizados a ${modo}.`);
+            cargarParametros();
+        } else {
+            alert("❌ Error: " + data.mensaje);
+        }
+    } catch (e) {
+        alert("Error de conexión al cerrar registros.");
+    } finally {
+        btn.innerText = origTxt; btn.disabled = false;
+    }
+}
+
+function generarTxtSerialesSalida() {
+    const salidas = PARAM_TRANSITO_FILTRADO.filter(i => i.tabla_origen === 'SALIDA' && i.datos_equipo.serial_principal);
+    if (salidas.length === 0) {
+        return alert("⚠️ No hay seriales de salida (Desinstalaciones / CRS) en tránsito con los filtros actuales.");
+    }
+
+    const unicos = [...new Set(salidas.map(i => i.datos_equipo.serial_principal))];
+    const contenido = unicos.join(', ');
+
+    const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const hoy = new Date();
+    const stamp = `${hoy.getFullYear()}${String(hoy.getMonth()+1).padStart(2,'0')}${String(hoy.getDate()).padStart(2,'0')}`;
+    a.href = url;
+    a.download = `seriales_salida_transito_${stamp}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    alert(`✅ TXT generado con ${unicos.length} serial(es) único(s) de salida.`);
 }
