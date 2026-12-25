@@ -282,6 +282,14 @@ function cambiarVista(vista) {
     document.getElementById(`nav-${vista}`).classList.add('active');
 }
 
+function toggleMenuModulos() {
+    const menu = document.querySelector('.nav-menu');
+    const btn = document.getElementById('btn-toggle-menu');
+    if (!menu || !btn) return;
+    const oculto = menu.classList.toggle('oculto');
+    btn.innerText = oculto ? '🔽 Mostrar Menú' : '🔼 Ocultar Menú';
+}
+
 // ==========================================
 // SISTEMA GLOBAL DE TOAST NOTIFICATIONS
 // ==========================================
