@@ -599,8 +599,53 @@
                 </div>
 
                 <!-- SUBVISTA 2: EN TRÁNSITO (FASE 2) -->
-                <div id="panel-param-transito" style="display:none; padding:24px; text-align:center; color:#64748b;">
-                    <p style="font-size:0.95rem;">Los registros exportados pasan automáticamente a esta cola de Tránsito.<br>En la <b>Fase 2</b> habilitaremos aquí la edición de Terminal / Orden de Servicio, el generador TXT y el cierre Procesado / Rechazado.</p>
+                <!-- SUBVISTA 2: EN TRÁNSITO (FASE 2) -->
+                <div id="panel-param-transito" style="display:none;">
+                    <div class="kpi-row">
+                        <div class="kpi-card kpi-total"><span>Total en Tránsito</span><span class="kpi-num" id="kpi-trans-total">0</span></div>
+                        <div class="kpi-card kpi-disp"><span>Enviados a PLATCO</span><span class="kpi-num" id="kpi-trans-platco">0</span></div>
+                        <div class="kpi-card kpi-asig"><span>Enviados a CCR</span><span class="kpi-num" id="kpi-trans-ccr">0</span></div>
+                    </div>
+
+                    <div class="filtros-container" style="align-items:center;">
+                        <input type="text" id="trans-filtro-buscar" placeholder="🔍 Buscar Solicitud, Comercio, RIF, Serial, Terminal u OS..." onkeyup="aplicarFiltrosTransito()">
+                        <select id="trans-filtro-proc" onchange="aplicarFiltrosTransito()">
+                            <option value="">Todas las Procesadoras</option>
+                            <option value="PLATCO">PLATCO</option>
+                            <option value="CREDICARD">CREDICARD</option>
+                        </select>
+                        <select id="trans-filtro-banco" onchange="aplicarFiltrosTransito()">
+                            <option value="">Todos los Bancos</option>
+                        </select>
+                        <select id="trans-filtro-tabla" onchange="aplicarFiltrosTransito()">
+                            <option value="">Entradas y Salidas</option>
+                            <option value="ENTRADA">Solo Entradas</option>
+                            <option value="SALIDA">Solo Salidas</option>
+                        </select>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                        <button type="button" onclick="generarTxtSerialesSalida()" class="btn-principal" style="flex:none; padding:8px 14px; background:#00205b;">📄 Generar TXT Seriales (Salidas)</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="btn-cerrar-procesado" onclick="cerrarTransitoParametros('PROCESADO')" class="btn-cpos-directo" style="flex:none; padding:8px 16px;">✔️ Marcar PROCESADO</button>
+                            <button type="button" id="btn-cerrar-rechazado" onclick="cerrarTransitoParametros('RECHAZADO')" class="btn-principal" style="flex:none; padding:8px 16px; background:#dc2626;">✖️ Marcar RECHAZADO</button>
+                        </div>
+                    </div>
+
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" onclick="toggleAllParamTransito(this)"></th>
+                                    <th>Solicitud</th><th>Fecha Envío</th><th>Procesadora / Banco</th><th>Tipo Solicitud</th>
+                                    <th>Comercio / RIF</th><th>Afiliado</th><th>Serial</th><th>Terminal / Orden Serv.</th><th>Estatus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-param-transito">
+                                <tr><td colspan="10" style="text-align:center;">Sin registros en tránsito.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1067,7 +1112,7 @@
     <script src="app-core.js?v=15"></script>
     <script src="app-solicitudes.js?v=15"></script>
     <script src="app-operaciones.js?v=15"></script>
-    <script src="app-parametros.js?v=16"></script>
+    <script src="app-parametros.js?v=17"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
 </html>
