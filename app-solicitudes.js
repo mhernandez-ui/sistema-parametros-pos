@@ -925,15 +925,58 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             const mAc = textoUpper.match(/(?:ACTIVIDAD\s+ECON[OÓ]MICA|ACTIVIDAD\s+COMERCIAL|RAMO)[\s\S]{0,35}?([A-ZÑ\s]{5,40})/); if (mAc) document.getElementById('actividad').value = mAc[1].replace(/\s+/g, ' ').trim();
         }
         if (tipoDoc === 'RIF') {
-            const lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean);
             const listaFirmas = document.getElementById('lista-firmas');
             listaFirmas.innerHTML = '';
             let arrayFirmas = [];
 
-            const esNoEspecial = /CONTRIBUYENTE\s+NO\s+ESPECIAL|NO\s+ESPECIAL/.test(textoUpper);
-            const esEspecial = !esNoEspecial && /(?:CONTRIBUYENTE\s+ESPECIAL|AGENTE\s+DE\s+RETENCI|CONDICI[OÓ]N\s*:\s*[^\n]*ESPECIAL)/.test(textoUpper);
+            // 1. Detectar tipo de contribuyente en todo el documento (evitando el pie de página genérico)
+            const esNoEspecial = /NO\s+ESPECIAL/.test(textoUpper);
+            const esEspecial = !esNoEspecial && /(?:TIPO\s*(?:DE\s*)?CONTRIBUYENTE[\s:]*ESPECIAL|CONTRIBUYENTE\s+ESPECIAL)/.test(textoUpper);
             document.getElementById('contribuyente').value = esEspecial ? 'ESPECIAL' : 'ORDINARIO';
 
+            // 2. Detectar el límite horizontal (X) de la columna derecha usando coordenadas de Tesseract
+            let lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean);
+            const tLines = (result.data && Array.isArray(result.data.lines)) ? result.data.lines : [];
+
+            if (tLines.length > 0) {
+                let maxX = 0;
+                tLines.forEach(ln => (ln.words || []).forEach(w => { if (w.bbox && w.bbox.x1 > maxX) maxX = w.bbox.x1; }));
+
+                const regexColDerecha = /^(?:DATOS|FECHA|ÚLTIMA|ULTIMA|N°|NRO|TIPO|SEDE)$/i;
+                const regexFraseDerecha = /(?:DATOS\s+DE\s+REGISTRO|FECHA\s+DE\s+INSCRIPCI|ÚLTIMA\s+ACTUALIZACI|ULTIMA\s+ACTUALIZACI|FECHA\s+DE\s+VENCIMIENTO|N[°º]?\s*COMPROBANTE|TIPO\s+CONTRIBUYENTE|SEDE\s+REGIONAL)/i;
+                let limiteX = null;
+
+                tLines.forEach(ln => {
+                    const txtLn = (ln.text || '').toUpperCase();
+                    if (regexFraseDerecha.test(txtLn) && Array.isArray(ln.words)) {
+                        for (const w of ln.words) {
+                            const wt = (w.text || '').trim().toUpperCase();
+                            if (w.bbox && w.bbox.x0 > maxX * 0.42 && regexColDerecha.test(wt.replace(/[:.]/g, ''))) {
+                                if (limiteX === null || w.bbox.x0 < limiteX) limiteX = w.bbox.x0;
+                                break;
+                            }
+                        }
+                    }
+                });
+
+                // Si detectamos la columna derecha, reconstruimos las líneas solo con la columna izquierda
+                if (limiteX !== null) {
+                    const corteX = limiteX - 8;
+                    const lineasIzq = [];
+                    tLines.forEach(ln => {
+                        const palabrasIzq = (ln.words || [])
+                            .filter(w => w.bbox && w.bbox.x0 < corteX)
+                            .map(w => w.text)
+                            .join(' ')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                        if (palabrasIzq) lineasIzq.push(palabrasIzq);
+                    });
+                    if (lineasIzq.length > 0) lineas = lineasIzq;
+                }
+            }
+
+            // 3. Extraer RIF y Nombre / Razón Social
             const regexRif = /\b([JGVE])[\s\-]*(\d{8})[\s\-]*(\d)\b/i;
             const regexRifAlt = /\b([JGVE])[\s\-]*(\d{8,9})\b/i;
             let idxLineaRif = -1;
@@ -946,9 +989,10 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                     document.getElementById('rif').value = rifEncontrado;
                     document.getElementById('rif').dispatchEvent(new Event('input'));
 
+                    // Formato clásico: el nombre viene en la misma línea a la derecha del RIF
                     let resto = lineas[i]
                         .replace(mRif[0], '')
-                        .replace(/(?:RIF|REGISTRO DE INFORMACI[OÓ]N FISCAL|COMPROBANTE DE RIF|FECHA.*)[\s:]*/ig, '')
+                        .replace(/(?:RIF|IDENTIFICACI[OÓ]N\s+DEL\s+CONTRIBUYENTE|REGISTRO.*)[\s:]*/ig, '')
                         .replace(/^[^A-ZÁÉÍÓÚÑ0-9]+/i, '')
                         .trim();
                     if (resto.length > 3 && /[A-Z]{3,}/i.test(resto)) {
@@ -958,19 +1002,23 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            const regexRuidoNombre = /^(?:COMPROBANTE|REGISTRO|SENIAT|SERVICIO NACIONAL|FECHA|NRO\.?|UNIDAD DE ADSCRIPCI|GERENCIA|TIPO DE CONTRIBUYENTE|DOMICILIO|DIRECCI[OÓ]N|ÚLTIMA|ULTIMA|\d+[\s\/\-\.]*\d*)/i;
+            // Formato Digital v2.0: el nombre viene en la(s) línea(s) debajo del RIF hasta DOMICILIO FISCAL
+            const regexRuidoNombre = /^(?:COMPROBANTE|REGISTRO|SENIAT|SERVICIO NACIONAL|IDENTIFICACI[OÓ]N|FECHA|NRO\.?|UNIDAD|SEDE|GERENCIA|TIPO DE CONTRIBUYENTE|DOMICILIO|DIRECCI[OÓ]N|ÚLTIMA|ULTIMA|\d+[\s\/\-\.]*\d*)/i;
             if (arrayFirmas.length === 0 && idxLineaRif !== -1) {
-                for (let j = idxLineaRif + 1; j < Math.min(lineas.length, idxLineaRif + 6); j++) {
-                    let cand = lineas[j].split(/(?:COMPROBANTE DE RIF|FECHA DE EMISI|FECHA DE INSCRIPCI|NRO\.\s*\d)/i)[0].trim();
-                    if (cand.length > 3 && !regexRuidoNombre.test(cand) && /[A-ZÑÁÉÍÓÚ]{3,}/i.test(cand)) {
-                        arrayFirmas.push(cand);
-                        break;
+                let nombreAcum = [];
+                for (let j = idxLineaRif + 1; j < Math.min(lineas.length, idxLineaRif + 5); j++) {
+                    const cand = lineas[j].trim();
+                    if (/DOMICILIO\s+FISCAL|DIRECCI[OÓ]N\s+FISCAL/i.test(cand)) break;
+                    if (cand.length > 2 && !regexRuidoNombre.test(cand) && /[A-ZÑÁÉÍÓÚ]{3,}/i.test(cand)) {
+                        nombreAcum.push(cand);
                     }
                 }
+                if (nombreAcum.length > 0) arrayFirmas.push(nombreAcum.join(' ').replace(/\s+/g, ' ').trim());
             }
 
+            // 4. Extraer Domicilio Fiscal y Firmas Personales
             let estado = "BUSCANDO_DOMICILIO", dir = "";
-            const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
+            const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|DOCUMENTO EMITIDO|NO REQUIERE SELLO|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|UNIDAD TRIBUTOS|SEDE REGIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
 
             for (let i = 0; i < lineas.length; i++) {
                 let linea = lineas[i].trim();
