@@ -665,6 +665,8 @@ function limpiarFormularioCarga() {
     actualizarBancosCobro();
     document.getElementById('alerta-inventario-serial').style.display = 'none';
     document.getElementById('btn-extraer-pdf').style.display = 'none';
+    const btnRotar = document.getElementById('btn-rotar-doc');
+    if (btnRotar) btnRotar.style.display = 'none';
     document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
     archivosMemoria.forEach(a => URL.revokeObjectURL(a.url)); archivosMemoria = []; galeria.innerHTML = '';
     previewContainer.style.display = 'none'; overlay.style.display = 'flex'; canvasContainer.style.display = 'none'; zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -679,6 +681,28 @@ document.getElementById('btn-limpiar').addEventListener('click', () => { if (con
 function aplicarZoom() { if (baseCanvasWidth === 0) return; canvasContainer.style.width = (baseCanvasWidth * zoomActual) + 'px'; canvasContainer.style.height = (baseCanvasHeight * zoomActual) + 'px'; }
 function cambiarZoom(inc) { zoomActual = Math.min(5, Math.max(0.2, zoomActual + inc)); aplicarZoom(); }
 function resetZoom() { const fitZoom = (previewWrapper.clientWidth - 40) / baseCanvasWidth; zoomActual = fitZoom < 1 ? fitZoom : 1; aplicarZoom(); }
+
+function rotarDocumentoActivo() {
+    const a = archivosMemoria.find(x => x.id === activeDocumentId);
+    if (!a || canvas.width === 0 || canvas.height === 0) return;
+
+    const tc = document.createElement('canvas');
+    tc.width = canvas.height;
+    tc.height = canvas.width;
+    const tctx = tc.getContext('2d');
+    tctx.translate(tc.width / 2, tc.height / 2);
+    tctx.rotate(Math.PI / 2);
+    tctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+
+    canvas.width = tc.width;
+    canvas.height = tc.height;
+    baseCanvasWidth = tc.width;
+    baseCanvasHeight = tc.height;
+    ctx.drawImage(tc, 0, 0);
+
+    a.renderedUrl = canvas.toDataURL('image/png');
+    resetZoom();
+}
 
 canvasContainer.addEventListener('mousedown', (e) => {
     if (!activeInputId) { alert("Haz clic primero en la casilla del formulario."); return; }
@@ -817,6 +841,8 @@ function mostrarArchivo(id) {
     const at = document.querySelector(`.galeria-item[data-id="${id}"] .thumb`); if (at) at.classList.add('active');
     activeDocumentId = id; const a = archivosMemoria.find(x => x.id === id);
     const btnExtraer = document.getElementById('btn-extraer-pdf');
+    const btnRotar = document.getElementById('btn-rotar-doc');
+    if (btnRotar) btnRotar.style.display = a ? 'inline-block' : 'none';
     if (a) {
         canvasContainer.style.display = 'block';
         if (a.isPdf) {
@@ -841,6 +867,8 @@ function eliminarArchivo(id) {
         zoomControls.style.display = 'none'; ctx.clearRect(0, 0, canvas.width, canvas.height);
         activeInputId = null; activeDocumentId = null; document.getElementById('pdf-controls').style.display = 'none';
         document.getElementById('btn-extraer-pdf').style.display = 'none';
+        const btnRotar = document.getElementById('btn-rotar-doc');
+        if (btnRotar) btnRotar.style.display = 'none';
     } else mostrarArchivo(archivosMemoria[archivosMemoria.length - 1].id);
     evaluarChecklistCarga();
 }
