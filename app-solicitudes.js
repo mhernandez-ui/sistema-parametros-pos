@@ -1110,6 +1110,71 @@ function validarDatos() {
     return true;
 }
 
+function verificarEasterEggs(totalHistorico, cantidadAgregada = 1) {
+    const usu = (SESSION.usuario || 'user').toLowerCase();
+    const ahora = new Date();
+    const hoyKey = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+
+    // 1. Hitos históricos (soporta cargas múltiples sin saltarse el hito)
+    const hitosHist = {
+        50:   "🏆 ¡50 solicitudes cargadas! Ya dominas esto con los ojos cerrados.",
+        100:  "💯 ¡Centenario! Llevas 100 solicitudes. Te ganaste un café virtual ☕.",
+        250:  "⚡ ¡250 solicitudes! A este ritmo vamos a necesitar un servidor más grande.",
+        500:  "🚀 ¡500 solicitudes! Nivel Leyenda. ¿El teclado todavía tiene letras?",
+        1000: "👑 ¡1.000 solicitudes! Bienvenido al club de los cuatro dígitos.",
+        1500: "🌟 ¡1.500 solicitudes! Imparable, ya eres patrimonio operativo de VATC.",
+        2000: "💎 ¡2.000 solicitudes! Nivel Mítico desbloqueado. ¡Gracias por tanto!"
+    };
+    if (totalHistorico > 0) {
+        const previo = totalHistorico - cantidadAgregada;
+        for (const [numStr, msg] of Object.entries(hitosHist)) {
+            const hito = parseInt(numStr, 10);
+            if (previo < hito && totalHistorico >= hito) {
+                mostrarToast(msg, 'success');
+                break;
+            }
+        }
+    }
+
+    // 2. Racha del día (localStorage por usuario y fecha)
+    const keyRacha = `vatc_racha_${usu}_${hoyKey}`;
+    const rachaPrev = parseInt(localStorage.getItem(keyRacha) || '0', 10);
+    const rachaNueva = rachaPrev + cantidadAgregada;
+    localStorage.setItem(keyRacha, String(rachaNueva));
+
+    const hitosDia = {
+        20:  "🔥 ¡20 solicitudes hoy! Llevas un ritmo excelente.",
+        40:  "⚡ ¡40 solicitudes en el día! Estás en modo turbo.",
+        50:  "🏅 ¡50 solicitudes hoy! Medio centenar en una sola jornada.",
+        100: "🤯 ¡100 solicitudes en un solo día! Récord absoluto, tómate un respiro."
+    };
+    for (const [numStr, msg] of Object.entries(hitosDia)) {
+        const hito = parseInt(numStr, 10);
+        if (rachaPrev < hito && rachaNueva >= hito) {
+            mostrarToast(msg, 'info');
+            break;
+        }
+    }
+
+    // 3. Guiños por horario (máximo 1 vez al día por usuario)
+    const dia = ahora.getDay(); // 5 = Viernes
+    const mins = ahora.getHours() * 60 + ahora.getMinutes();
+
+    if (mins < 450) { // Antes de las 7:30 AM
+        const keyMadruga = `vatc_ee_madruga_${usu}_${hoyKey}`;
+        if (!localStorage.getItem(keyMadruga)) {
+            localStorage.setItem(keyMadruga, '1');
+            mostrarToast("☀️ Al que madruga, el OCR le ayuda. ¡Buen inicio de jornada!", 'info');
+        }
+    } else if (dia === 5 && mins >= 990) { // Viernes desde las 4:30 PM
+        const keyViernes = `vatc_ee_viernes_${usu}_${hoyKey}`;
+        if (!localStorage.getItem(keyViernes)) {
+            localStorage.setItem(keyViernes, '1');
+            mostrarToast("🎉 ¡Último empujón del viernes! Ya casi es fin de semana.", 'info');
+        }
+    }
+}
+
 btnProcesar.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!validarDatos()) return;
@@ -1175,6 +1240,7 @@ btnProcesar.addEventListener('click', async (e) => {
         const resultado = await response.json();
         if (resultado.status === "exito") {
             alert(`✅ Solicitud guardada con éxito.\nEstado del expediente: ${checkExp.estatus}`);
+            verificarEasterEggs(resultado.total_usuario || 0, equipos.length || 1);
             limpiarFormularioCarga();
         } else { alert(resultado.mensaje); }
     } catch (error) { alert("Fallo de conexión."); } finally { btnProcesar.innerText = "Guardar Expediente"; btnProcesar.style.backgroundColor = ""; btnProcesar.style.color = ""; btnProcesar.disabled = false; }
