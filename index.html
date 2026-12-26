@@ -698,6 +698,7 @@
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
                         <button type="button" id="tab-rep-whatsapp" onclick="cambiarTabReporte('whatsapp')" class="btn-principal" style="flex:none; padding:8px 14px;">📱 Resumen WhatsApp</button>
                         <button type="button" id="tab-rep-detalle" onclick="cambiarTabReporte('detalle')" class="btn-secundario" style="flex:none; padding:8px 14px;">📑 Detalle por Tipo de Solicitud</button>
+                        <button type="button" id="tab-rep-ventas" onclick="cambiarTabReporte('ventas')" class="btn-secundario" style="flex:none; padding:8px 14px;">💼 Relación de Ventas</button>
                         <button type="button" onclick="cargarMetricas(false)" class="btn-principal" style="flex:none; padding:8px 14px; background:#00205b;">↻ Recargar</button>
                     </div>
                 </div>
@@ -775,6 +776,82 @@
                                 </tr>
                             </thead>
                             <tbody id="tbody-rep-detalle"><tr><td colspan="12" style="text-align:center;">Sin datos.</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUBVISTA C: RELACIÓN DE VENTAS (FASE 4) -->
+                <div id="panel-rep-ventas" style="display:none;">
+                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #005eb8; padding:8px 12px; border-radius:6px; font-size:0.82rem; color:#1e3a8a; margin-bottom:12px;">
+                        ℹ️ <b>Criterio del Reporte:</b> Incluye únicamente solicitudes <b>VENTA NUEVA</b> con estatus <b>PROCESADO</b>. El rango de fechas superior filtra por <b>Fecha de Procesado</b>.
+                    </div>
+
+                    <div class="kpi-row">
+                        <div class="kpi-card kpi-total"><span>Ventas Nuevas Procesadas</span><span class="kpi-num" id="rv-kpi-total">0</span></div>
+                        <div class="kpi-card kpi-pend"><span>Ventas Compartidas</span><span class="kpi-num" id="rv-kpi-compartidas">0</span></div>
+                        <div class="kpi-card kpi-disp"><span>Con Vendedor Externo</span><span class="kpi-num" id="rv-kpi-vendedores">0</span></div>
+                        <div class="kpi-card kpi-asig"><span>Con Ejecutivo de Banco</span><span class="kpi-num" id="rv-kpi-ejecutivos">0</span></div>
+                    </div>
+
+                    <div class="filtros-container" style="margin-top:0; align-items:flex-end;">
+                        <div class="form-group" style="margin:0; flex:1.2;">
+                            <label>Agrupar Resumen Por</label>
+                            <select id="rv-filtro-agrupar" onchange="renderizarRelacionVentas()">
+                                <option value="COOPERADOR">Cooperador (Directas / Compartidas / Zona)</option>
+                                <option value="BANCO">Banco (Desglose por Canal)</option>
+                                <option value="VENDEDOR">Vendedores Externos (Caracas)</option>
+                                <option value="EJECUTIVO">Ejecutivos de Banco (Bancaribe / Agencias)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1;">
+                            <label>Canal Comercial</label>
+                            <select id="rv-filtro-canal" onchange="renderizarRelacionVentas()">
+                                <option value="">Todos los Canales</option>
+                                <option value="DIRECTA BANCO">Directa Banco</option>
+                                <option value="DIRECTA COOPERADOR">Directa Cooperador</option>
+                                <option value="COMPARTIDA">Venta Compartida</option>
+                                <option value="VENDEDOR CARACAS">Vendedor Caracas</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1;">
+                            <label>Zona</label>
+                            <select id="rv-filtro-zona" onchange="renderizarRelacionVentas()">
+                                <option value="">Todas las Zonas</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin:0; flex:1.3;">
+                            <label>Buscar</label>
+                            <input type="text" id="rv-filtro-buscar" placeholder="🔍 Serial, Comercio, Cooperador, Ejecutivo..." onkeyup="renderizarRelacionVentas()">
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" onclick="cargarRelacionVentas()" class="btn-principal" style="flex:none; padding:8px 12px; background:#00205b;">↻</button>
+                            <button type="button" onclick="descargarRelacionVentasExcel('resumen')" class="btn-principal" style="flex:none; padding:8px 12px; background:#fe5000;">📥 Excel Resumen</button>
+                            <button type="button" onclick="descargarRelacionVentasExcel('detalle')" class="btn-cpos-directo" style="flex:none; padding:8px 12px;">📥 Excel Detalle</button>
+                        </div>
+                    </div>
+
+                    <h3 style="margin:12px 0 6px; font-size:0.95rem; color:#00205b;">Resumen Agrupado</h3>
+                    <div style="overflow-x:auto; margin-bottom:18px;">
+                        <table>
+                            <thead id="thead-rv-resumen"></thead>
+                            <tbody id="tbody-rv-resumen"><tr><td style="text-align:center;">Sin datos.</td></tr></tbody>
+                        </table>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <h3 style="margin:0; font-size:0.95rem; color:#00205b;">Detalle por Serial (Cruce con Inventario)</h3>
+                        <span id="rv-detalle-contador" style="font-size:0.82rem; font-weight:600; color:#64748b;">0 ventas</span>
+                    </div>
+                    <div style="max-height:460px; overflow:auto; border:1px solid #e2e8f0; border-radius:6px;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Serial</th><th>Fecha Proc.</th><th>Banco</th><th>Comercio / RIF</th>
+                                    <th>Zona</th><th>Canal</th><th>Cooperador</th><th>Cobertura Zona</th>
+                                    <th>Vendedor Ext.</th><th>Ejecutivo Banco</th><th>Tipo Venta</th><th>Historial Inventario</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rv-detalle"><tr><td colspan="12" style="text-align:center;">Haz clic en Relación de Ventas para cargar...</td></tr></tbody>
                         </table>
                     </div>
                 </div>
@@ -1237,7 +1314,7 @@
 
     <script src="app-core.js?v=18"></script>
     <script src="app-solicitudes.js?v=22"></script>
-    <script src="app-operaciones.js?v=18"></script>
+    <script src="app-operaciones.js?v=19"></script>
     <script src="app-parametros.js?v=18"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
