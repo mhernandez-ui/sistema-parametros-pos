@@ -295,13 +295,22 @@ async function cargarSolicitudes() {
     document.getElementById('th-checkbox').style.display = isMaestro ? 'table-cell' : 'none';
     document.getElementById('btn-validar-masivo').style.display = isMaestro ? 'inline-block' : 'none';
     try {
-        const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer", origen, usuario_actual: SESSION.usuario, rol: SESSION.rol }) });
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                accion: "leer",
+                origen,
+                usuario_actual: SESSION.usuario,
+                rol: SESSION.rol,
+                entidad: SESSION.entidad
+            })
+        });
         const data = await response.json();
         if (data.status === "exito") {
             DATA_SOLICITUDES = data.datos.reverse();
             const usuariosSet = [...new Set(DATA_SOLICITUDES.map(item => item.usuario))];
             const selUsu = document.getElementById('filtro-usuario');
-            selUsu.style.display = 'inline-block';
+            selUsu.style.display = (SESSION.rol === 'externo') ? 'none' : 'inline-block';
             selUsu.innerHTML = '<option value="">Todos los Usuarios</option>';
             usuariosSet.forEach(u => selUsu.innerHTML += `<option value="${u}">${u}</option>`);
             aplicarFiltros();
@@ -929,12 +938,10 @@ async function ejecutarOCRAuto(src, tipoDoc) {
             listaFirmas.innerHTML = '';
             let arrayFirmas = [];
 
-            // 1. Detectar tipo de contribuyente en todo el documento (evitando el pie de página genérico)
             const esNoEspecial = /NO\s+ESPECIAL/.test(textoUpper);
             const esEspecial = !esNoEspecial && /(?:TIPO\s*(?:DE\s*)?CONTRIBUYENTE[\s:]*ESPECIAL|CONTRIBUYENTE\s+ESPECIAL)/.test(textoUpper);
             document.getElementById('contribuyente').value = esEspecial ? 'ESPECIAL' : 'ORDINARIO';
 
-            // 2. Detectar el límite horizontal (X) de la columna derecha usando coordenadas de Tesseract
             let lineas = textoPlano.split('\n').map(l => l.trim()).filter(Boolean);
             const tLines = (result.data && Array.isArray(result.data.lines)) ? result.data.lines : [];
 
@@ -959,7 +966,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                     }
                 });
 
-                // Si detectamos la columna derecha, reconstruimos las líneas solo con la columna izquierda
                 if (limiteX !== null) {
                     const corteX = limiteX - 8;
                     const lineasIzq = [];
@@ -976,7 +982,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // 3. Extraer RIF y Nombre / Razón Social
             const regexRif = /\b([JGVE])[\s\-]*(\d{8})[\s\-]*(\d)\b/i;
             const regexRifAlt = /\b([JGVE])[\s\-]*(\d{8,9})\b/i;
             let idxLineaRif = -1;
@@ -989,7 +994,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                     document.getElementById('rif').value = rifEncontrado;
                     document.getElementById('rif').dispatchEvent(new Event('input'));
 
-                    // Formato clásico: el nombre viene en la misma línea a la derecha del RIF
                     let resto = lineas[i]
                         .replace(mRif[0], '')
                         .replace(/(?:RIF|IDENTIFICACI[OÓ]N\s+DEL\s+CONTRIBUYENTE|REGISTRO.*)[\s:]*/ig, '')
@@ -1002,7 +1006,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 }
             }
 
-            // Formato Digital v2.0: el nombre viene en la(s) línea(s) debajo del RIF hasta DOMICILIO FISCAL
             const regexRuidoNombre = /^(?:COMPROBANTE|REGISTRO|SENIAT|SERVICIO NACIONAL|IDENTIFICACI[OÓ]N|FECHA|NRO\.?|UNIDAD|SEDE|GERENCIA|TIPO DE CONTRIBUYENTE|DOMICILIO|DIRECCI[OÓ]N|ÚLTIMA|ULTIMA|\d+[\s\/\-\.]*\d*)/i;
             if (arrayFirmas.length === 0 && idxLineaRif !== -1) {
                 let nombreAcum = [];
@@ -1016,7 +1019,6 @@ async function ejecutarOCRAuto(src, tipoDoc) {
                 if (nombreAcum.length > 0) arrayFirmas.push(nombreAcum.join(' ').replace(/\s+/g, ' ').trim());
             }
 
-            // 4. Extraer Domicilio Fiscal y Firmas Personales
             let estado = "BUSCANDO_DOMICILIO", dir = "";
             const regexFinDireccion = /(ESTE CONTRIBUYENTE|FIRMAS PERSONALES|CONDICI[OÓ]N|DOCUMENTO EMITIDO|NO REQUIERE SELLO|ECONOM[IÍ]A|FINANZAS|FIRMA AUTORIZADA|LA VALIDEZ DE ESTE|SERVICIO NACIONAL|UNIDAD TRIBUTOS|SEDE REGIONAL|RIF DIGITAL|\d{7,}\s*-\s*[A-Z]{2,})/i;
 
@@ -1115,7 +1117,6 @@ function verificarEasterEggs(totalHistorico, cantidadAgregada = 1) {
     const ahora = new Date();
     const hoyKey = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
 
-    // 1. Hitos históricos (soporta cargas múltiples sin saltarse el hito)
     const hitosHist = {
         50:   "🏆 ¡50 solicitudes cargadas! Ya dominas esto con los ojos cerrados.",
         100:  "💯 ¡Centenario! Llevas 100 solicitudes. Te ganaste un café virtual ☕.",
@@ -1136,7 +1137,6 @@ function verificarEasterEggs(totalHistorico, cantidadAgregada = 1) {
         }
     }
 
-    // 2. Racha del día (localStorage por usuario y fecha)
     const keyRacha = `vatc_racha_${usu}_${hoyKey}`;
     const rachaPrev = parseInt(localStorage.getItem(keyRacha) || '0', 10);
     const rachaNueva = rachaPrev + cantidadAgregada;
@@ -1156,17 +1156,16 @@ function verificarEasterEggs(totalHistorico, cantidadAgregada = 1) {
         }
     }
 
-    // 3. Guiños por horario (máximo 1 vez al día por usuario)
-    const dia = ahora.getDay(); // 5 = Viernes
+    const dia = ahora.getDay();
     const mins = ahora.getHours() * 60 + ahora.getMinutes();
 
-    if (mins < 450) { // Antes de las 7:30 AM
+    if (mins < 450) {
         const keyMadruga = `vatc_ee_madruga_${usu}_${hoyKey}`;
         if (!localStorage.getItem(keyMadruga)) {
             localStorage.setItem(keyMadruga, '1');
             mostrarToast("☀️ Al que madruga, el OCR le ayuda. ¡Buen inicio de jornada!", 'info');
         }
-    } else if (dia === 5 && mins >= 990) { // Viernes desde las 4:30 PM
+    } else if (dia === 5 && mins >= 990) {
         const keyViernes = `vatc_ee_viernes_${usu}_${hoyKey}`;
         if (!localStorage.getItem(keyViernes)) {
             localStorage.setItem(keyViernes, '1');
