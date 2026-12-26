@@ -1,424 +1,106 @@
 // ==========================================
-// DESINSTALACIONES Y TCRS
+// DASHBOARD GENERAL Y REPORTERÍA
 // ==========================================
-function extraerRifPlatco(codPlatco) {
-    const limpio = String(codPlatco || "").trim().toUpperCase();
-    if (limpio.length <= 3) return limpio;
-    return limpio.slice(0, -3).replace(/^([A-Z])0/, '$1');
-}
+let DATA_METRICAS = [];
+let REPORTE_RESUMEN_CACHE = [];
+let REPORTE_DETALLE_CACHE = [];
 
-function cargarTiposTCRS(procesadora) {
-    const sel = document.getElementById('tcrs-gestion');
-    sel.innerHTML = '<option value="">Seleccione tipo de solicitud...</option>';
-    const lista = SOLICITUDES_POR_PROCESADORA[procesadora] || [];
-    lista.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item.val;
-        if (item.soloEntrada) { opt.textContent = item.val + " (Solo Entrada)"; opt.dataset.soloEntrada = "1"; }
-        else if (item.requiereEntrada) { opt.textContent = item.val + " (Salida + Entrada)"; opt.dataset.entrada = "1"; }
-        else { opt.textContent = item.val; }
-        sel.appendChild(opt);
-    });
-    const esCredicard = (procesadora === "CREDICARD");
-    document.getElementById('lbl-tcrs-tel').innerText = esCredicard ? "Teléfono de Contacto (Obligatorio Credicard)" : "Teléfono de Contacto (Opcional)";
-    document.getElementById('lbl-tcrs-correo').innerText = esCredicard ? "Correo de Contacto (Obligatorio Credicard)" : "Correo de Contacto (Opcional)";
-    actualizarBotonTCRS();
-}
-
-function actualizarBotonTCRS() {
-    const sel = document.getElementById('tcrs-gestion'), opt = sel.options[sel.selectedIndex], btn = document.getElementById('btn-enviar-tcrs');
-    const esSoloEntrada = opt && opt.dataset.soloEntrada === "1", esCredicard = (BANCO_PARQUE_ACTUAL === "CREDICARD");
-    document.getElementById('grupo-tcrs-motivo').style.display = esSoloEntrada ? "none" : "block";
-    document.getElementById('grupo-tcrs-obs').style.display = esSoloEntrada ? "none" : "block";
-    document.getElementById('grupo-tcrs-contacto').style.display = esSoloEntrada ? "none" : "flex";
-    document.getElementById('tcrs-motivo').required = !esSoloEntrada;
-    document.getElementById('tcrs-telefono').required = !esSoloEntrada && esCredicard;
-    document.getElementById('tcrs-correo').required = !esSoloEntrada && esCredicard;
-
-    if (esSoloEntrada) { btn.innerText = "➡️ Pasar directo a Instalación (Solo Entrada)"; btn.style.background = "#0dcaf0"; btn.style.color = "#000"; }
-    else if (opt && opt.dataset.entrada === "1") { btn.innerText = "💾 Guardar Salida y Pasar a Instalación (Entrada)"; btn.style.background = "#005eb8"; btn.style.color = "#fff"; }
-    else { btn.innerText = "💾 Guardar Desinstalación / Gestión"; btn.style.background = "#00bb31"; btn.style.color = "#fff"; }
-}
-
-document.getElementById('form-consulta-parque').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('btn-consultar-parque'), resBox = document.getElementById('tcrs-resultado-box');
-    btn.innerText = "⏳ Consultando..."; btn.disabled = true; resBox.style.display = 'none';
-    const procesadora = document.getElementById('tcrs-banco-buscar').value;
-    const payload = { accion: "consultar_parque", serial: document.getElementById('tcrs-serial-buscar').value.trim().toUpperCase(), banco: procesadora };
-    try {
-        const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const data = await response.json();
-        if (data.status === "exito") {
-            INFO_PARQUE_ACTUAL = data.datos; BANCO_PARQUE_ACTUAL = procesadora;
-            cargarTiposTCRS(procesadora);
-            document.getElementById('tcrs-archivo-nombre').innerText = data.archivo;
-            let htmlTabla = `<table style="width:100%; border-collapse: collapse; font-size:0.85rem;">`;
-            for (const [key, value] of Object.entries(data.datos)) htmlTabla += `<tr><td style="padding:5px; border-bottom:1px solid #eee; font-weight:bold; width:40%;">${key}</td><td style="padding:5px; border-bottom:1px solid #eee;">${value}</td></tr>`;
-            document.getElementById('tcrs-tabla-datos').innerHTML = htmlTabla + `</table>`;
-            resBox.style.display = 'block';
-        } else { alert("❌ " + data.mensaje); }
-    } catch (e) { alert("Fallo de conexión."); } finally { btn.innerText = "🔍 Consultar Equipo en Parque"; btn.disabled = false; }
-});
-
-function pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite) {
-    limpiarFormularioCarga();
-    document.getElementById('id_tramite_vinculado').value = idTramite || "";
-
-    const tipoNorm = String(tipoGestion || "").toUpperCase();
-    const llevaNuevoSerial = /REEMPLAZO|SUSTITUCI|PR[EÉ]STAMO|CORRECTIVO/.test(tipoNorm);
-
-    const banner = document.getElementById('banner-tramite-vinculado');
-    if (idTramite) {
-        banner.innerHTML = llevaNuevoSerial
-            ? `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial Salida: <b>${serialSalida}</b> → <i>Ingresa el nuevo serial</i>`
-            : `🔗 Trámite Vinculado: <b>${idTramite}</b> (${tipoGestion} - ${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
-    } else {
-        banner.innerHTML = `⚡ Reconexión (Solo Entrada): <b>${tipoGestion}</b> (${BANCO_PARQUE_ACTUAL}) | Serial: <b>${serialSalida}</b>`;
+async function cargarMetricas(esDash = true) {
+    const mesInput = document.getElementById('dash-mes');
+    if (mesInput && !mesInput.value) {
+        const hoy = new Date();
+        mesInput.value = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
     }
-    banner.style.display = 'block';
-
-    const selTipoSol = document.getElementById('tipo_solicitud');
-    if (!Array.from(selTipoSol.options).some(o => o.value === tipoGestion)) {
-        const opt = document.createElement('option'); opt.value = tipoGestion; opt.textContent = tipoGestion;
-        selTipoSol.appendChild(opt);
-    }
-    selTipoSol.value = tipoGestion;
-
-    const serialInput = document.getElementById('serial_base');
-    if (llevaNuevoSerial) {
-        serialInput.value = "";
-        serialInput.placeholder = "Ingresa el NUEVO Serial POS";
-    } else {
-        serialInput.value = serialSalida;
-        const selMod = document.getElementById('modelo');
-        if (modeloSalida) {
-            const matchMod = Array.from(selMod.options).find(o => o.value && modeloSalida.toUpperCase().includes(o.value));
-            if (matchMod) selMod.value = matchMod.value;
-        }
-        if (operadoraSalida) document.getElementById('operadora').value = operadoraSalida;
+    const repDesde = document.getElementById('rep-desde');
+    const repHasta = document.getElementById('rep-hasta');
+    if (repDesde && !repDesde.value) {
+        const hoy = new Date();
+        const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+        repDesde.value = iso;
+        if (repHasta) repHasta.value = iso;
     }
 
-    cambiarVista('carga');
-}
-
-document.getElementById('form-guardar-tcrs').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!INFO_PARQUE_ACTUAL) return alert("Debes consultar un equipo primero.");
-    const selGestion = document.getElementById('tcrs-gestion'), optSel = selGestion.options[selGestion.selectedIndex];
-    const soloEntrada = optSel?.dataset?.soloEntrada === "1", requiereEntrada = optSel?.dataset?.entrada === "1";
-
-    const valObj = (k) => { const fk = Object.keys(INFO_PARQUE_ACTUAL).find(x => x.trim().toLowerCase() === k.toLowerCase()); return fk ? INFO_PARQUE_ACTUAL[fk] : ""; };
-    const isPlatco = (BANCO_PARQUE_ACTUAL === "PLATCO");
-
-    const serialSalida = String(isPlatco ? valObj("SERIAL FISICO") : valObj("SERIAL")).trim().toUpperCase();
-    const modeloSalida = String(isPlatco ? valObj("MODELO SIP") : valObj("MODELO")).trim();
-    const operadoraSalida = document.getElementById('tcrs-operadora').value;
-    const tipoGestion = selGestion.value;
-
-    if (soloEntrada) {
-        document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
-        pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, "");
-        return;
-    }
-
-    const btn = document.getElementById('btn-enviar-tcrs'); btn.innerText = "💾 Guardando..."; btn.disabled = true;
-    const codPlatco = valObj("COD_PLATCO");
-    const payload = {
-        accion: "guardar_tcrs", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, procesadora: BANCO_PARQUE_ACTUAL,
-        banco: isPlatco ? valObj("ADQUIRIENTE PLATCO") : valObj("NOMBRE_BANCO"),
-        modelo: modeloSalida, operadora: operadoraSalida, serialSalida: serialSalida,
-        razonSocial: isPlatco ? valObj("NOMBRE COMERCIO") : valObj("NOMBRE_AFILIADO"),
-        afiliacion: isPlatco ? codPlatco : valObj("CODIGO_AFILIADO"),
-        terminal: isPlatco ? "" : valObj("NUMPOS"),
-        rif: isPlatco ? extraerRifPlatco(codPlatco) : valObj("RIF_AFILIADO"),
-        tipoGestion: tipoGestion, motivo: document.getElementById('tcrs-motivo').value,
-        observaciones: document.getElementById('tcrs-observaciones').value.trim(),
-        telefono: document.getElementById('tcrs-telefono').value.replace(/\D/g, ''),
-        correo: document.getElementById('tcrs-correo').value.trim()
-    };
-
     try {
-        const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const data = await response.json();
-        if (data.status === "exito") {
-            const idTramite = data.id_tramite || "";
-            document.getElementById('form-guardar-tcrs').reset(); document.getElementById('tcrs-resultado-box').style.display = 'none'; document.getElementById('tcrs-serial-buscar').value = "";
-            if (requiereEntrada) {
-                alert(`✅ Salida registrada (${idTramite}).\n\nAhora carga los datos y recaudos del cliente entrante en Nueva Instalación.`);
-                pasarANuevaInstalacion(tipoGestion, serialSalida, modeloSalida, operadoraSalida, idTramite);
-            } else alert(`✅ Gestión guardada con éxito (${idTramite}).`);
-        } else alert(data.mensaje);
-    } catch (e) { alert("Fallo de conexión."); } finally { actualizarBotonTCRS(); btn.disabled = false; }
-});
-
-// ==========================================
-// ADMINISTRACIÓN, EJECUTIVOS Y LOGS DE AUDITORÍA
-// ==========================================
-async function cargarAdmin() {
-    const tbody = document.getElementById('tbody-admin-usuarios');
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Cargando... ⏳</td></tr>';
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_admin" }) });
-        const data = await res.json();
-        if (data.status === "exito") {
-            DATA_USUARIOS_ADMIN = data.usuarios || [];
-            DATA_EJECUTIVOS = data.ejecutivos || [];
-            poblarSelectorTiposVenta(data.tipos_venta);
-            renderizarAdminUsuarios();
-            renderizarAdminTipos();
-            renderizarAdminEjecutivos();
-            poblarSelectoresEjecutivos();
-        }
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="4" style="color:red; text-align:center;">Error al cargar.</td></tr>'; }
-    cargarLogs();
-}
-
-function renderizarAdminEjecutivos() {
-    const tbody = document.getElementById('tbody-admin-ejecutivos');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    if (DATA_EJECUTIVOS.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No hay ejecutivos registrados.</td></tr>';
-        return;
-    }
-    DATA_EJECUTIVOS.forEach(e => {
-        const color = e.estatus === 'ACTIVO' ? '#00bb31' : '#dc2626';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td><b>${e.nombre}</b></td><td>${e.tipo}</td><td>${e.ubicacion}</td><td><span style="color:${color}; font-weight:bold;">${e.estatus}</span></td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="abrirModalEjecutivo('${e.id}')">✏️ Editar</button></td>`;
-        tbody.appendChild(tr);
-    });
-}
-
-function abrirModalEjecutivo(idEj) {
-    document.getElementById('form-ejecutivo').reset();
-    if (idEj) {
-        const e = DATA_EJECUTIVOS.find(x => x.id === idEj);
-        if (!e) return;
-        document.getElementById('titulo-modal-ejecutivo').innerText = "✏️ Editar Ejecutivo";
-        document.getElementById('ej_id').value = e.id;
-        document.getElementById('ej_nombre').value = e.nombre;
-        document.getElementById('ej_tipo').value = e.tipo;
-        document.getElementById('ej_ubicacion').value = e.ubicacion;
-        document.getElementById('ej_estatus').value = e.estatus;
-    } else {
-        document.getElementById('titulo-modal-ejecutivo').innerText = "➕ Nuevo Ejecutivo / Vendedor";
-        document.getElementById('ej_id').value = "";
-    }
-    document.getElementById('modal-ejecutivo').style.display = 'flex';
-}
-
-document.getElementById('form-ejecutivo').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('btn-guardar-ejecutivo'); btn.innerText = "Guardando..."; btn.disabled = true;
-    const payload = {
-        accion: "guardar_ejecutivo", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol,
-        id: document.getElementById('ej_id').value,
-        nombre: document.getElementById('ej_nombre').value.trim(),
-        tipo: document.getElementById('ej_tipo').value,
-        ubicacion: document.getElementById('ej_ubicacion').value.trim(),
-        estatus: document.getElementById('ej_estatus').value
-    };
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const data = await res.json();
-        if (data.status === "exito") {
-            DATA_EJECUTIVOS = data.ejecutivos || [];
-            renderizarAdminEjecutivos();
-            poblarSelectoresEjecutivos();
-            document.getElementById('modal-ejecutivo').style.display = 'none';
-            alert("✅ Ejecutivo guardado correctamente.");
-        } else alert("Error: " + data.mensaje);
-    } catch (err) { alert("Error de conexión."); }
-    btn.innerText = "💾 Guardar"; btn.disabled = false;
-});
-
-async function cargarLogs() {
-    const tbody = document.getElementById('tbody-admin-logs');
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Cargando auditoría... ⏳</td></tr>';
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_logs" }) });
-        const data = await res.json();
-        if (data.status === "exito") { DATA_LOGS = data.datos || []; renderizarLogs(); }
-        else tbody.innerHTML = `<tr><td colspan="7" style="color:red; text-align:center;">${data.mensaje}</td></tr>`;
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="7" style="color:red; text-align:center;">Error al cargar logs.</td></tr>'; }
-}
-
-function renderizarLogs() {
-    const txt = (document.getElementById('log-filtro-buscar').value || '').toLowerCase();
-    const mod = document.getElementById('log-filtro-modulo').value;
-    const filtrados = DATA_LOGS.filter(l => {
-        const mTxt = !txt || l.usuario.toLowerCase().includes(txt) || l.accion.toLowerCase().includes(txt) || l.referencia.toLowerCase().includes(txt) || l.detalle.toLowerCase().includes(txt);
-        const mMod = !mod || l.modulo.toUpperCase() === mod;
-        return mTxt && mMod;
-    });
-
-    const tbody = document.getElementById('tbody-admin-logs'); tbody.innerHTML = '';
-    if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sin registros de actividad.</td></tr>'; return; }
-    filtrados.slice(0, 200).forEach(l => {
-        const colorAccion = l.accion.includes('FALLIDO') || l.accion.includes('ELIMINAR') ? '#dc2626' : '#005eb8';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${l.fecha}</td><td><b>${l.usuario}</b></td><td>${l.rol}</td><td>${l.modulo}</td><td style="color:${colorAccion}; font-weight:bold;">${l.accion}</td><td>${l.referencia}</td><td style="font-size:0.8rem;">${l.detalle}</td>`;
-        tbody.appendChild(tr);
-    });
-}
-
-function renderizarAdminUsuarios() {
-    const tbody = document.getElementById('tbody-admin-usuarios'); tbody.innerHTML = '';
-    DATA_USUARIOS_ADMIN.forEach(u => {
-        const esMismo = (u.usuario.toLowerCase() === SESSION.usuario.toLowerCase());
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td><b>${u.usuario}</b></td><td>${u.rol}</td><td style="font-size:0.78rem;">${u.permisos.join(', ')}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="abrirModalUsuario('${u.usuario}')">✏️ Editar</button>${esMismo ? '' : `<button class="btn-tabla btn-eliminar-registro" onclick="eliminarUsuarioAdmin('${u.usuario}')">🗑️</button>`}</td>`;
-        tbody.appendChild(tr);
-    });
-}
-
-function abrirModalUsuario(username) {
-    document.getElementById('form-usuario').reset();
-    const inputUser = document.getElementById('adm_user'), hint = document.getElementById('adm-pass-hint');
-    if (username) {
-        const u = DATA_USUARIOS_ADMIN.find(x => x.usuario === username); if (!u) return;
-        document.getElementById('titulo-modal-usuario').innerText = `✏️ Editar Usuario: ${u.usuario}`;
-        inputUser.value = u.usuario; inputUser.readOnly = true; document.getElementById('adm_rol').value = u.rol;
-        hint.innerText = "(déjalo vacío para mantener la actual)";
-        document.querySelectorAll('.chk-perm').forEach(chk => { chk.checked = u.permisos.includes(chk.value); });
-    } else {
-        document.getElementById('titulo-modal-usuario').innerText = "➕ Nuevo Usuario";
-        inputUser.readOnly = false; hint.innerText = "(obligatoria)";
-        document.querySelectorAll('.chk-perm').forEach(chk => { chk.checked = ["dashboard", "carga", "consulta", "tcrs", "inventario"].includes(chk.value); });
-    }
-    document.getElementById('modal-usuario').style.display = 'flex';
-}
-
-document.getElementById('form-usuario').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById('btn-guardar-usuario'); btn.innerText = "Guardando..."; btn.disabled = true;
-    const payload = {
-        accion: "guardar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol,
-        usuario: document.getElementById('adm_user').value.trim(), clave: document.getElementById('adm_pass').value.trim(),
-        rol: document.getElementById('adm_rol').value, permisos: Array.from(document.querySelectorAll('.chk-perm:checked')).map(c => c.value)
-    };
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const data = await res.json();
-        if (data.status === "exito") { alert(`✅ Usuario ${data.modo} con éxito.`); document.getElementById('modal-usuario').style.display = 'none'; cargarAdmin(); } else alert("Error: " + data.mensaje);
-    } catch (err) { alert("Error de conexión."); }
-    btn.innerText = "💾 Guardar Usuario"; btn.disabled = false;
-});
-
-async function eliminarUsuarioAdmin(username) {
-    if (!confirm(`¿Eliminar al usuario "${username}"?`)) return;
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "eliminar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, usuario: username }) });
-        const data = await res.json();
-        if (data.status === "exito") { alert("Usuario eliminado."); cargarAdmin(); } else alert("Error: " + data.mensaje);
-    } catch (err) { alert("Error de conexión."); }
-}
-
-function renderizarAdminTipos() {
-    const cont = document.getElementById('admin-lista-tipos'); cont.innerHTML = '';
-    TIPOS_VENTA_ACTIVOS.forEach((tipo, idx) => { const span = document.createElement('span'); span.className = 'chip-tipo'; span.innerHTML = `${tipo} <button type="button" onclick="quitarTipoVentaLocal(${idx})">×</button>`; cont.appendChild(span); });
-}
-function agregarTipoVentaLocal() {
-    const input = document.getElementById('admin-nuevo-tipo'), val = input.value.trim().toUpperCase();
-    if (val && !TIPOS_VENTA_ACTIVOS.includes(val)) TIPOS_VENTA_ACTIVOS.push(val);
-    input.value = ''; renderizarAdminTipos();
-}
-function quitarTipoVentaLocal(idx) { TIPOS_VENTA_ACTIVOS.splice(idx, 1); renderizarAdminTipos(); }
-async function guardarTiposVentaBackend() {
-    const btn = document.getElementById('btn-guardar-tipos'); btn.innerText = "Guardando..."; btn.disabled = true;
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "guardar_tipos_venta", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, tipos_venta: TIPOS_VENTA_ACTIVOS }) });
-        const data = await res.json();
-        if (data.status === "exito") { poblarSelectorTiposVenta(data.tipos_venta); alert("✅ Tipos de Venta actualizados."); cargarLogs(); } else alert("Error: " + data.mensaje);
-    } catch (e) { alert("Error de conexión."); }
-    btn.innerText = "💾 Guardar Tipos de Venta"; btn.disabled = false;
-}
-
-// ==========================================
-// DASHBOARD Y REPORTERÍA
-// ==========================================
-let REPORTE_DETALLE_ACTUAL = [];
-let REPORTE_RESUMEN_ACTUAL = [];
-
-function obtenerProcesadora(banco) { const b = String(banco || '').toUpperCase(); return (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD'; }
-function normalizarNombreBanco(banco) {
-    const b = String(banco || '').toUpperCase().trim();
-    if (b.includes('MI BANCO') || b === 'R4') return 'R4';
-    if (b.includes('VENEZUELA')) return 'Venezuela';
-    if (b.includes('BANCARIBE')) return 'Bancaribe';
-    if (b.includes('EXTERIOR')) return 'Exterior';
-    if (b.includes('DEL SUR') || b.includes('DELSUR')) return 'Del Sur';
-    if (b.includes('ACTIVO')) return 'Activo';
-    if (b.includes('CARONI') || b.includes('CARONÍ')) return 'Caroní';
-    if (b.includes('BANCRECER')) return 'Bancrecer';
-    if (b.includes('BANPLUS')) return 'Banplus';
-    if (b.includes('PLAZA')) return 'Plaza';
-    if (b.includes('MERCANTIL')) return 'Mercantil';
-    if (b.includes('PROVINCIAL')) return 'Provincial';
-    if (b.includes('BANESCO')) return 'Banesco';
-    if (b.includes('BNC')) return 'BNC';
-    return banco || 'Sin Banco';
-}
-function parsearFechaDMY(fechaStr) { const m = String(fechaStr || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)) : null; }
-
-async function cargarMetricas(paraDashboard) {
-    try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_metricas" }) });
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "leer_metricas", usuario_actual: SESSION.usuario, rol: SESSION.rol })
+        });
         const data = await res.json();
         if (data.status === "exito") {
             DATA_METRICAS = data.datos || [];
             poblarFiltroTiposReporte();
-            if (paraDashboard) renderizarDashboard();
-            actualizarReportes();
+            if (esDash) renderizarDashboard();
+            else actualizarReportes();
         }
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error("Error cargando métricas:", e); }
 }
 
-function renderizarTablaDash(containerId, conteoObj, total) {
-    const cont = document.getElementById(containerId), entries = Object.entries(conteoObj).sort((a, b) => b[1] - a[1]);
-    if (entries.length === 0) { cont.innerHTML = '<p style="color:#64748b; font-size:0.85rem;">Sin datos en este mes.</p>'; return; }
-    let html = '<table style="margin:0;"><tbody>';
-    entries.forEach(([clave, cant]) => {
-        const pct = total > 0 ? Math.round((cant / total) * 100) : 0;
-        html += `<tr><td style="border:none; padding:5px 0;"><div style="display:flex; justify-content:space-between; font-size:0.85rem;"><b>${clave || 'Sin asignar'}</b><span>${cant} (${pct}%)</span></div><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;"></div></div></td></tr>`;
-    });
-    cont.innerHTML = html + '</tbody></table>';
+function parseFechaDDMMYYYY(str) {
+    const m = String(str || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!m) return null;
+    return new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10));
 }
 
 function renderizarDashboard() {
-    const mesVal = document.getElementById('dash-mes').value; if (!mesVal) return;
-    const [anioSel, mesSel] = mesVal.split('-').map(Number);
-    const delMes = DATA_METRICAS.filter(r => {
-        if (r.fuente === 'DESINSTALACIONES') return false;
-        const d = parsearFechaDMY(r.fecha);
-        return d && d.getFullYear() === anioSel && (d.getMonth() + 1) === mesSel;
+    const mesVal = document.getElementById('dash-mes')?.value || '';
+    const [anioSel, mesSel] = mesVal ? mesVal.split('-').map(Number) : [0, 0];
+
+    const filtrados = DATA_METRICAS.filter(r => {
+        const f = parseFechaDDMMYYYY(r.fecha);
+        if (!f) return false;
+        return !anioSel || (f.getFullYear() === anioSel && (f.getMonth() + 1) === mesSel);
     });
-    const total = delMes.length, proc = delMes.filter(r => r.estatus === 'VALIDADO').length;
-    document.getElementById('dash-kpi-total').innerText = total; document.getElementById('dash-kpi-proc').innerText = proc; document.getElementById('dash-kpi-pend').innerText = total - proc;
-    const porUsu = {}, porBanco = {}, porProc = { CREDICARD: 0, PLATCO: 0 }, porMod = {};
-    delMes.forEach(r => {
-        porUsu[r.usuario || 'SIN USUARIO'] = (porUsu[r.usuario || 'SIN USUARIO'] || 0) + 1;
-        const b = normalizarNombreBanco(r.banco); porBanco[b] = (porBanco[b] || 0) + 1;
-        const p = obtenerProcesadora(r.banco); porProc[p] = (porProc[p] || 0) + 1;
-        const m = r.modelo || 'SIN MODELO'; porMod[m] = (porMod[m] || 0) + 1;
-    });
-    renderizarTablaDash('dash-por-usuario', porUsu, total); renderizarTablaDash('dash-por-banco', porBanco, total);
-    renderizarTablaDash('dash-por-procesadora', porProc, total); renderizarTablaDash('dash-por-modelo', porMod, total);
+
+    const total = filtrados.length;
+    const proc = filtrados.filter(r => r.estatus === 'VALIDADO').length;
+    const pend = total - proc;
+
+    document.getElementById('dash-kpi-total').innerText = total;
+    document.getElementById('dash-kpi-proc').innerText = proc;
+    document.getElementById('dash-kpi-pend').innerText = pend;
+
+    const agrupar = (campoFn) => {
+        const mapa = {};
+        filtrados.forEach(r => {
+            const k = campoFn(r) || 'SIN ESPECIFICAR';
+            mapa[k] = (mapa[k] || 0) + 1;
+        });
+        return Object.entries(mapa).sort((a, b) => b[1] - a[1]);
+    };
+
+    const renderBarras = (idCont, lista) => {
+        const cont = document.getElementById(idCont);
+        if (!cont) return;
+        if (lista.length === 0) { cont.innerHTML = '<p style="color:#64748b; font-size:0.85rem;">Sin registros en este mes.</p>'; return; }
+        const max = lista[0][1] || 1;
+        cont.innerHTML = lista.slice(0, 10).map(([k, v]) => `
+            <div style="margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:2px;">
+                    <span style="font-weight:600; color:#1e293b;">${k}</span>
+                    <span style="font-weight:700; color:#005eb8;">${v}</span>
+                </div>
+                <div style="background:#e2e8f0; height:7px; border-radius:4px; overflow:hidden;">
+                    <div style="background:#005eb8; width:${Math.round((v / max) * 100)}%; height:100%;"></div>
+                </div>
+            </div>`).join('');
+    };
+
+    renderBarras('dash-por-usuario', agrupar(r => r.usuario));
+    renderBarras('dash-por-banco', agrupar(r => r.banco));
+    renderBarras('dash-por-procesadora', agrupar(r => {
+        const b = String(r.banco || '').toUpperCase();
+        return (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD';
+    }));
+    renderBarras('dash-por-modelo', agrupar(r => r.modelo));
 }
 
 function cambiarTabReporte(tab) {
-    const esDetalle = (tab === 'detalle');
-    document.getElementById('panel-rep-whatsapp').style.display = esDetalle ? 'none' : 'block';
-    document.getElementById('panel-rep-detalle').style.display = esDetalle ? 'block' : 'none';
-    document.getElementById('tab-rep-whatsapp').className = esDetalle ? 'btn-secundario' : 'btn-principal';
-    document.getElementById('tab-rep-detalle').className = esDetalle ? 'btn-principal' : 'btn-secundario';
-    if (esDetalle) generarReporteDetalle();
-}
-
-function actualizarReportes() {
-    generarReporteWhatsApp();
-    generarReporteDetalle();
+    const esDet = (tab === 'detalle');
+    document.getElementById('panel-rep-whatsapp').style.display = esDet ? 'none' : 'block';
+    document.getElementById('panel-rep-detalle').style.display = esDet ? 'block' : 'none';
+    document.getElementById('tab-rep-whatsapp').className = esDet ? 'btn-secundario' : 'btn-principal';
+    document.getElementById('tab-rep-detalle').className = esDet ? 'btn-principal' : 'btn-secundario';
+    actualizarReportes();
 }
 
 function poblarFiltroTiposReporte() {
@@ -431,270 +113,357 @@ function poblarFiltroTiposReporte() {
     if (tipos.includes(prev)) sel.value = prev;
 }
 
-function generarReporteWhatsApp() {
-    const desdeStr = document.getElementById('rep-desde').value, hastaStr = document.getElementById('rep-hasta').value;
-    const procSel = document.getElementById('rep-procesadora').value, bancoSel = document.getElementById('rep-banco').value;
-    if (!desdeStr || !hastaStr) return;
-    const [y1, m1, d1] = desdeStr.split('-').map(Number), [y2, m2, d2] = hastaStr.split('-').map(Number);
-    const fDesde = new Date(y1, m1 - 1, d1), fHasta = new Date(y2, m2 - 1, d2);
-    const filtrarBase = (r) => {
-        if (r.fuente === 'DESINSTALACIONES') return false;
-        if (procSel !== 'TODAS' && obtenerProcesadora(r.banco) !== procSel) return false;
-        if (bancoSel && !r.banco.includes(bancoSel) && normalizarNombreBanco(r.banco).toUpperCase() !== bancoSel) return false;
+function obtenerDatosFiltradosReporte() {
+    const desdeStr = document.getElementById('rep-desde')?.value || '';
+    const hastaStr = document.getElementById('rep-hasta')?.value || '';
+    const proc = document.getElementById('rep-procesadora')?.value || 'TODAS';
+    const banco = document.getElementById('rep-banco')?.value || '';
+
+    const dDesde = desdeStr ? new Date(desdeStr + 'T00:00:00') : null;
+    const dHasta = hastaStr ? new Date(hastaStr + 'T23:59:59') : null;
+
+    return DATA_METRICAS.filter(r => {
+        const f = parseFechaDDMMYYYY(r.fecha);
+        if (!f) return false;
+        if (dDesde && f < dDesde) return false;
+        if (dHasta && f > dHasta) return false;
+        const b = String(r.banco || '').toUpperCase();
+        const pReg = (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD';
+        if (proc !== 'TODAS' && pReg !== proc) return false;
+        if (banco && !b.includes(banco)) return false;
         return true;
-    };
-    const enRango = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d >= fDesde && d <= fHasta && filtrarBase(r); });
-    const enMes = DATA_METRICAS.filter(r => { const d = parsearFechaDMY(r.fecha); return d && d.getFullYear() === y2 && (d.getMonth() + 1) === m2 && filtrarBase(r); });
-    const bancosReg = procSel === 'PLATCO' ? ['Mercantil', 'Provincial'] : ['Bancaribe', 'Exterior', 'Del Sur', 'Activo', 'Caroní', 'Bancrecer', 'Banplus', 'R4', 'Venezuela', 'Plaza'];
-    const cooperadoresBase = ['Megapos', 'Megapos Llanos', 'Servinet', 'Punto Pago', 'Punt Pago', 'Punto Pos', 'Tu punto +', 'Mbpos'];
-    const regConteo = {}, espConteo = {}, asigConteo = {}, coopConteo = {};
-    bancosReg.forEach(b => { regConteo[b] = 0; espConteo[b] = 0; asigConteo[b] = 0; });
-    cooperadoresBase.forEach(c => { coopConteo[c] = { total: 0, bancos: {} }; });
-    let totalReg = 0, totalCoop = 0, totalEsp = 0, totalAsig = 0;
-    enRango.forEach(r => {
-        const bancoNorm = normalizarNombreBanco(r.banco), tipoV = (r.tipo_venta || 'PROCESO REGULAR').toUpperCase(), orig = (r.origen || '').toUpperCase();
-        if (tipoV.includes('ASIGNACION') || tipoV.includes('ASIGNACIÓN')) { asigConteo[bancoNorm] = (asigConteo[bancoNorm] || 0) + 1; totalAsig++; }
-        else if (orig.includes('COOPERADOR')) {
-            const nombreCoopRaw = orig.replace(/COOPERADOR\s*[-:]?\s*/i, '').trim() || 'Otros Cooperadores';
-            const coopMatch = cooperadoresBase.find(c => c.toUpperCase() === nombreCoopRaw.toUpperCase()) || nombreCoopRaw;
-            if (!coopConteo[coopMatch]) coopConteo[coopMatch] = { total: 0, bancos: {} };
-            coopConteo[coopMatch].total++; coopConteo[coopMatch].bancos[bancoNorm] = (coopConteo[coopMatch].bancos[bancoNorm] || 0) + 1; totalCoop++;
-        } else if (tipoV.includes('ESPECIAL')) { espConteo[bancoNorm] = (espConteo[bancoNorm] || 0) + 1; totalEsp++; }
-        else { regConteo[bancoNorm] = (regConteo[bancoNorm] || 0) + 1; totalReg++; }
     });
-    const totalVentasDia = totalReg + totalCoop + totalEsp;
-    const totalVentasMes = enMes.filter(r => !(r.tipo_venta || '').includes('ASIGNAC')).length;
-    const fechaLabel = (desdeStr === hastaStr) ? `${String(d2).padStart(2,'0')}/${String(m2).padStart(2,'0')}/${y2}` : `${String(d1).padStart(2,'0')}/${String(m1).padStart(2,'0')}/${y1} al ${String(d2).padStart(2,'0')}/${String(m2).padStart(2,'0')}/${y2}`;
-    let txt = `RESUMEN BANCOS ${procSel}\n${fechaLabel}\nTOTAL VENTAS DEL DÍA: ${totalVentasDia}\nTOTAL VENTAS DEL MES: ${totalVentasMes}\nTOTAL ASIGNACIONES: ${totalAsig}\n_____________________________\n\nProceso Regular\n`;
-    Object.entries(regConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-    txt += `Total ventas proceso regular: ${totalReg}\n______________________________\nCooperadores\n`;
-    Object.entries(coopConteo).forEach(([coop, info]) => { txt += info.total > 0 ? `${coop}: ${info.total} (${Object.entries(info.bancos).map(([b, c]) => `${c} ${b}`).join(' y ')})\n` : `${coop}: 0\n`; });
-    txt += `Total ventas Cooperadores: ${totalCoop}\n________________________________\n\nProceso Especial\n`;
-    Object.entries(espConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-    txt += `Total ventas proceso especial: ${totalEsp}\n________________________________\n\nAsignaciones\n`;
-    Object.entries(asigConteo).forEach(([b, c]) => { txt += `${b}: ${c}\n`; });
-    txt += `Total asignaciones: ${totalAsig}`;
-    document.getElementById('reporte-preview').textContent = txt;
+}
+
+function actualizarReportes() {
+    generarReporteWhatsApp();
+    generarReporteDetalle();
+}
+
+function generarReporteWhatsApp() {
+    const box = document.getElementById('reporte-preview');
+    if (!box) return;
+    const datos = obtenerDatosFiltradosReporte();
+    const desde = document.getElementById('rep-desde')?.value || '';
+    const hasta = document.getElementById('rep-hasta')?.value || '';
+    const proc = document.getElementById('rep-procesadora')?.value || 'TODAS';
+
+    if (datos.length === 0) {
+        box.innerText = "No hay solicitudes registradas en el rango seleccionado.";
+        return;
+    }
+
+    const porBanco = {};
+    datos.forEach(r => {
+        const b = r.banco || 'SIN BANCO';
+        porBanco[b] = (porBanco[b] || 0) + 1;
+    });
+
+    let txt = `📊 *REPORTE OPERATIVO POS - VATC*\n`;
+    txt += `📅 Período: ${desde} al ${hasta}\n`;
+    txt += `🏦 Procesadora: ${proc}\n`;
+    txt += `📦 Total Solicitudes: *${datos.length}*\n\n`;
+    txt += `*Desglose por Banco:*\n`;
+    Object.entries(porBanco).sort((a, b) => b[1] - a[1]).forEach(([b, c]) => {
+        txt += `• ${b}: *${c}*\n`;
+    });
+
+    box.innerText = txt;
 }
 
 function copiarReporteWhatsApp() {
-    navigator.clipboard.writeText(document.getElementById('reporte-preview').textContent).then(() => {
-        const btn = document.getElementById('btn-copiar-reporte'), orig = btn.innerHTML;
-        btn.innerHTML = "✅ ¡Reporte Copiado!"; setTimeout(() => { btn.innerHTML = orig; }, 2000);
+    const txt = document.getElementById('reporte-preview')?.innerText || '';
+    if (!txt) return;
+    navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.getElementById('btn-copiar-reporte');
+        const orig = btn.innerText;
+        btn.innerText = "✅ ¡Copiado!";
+        setTimeout(() => { btn.innerText = orig; }, 1800);
     });
 }
 
 function generarReporteDetalle() {
-    const desdeStr = document.getElementById('rep-desde').value;
-    const hastaStr = document.getElementById('rep-hasta').value;
-    const procSel = document.getElementById('rep-procesadora').value;
-    const bancoSel = document.getElementById('rep-banco').value;
     const tipoSel = document.getElementById('rep-tipo-solicitud')?.value || '';
     const agruparBanco = document.getElementById('rep-agrupar-banco')?.checked || false;
-    if (!desdeStr || !hastaStr) return;
+    let datos = obtenerDatosFiltradosReporte();
+    if (tipoSel) datos = datos.filter(r => r.tipo_solicitud === tipoSel);
 
-    const [y1, m1, d1] = desdeStr.split('-').map(Number);
-    const [y2, m2, d2] = hastaStr.split('-').map(Number);
-    const fDesde = new Date(y1, m1 - 1, d1), fHasta = new Date(y2, m2 - 1, d2);
+    REPORTE_DETALLE_CACHE = datos;
+    const cont = document.getElementById('rep-detalle-contador');
+    if (cont) cont.innerText = `${datos.length} registro(s)`;
 
-    REPORTE_DETALLE_ACTUAL = DATA_METRICAS.filter(r => {
-        const d = parsearFechaDMY(r.fecha);
-        if (!d || d < fDesde || d > fHasta) return false;
-        if (procSel !== 'TODAS' && obtenerProcesadora(r.banco) !== procSel) return false;
-        if (bancoSel && !r.banco.includes(bancoSel) && normalizarNombreBanco(r.banco).toUpperCase() !== bancoSel) return false;
-        if (tipoSel && r.tipo_solicitud !== tipoSel) return false;
-        return true;
+    const mapa = {};
+    datos.forEach(r => {
+        const k = agruparBanco ? `${r.tipo_solicitud}||${r.banco}` : r.tipo_solicitud;
+        if (!mapa[k]) mapa[k] = { tipo: r.tipo_solicitud, banco: r.banco, total: 0, validados: 0, pendientes: 0 };
+        mapa[k].total++;
+        if (r.estatus === 'VALIDADO') mapa[k].validados++;
+        else mapa[k].pendientes++;
     });
 
-    // 1. Resumen Agrupado
-    const mapa = new Map();
-    REPORTE_DETALLE_ACTUAL.forEach(r => {
-        const bancoNorm = normalizarNombreBanco(r.banco);
-        const esInstalacion = (r.fuente !== 'DESINSTALACIONES');
-        const tipoVenta = esInstalacion ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
-        const clave = agruparBanco ? `${bancoNorm}||${r.tipo_solicitud}||${tipoVenta}` : `${r.tipo_solicitud}||${tipoVenta}`;
-        if (!mapa.has(clave)) {
-            mapa.set(clave, { banco: bancoNorm, tipo_solicitud: r.tipo_solicitud, tipo_venta: tipoVenta, cantidad: 0 });
-        }
-        mapa.get(clave).cantidad++;
-    });
-
-    REPORTE_RESUMEN_ACTUAL = Array.from(mapa.values()).sort((a, b) =>
-        agruparBanco
-            ? (a.banco.localeCompare(b.banco) || a.tipo_solicitud.localeCompare(b.tipo_solicitud) || a.tipo_venta.localeCompare(b.tipo_venta))
-            : (a.tipo_solicitud.localeCompare(b.tipo_solicitud) || a.tipo_venta.localeCompare(b.tipo_venta))
-    );
-
+    REPORTE_RESUMEN_CACHE = Object.values(mapa).sort((a, b) => b.total - a.total);
     const theadRes = document.getElementById('thead-rep-resumen');
     const tbodyRes = document.getElementById('tbody-rep-resumen');
     if (theadRes && tbodyRes) {
         theadRes.innerHTML = agruparBanco
-            ? '<tr><th>Banco</th><th>Tipo de Solicitud</th><th>Tipo de Venta</th><th style="text-align:right;">Cantidad</th></tr>'
-            : '<tr><th>Tipo de Solicitud</th><th>Tipo de Venta</th><th style="text-align:right;">Cantidad</th></tr>';
+            ? '<tr><th>Tipo de Solicitud</th><th>Banco</th><th>Total</th><th>Validados</th><th>Pendientes</th></tr>'
+            : '<tr><th>Tipo de Solicitud</th><th>Total</th><th>Validados</th><th>Pendientes</th></tr>';
 
-        if (REPORTE_RESUMEN_ACTUAL.length === 0) {
-            tbodyRes.innerHTML = `<tr><td colspan="${agruparBanco ? 4 : 3}" style="text-align:center;">Sin registros en este rango.</td></tr>`;
-        } else {
-            let htmlRes = '';
-            REPORTE_RESUMEN_ACTUAL.forEach(row => {
-                htmlRes += agruparBanco
-                    ? `<tr><td><b>${row.banco}</b></td><td>${row.tipo_solicitud}</td><td>${row.tipo_venta}</td><td style="text-align:right; font-weight:700;">${row.cantidad}</td></tr>`
-                    : `<tr><td><b>${row.tipo_solicitud}</b></td><td>${row.tipo_venta}</td><td style="text-align:right; font-weight:700;">${row.cantidad}</td></tr>`;
-            });
-            htmlRes += `<tr style="background:#f1f5f9; font-weight:700;"><td colspan="${agruparBanco ? 3 : 2}">TOTAL GENERAL</td><td style="text-align:right;">${REPORTE_DETALLE_ACTUAL.length}</td></tr>`;
-            tbodyRes.innerHTML = htmlRes;
-        }
+        tbodyRes.innerHTML = REPORTE_RESUMEN_CACHE.length === 0
+            ? '<tr><td colspan="5" style="text-align:center;">Sin datos.</td></tr>'
+            : REPORTE_RESUMEN_CACHE.map(r => agruparBanco
+                ? `<tr><td><b>${r.tipo}</b></td><td>${r.banco}</td><td><b>${r.total}</b></td><td style="color:#00bb31;">${r.validados}</td><td style="color:#d97706;">${r.pendientes}</td></tr>`
+                : `<tr><td><b>${r.tipo}</b></td><td><b>${r.total}</b></td><td style="color:#00bb31;">${r.validados}</td><td style="color:#d97706;">${r.pendientes}</td></tr>`
+            ).join('');
     }
 
-    // 2. Tabla de Detalle
-    const contEl = document.getElementById('rep-detalle-contador');
     const tbodyDet = document.getElementById('tbody-rep-detalle');
-    if (contEl) contEl.innerText = `${REPORTE_DETALLE_ACTUAL.length} registro(s)`;
-    if (!tbodyDet) return;
-
-    if (REPORTE_DETALLE_ACTUAL.length === 0) {
-        tbodyDet.innerHTML = '<tr><td colspan="12" style="text-align:center;">No hay solicitudes que coincidan con los filtros.</td></tr>';
-        return;
+    if (tbodyDet) {
+        tbodyDet.innerHTML = datos.length === 0
+            ? '<tr><td colspan="12" style="text-align:center;">Sin datos.</td></tr>'
+            : datos.map(r => `
+                <tr>
+                    <td>${r.fecha}</td><td>${r.fuente}</td><td>${r.tipo_solicitud}</td><td>${r.tipo_venta}</td>
+                    <td>${r.banco}</td><td>${r.comercio}</td><td>${r.rif}</td><td>${r.afiliado}</td>
+                    <td>${r.terminal || '—'}</td><td><b>${r.serial}</b></td><td>${r.usuario}</td><td>${r.estatus}</td>
+                </tr>`).join('');
     }
-
-    tbodyDet.innerHTML = REPORTE_DETALLE_ACTUAL.map(r => {
-        const tipoVenta = (r.fuente !== 'DESINSTALACIONES') ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
-        return `<tr><td>${r.fecha}</td><td>${r.fuente}</td><td><b>${r.tipo_solicitud}</b></td><td>${tipoVenta}</td><td>${normalizarNombreBanco(r.banco)}</td><td>${r.comercio}</td><td>${r.rif}</td><td>${r.afiliado}</td><td>${r.terminal || ''}</td><td>${r.serial}</td><td>${r.usuario}</td><td>${r.estatus}${r.estatus_cpos ? ' / CPOS' : ''}</td></tr>`;
-    }).join('');
 }
 
 function descargarReporteExcel(modo) {
-    if (typeof XLSX === 'undefined') {
-        return alert("No se pudo cargar la librería de Excel. Recarga la página con Ctrl + F5.");
-    }
-    const desdeStr = document.getElementById('rep-desde').value || 'inicio';
-    const hastaStr = document.getElementById('rep-hasta').value || 'fin';
-    const agruparBanco = document.getElementById('rep-agrupar-banco')?.checked || false;
+    if (typeof XLSX === 'undefined') return alert("Librería Excel no disponible.");
+    const rows = (modo === 'resumen') ? REPORTE_RESUMEN_CACHE : REPORTE_DETALLE_CACHE;
+    if (!rows || rows.length === 0) return alert("No hay datos para exportar.");
 
-    const filas = [];
-    if (modo === 'resumen') {
-        if (REPORTE_RESUMEN_ACTUAL.length === 0) return alert("No hay datos para descargar.");
-        filas.push(agruparBanco ? ["Banco", "Tipo de Solicitud", "Tipo de Venta", "Cantidad"] : ["Tipo de Solicitud", "Tipo de Venta", "Cantidad"]);
-        REPORTE_RESUMEN_ACTUAL.forEach(r => {
-            filas.push(agruparBanco ? [String(r.banco), String(r.tipo_solicitud), String(r.tipo_venta), r.cantidad] : [String(r.tipo_solicitud), String(r.tipo_venta), r.cantidad]);
-        });
-    } else {
-        if (REPORTE_DETALLE_ACTUAL.length === 0) return alert("No hay datos para descargar.");
-        filas.push(["Fecha", "Hoja", "Tipo de Solicitud", "Tipo de Venta", "Banco", "Procesadora", "Comercio", "RIF", "Afiliado", "Terminal", "Serial", "Modelo", "Usuario", "Estatus", "Estatus CPOS"]);
-        REPORTE_DETALLE_ACTUAL.forEach(r => {
-            const tipoVenta = (r.fuente !== 'DESINSTALACIONES') ? (r.tipo_venta || 'PROCESO REGULAR') : 'N/A';
-            filas.push([
-                String(r.fecha || ''), String(r.fuente || ''), String(r.tipo_solicitud || ''), String(tipoVenta),
-                String(normalizarNombreBanco(r.banco)), String(obtenerProcesadora(r.banco)),
-                String(r.comercio || ''), String(r.rif || ''), String(r.afiliado || ''),
-                String(r.terminal || ''), String(r.serial || ''), String(r.modelo || ''),
-                String(r.usuario || ''), String(r.estatus || ''), String(r.estatus_cpos || '')
-            ]);
-        });
-    }
-
-    const ws = XLSX.utils.aoa_to_sheet(filas);
+    const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, modo === 'resumen' ? "Resumen" : "Detalle");
-    XLSX.writeFile(wb, `reporte_${modo}_${desdeStr}_a_${hastaStr}.xlsx`);
+    const stamp = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Reporte_${modo}_${stamp}.xlsx`);
 }
 
 // ==========================================
-// INVENTARIO
+// DESINSTALACIONES Y TCRS (PARQUE TOTAL)
 // ==========================================
-async function verificarSerialEnInventario(serialVal) {
-    const serial = String(serialVal || '').replace(/\s/g, '').toUpperCase();
-    const alerta = document.getElementById('alerta-inventario-serial');
-    if (serial.length < 6) { alerta.style.display = 'none'; return; }
-    alerta.className = 'inv-info'; alerta.innerText = '🔍 Verificando disponibilidad en inventario...'; alerta.style.display = 'block';
+let PARQUE_ACTUAL = null;
+
+document.getElementById('form-consulta-parque')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const serial = document.getElementById('tcrs-serial-buscar').value.trim().toUpperCase();
+    const banco = document.getElementById('tcrs-banco-buscar').value;
+    const btn = document.getElementById('btn-consultar-parque');
+    const resBox = document.getElementById('tcrs-resultado-box');
+
+    btn.innerText = "⏳ Consultando Parque..."; btn.disabled = true;
+    resBox.style.display = 'none';
+
     try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "consultar_serial_inventario", serial, incluir_historial: false }) });
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "consultar_parque", serial, banco })
+        });
         const data = await res.json();
         if (data.status === "exito") {
-            const eq = data.equipo;
-            document.getElementById('origen_venta').value = `${eq.tipo_ubicacion} - ${eq.ubicacion}`;
-            if (eq.estatus === "DISPONIBLE") {
-                alerta.className = 'inv-ok';
-                alerta.innerText = `✅ DISPONIBLE en ${eq.tipo_ubicacion}: ${eq.ubicacion} | Ejecutivo: ${eq.ejecutivo || 'Sin asignar'} | Modelo: ${eq.modelo} | SIM: ${eq.operadora}`;
-                const selMod = document.getElementById('modelo'); if (eq.modelo && Array.from(selMod.options).some(o => o.value === eq.modelo)) selMod.value = eq.modelo;
-                const selOp = document.getElementById('operadora'); if (eq.operadora && Array.from(selOp.options).some(o => o.value === eq.operadora)) selOp.value = eq.operadora;
+            PARQUE_ACTUAL = { procesadora: banco, serial, datos: data.datos };
+            document.getElementById('tcrs-archivo-nombre').innerText = data.archivo;
+            document.getElementById('tcrs-tabla-datos').innerHTML = Object.entries(data.datos)
+                .map(([k, v]) => `<div style="font-size:0.82rem; padding:3px 0; border-bottom:1px solid #f1f5f9;"><b>${k}:</b> ${v}</div>`).join('');
+
+            const selGestion = document.getElementById('tcrs-gestion');
+            if (banco === 'PLATCO') {
+                selGestion.innerHTML = `
+                    <option value="DESINSTALACIÓN">DESINSTALACIÓN</option>
+                    <option value="CAMBIO DE RAZÓN SOCIAL">CAMBIO DE RAZÓN SOCIAL</option>
+                    <option value="CAMBIO DE AFILIACIÓN">CAMBIO DE AFILIACIÓN</option>
+                    <option value="REEMPLAZO">REEMPLAZO</option>`;
             } else {
-                alerta.className = 'inv-warn';
-                alerta.innerText = `⚠️ ATENCIÓN: Este serial figura como ${eq.estatus} (${eq.tipo_ubicacion}: ${eq.ubicacion}${eq.ejecutivo ? ' | Ej: ' + eq.ejecutivo : ''}) — ${eq.observaciones}`;
+                selGestion.innerHTML = `
+                    <option value="DESINSTALACIÓN">DESINSTALACIÓN</option>
+                    <option value="TRASPASO O CAMBIO DE RAZÓN SOCIAL">TRASPASO O CAMBIO DE RAZÓN SOCIAL</option>
+                    <option value="DESINSTALADO POR BANCO">DESINSTALADO POR BANCO</option>`;
             }
-        } else { alerta.className = 'inv-info'; alerta.innerText = 'ℹ️ Serial no registrado en inventario interno (ingresa el Origen manualmente si aplica).'; }
-    } catch (e) { alerta.style.display = 'none'; }
+            actualizarBotonTCRS();
+            resBox.style.display = 'block';
+        } else {
+            alert("❌ " + data.mensaje);
+        }
+    } catch (err) { alert("Error de conexión al consultar parque."); }
+    finally { btn.innerText = "🔍 Consultar Equipo en Parque"; btn.disabled = false; }
+});
+
+function actualizarBotonTCRS() {
+    const tipo = document.getElementById('tcrs-gestion')?.value || '';
+    const btn = document.getElementById('btn-enviar-tcrs');
+    if (btn) btn.innerText = `💾 Guardar ${tipo || 'Desinstalación'}`;
 }
+
+document.getElementById('form-guardar-tcrs')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!PARQUE_ACTUAL) return;
+    const btn = document.getElementById('btn-enviar-tcrs');
+    btn.innerText = "⏳ Guardando..."; btn.disabled = true;
+
+    const d = PARQUE_ACTUAL.datos || {};
+    const buscarCampo = (claves) => {
+        for (const k of Object.keys(d)) {
+            const ku = k.toUpperCase();
+            if (claves.some(c => ku.includes(c))) return String(d[k] || '').trim();
+        }
+        return '';
+    };
+
+    const payload = {
+        accion: "guardar_tcrs",
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol,
+        procesadora: PARQUE_ACTUAL.procesadora,
+        tipoGestion: document.getElementById('tcrs-gestion').value,
+        banco: buscarCampo(['BANCO']) || PARQUE_ACTUAL.procesadora,
+        modelo: buscarCampo(['MODELO']),
+        operadora: document.getElementById('tcrs-operadora').value,
+        serialSalida: PARQUE_ACTUAL.serial,
+        razonSocial: buscarCampo(['COMERCIO', 'RAZON', 'NOMBRE']),
+        afiliacion: buscarCampo(['AFILIAD', 'AFILIAC']),
+        terminal: buscarCampo(['TERMINAL']),
+        rif: buscarCampo(['RIF']),
+        motivo: document.getElementById('tcrs-motivo').value,
+        observaciones: document.getElementById('tcrs-observaciones').value.trim(),
+        telefono: document.getElementById('tcrs-telefono').value.trim(),
+        correo: document.getElementById('tcrs-correo').value.trim()
+    };
+
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            alert(`✅ Gestión registrada con éxito.\nID Trámite: ${data.id_tramite}`);
+            document.getElementById('form-guardar-tcrs').reset();
+            document.getElementById('tcrs-resultado-box').style.display = 'none';
+            PARQUE_ACTUAL = null;
+        } else { alert(data.mensaje); }
+    } catch (err) { alert("Error de conexión."); }
+    finally { actualizarBotonTCRS(); btn.disabled = false; }
+});
+
+// ==========================================
+// MÓDULO DE INVENTARIO
+// ==========================================
+let DATA_INVENTARIO = [];
+let DATA_EJECUTIVOS_INV = [];
 
 async function cargarInventario() {
     const tbody = document.getElementById('tbody-inventario');
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
     try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_inventario" }) });
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "leer_inventario", usuario_actual: SESSION.usuario, rol: SESSION.rol })
+        });
         const data = await res.json();
         if (data.status === "exito") {
-            DATA_INVENTARIO = data.datos.reverse();
-            DATA_EJECUTIVOS = data.ejecutivos || [];
-            poblarSelectoresEjecutivos();
+            DATA_INVENTARIO = data.datos || [];
+            DATA_EJECUTIVOS_INV = data.ejecutivos || [];
+            poblarSelectoresEjecutivosInv();
             aplicarFiltrosInventario();
-        } else tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:red;">${data.mensaje}</td></tr>`;
-    } catch (e) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:red;">Error de conexión.</td></tr>'; }
+        }
+    } catch (e) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#dc2626;">Error de conexión.</td></tr>';
+    }
+}
+
+function poblarSelectoresEjecutivosInv() {
+    const activos = DATA_EJECUTIVOS_INV.filter(e => e.estatus === 'ACTIVO');
+    const selFiltro = document.getElementById('inv-filtro-ejecutivo');
+    const selDesp = document.getElementById('desp_ejecutivo');
+    const selTrans = document.getElementById('trans_ejecutivo');
+
+    if (selFiltro) {
+        selFiltro.innerHTML = '<option value="">Todos los Ejecutivos</option>';
+        activos.forEach(e => { selFiltro.innerHTML += `<option value="${e.nombre}">${e.nombre}</option>`; });
+    }
+    if (selDesp) {
+        selDesp.innerHTML = '<option value="">Sin asignar</option>';
+        activos.forEach(e => { selDesp.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.ubicacion})</option>`; });
+    }
+    if (selTrans) {
+        selTrans.innerHTML = '<option value="">Mantener ejecutivo actual</option><option value="__SIN_ASIGNAR__">Sin asignar (Dejar libre)</option>';
+        activos.forEach(e => { selTrans.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.ubicacion})</option>`; });
+    }
 }
 
 function aplicarFiltrosInventario() {
-    const txt = document.getElementById('inv-filtro-buscar').value.toLowerCase();
-    const est = document.getElementById('inv-filtro-estatus').value;
-    const tipo = document.getElementById('inv-filtro-tipo').value;
-    const op = document.getElementById('inv-filtro-operadora').value;
-    const ej = document.getElementById('inv-filtro-ejecutivo').value;
+    const txt = (document.getElementById('inv-filtro-buscar')?.value || '').toLowerCase();
+    const est = document.getElementById('inv-filtro-estatus')?.value || '';
+    const tipo = document.getElementById('inv-filtro-tipo')?.value || '';
+    const op = document.getElementById('inv-filtro-operadora')?.value || '';
+    const ej = document.getElementById('inv-filtro-ejecutivo')?.value || '';
 
-    const filtrados = DATA_INVENTARIO.filter(item =>
-        (!txt || item.serial.toLowerCase().includes(txt) || item.ubicacion.toLowerCase().includes(txt) || item.banco.toLowerCase().includes(txt) || item.modelo.toLowerCase().includes(txt) || (item.ejecutivo || '').toLowerCase().includes(txt)) &&
-        (!est || item.estatus === est) &&
-        (!tipo || item.tipo_ubicacion === tipo) &&
-        (!op || item.operadora === op) &&
-        (!ej || (ej === '__SIN__' ? !item.ejecutivo : item.ejecutivo === ej))
-    );
+    const filtrados = DATA_INVENTARIO.filter(item => {
+        if (est && item.estatus !== est) return false;
+        if (tipo && item.tipo_ubicacion !== tipo) return false;
+        if (op && item.operadora !== op) return false;
+        if (ej && item.ejecutivo !== ej) return false;
+        if (txt) {
+            const hay = `${item.serial} ${item.ubicacion} ${item.banco} ${item.ejecutivo} ${item.zona || ''}`.toLowerCase();
+            if (!hay.includes(txt)) return false;
+        }
+        return true;
+    });
 
     document.getElementById('kpi-inv-total').innerText = filtrados.length;
     document.getElementById('kpi-inv-disp').innerText = filtrados.filter(i => i.estatus === 'DISPONIBLE').length;
     document.getElementById('kpi-inv-asig').innerText = filtrados.filter(i => i.estatus !== 'DISPONIBLE').length;
 
-    const tbody = document.getElementById('tbody-inventario'); tbody.innerHTML = '';
-    if (filtrados.length === 0) { tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No hay equipos que coincidan.</td></tr>'; return; }
+    const tbody = document.getElementById('tbody-inventario');
+    if (!tbody) return;
+    if (filtrados.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No se encontraron equipos.</td></tr>';
+        return;
+    }
 
-    filtrados.slice(0, 150).forEach(eq => {
-        const colorEst = eq.estatus === 'DISPONIBLE' ? '#00bb31' : (eq.estatus === 'ASIGNADO' ? '#005eb8' : '#dc2626');
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td style="font-weight:bold;">${eq.serial}</td><td>${eq.modelo}</td><td>${eq.operadora}</td><td>${eq.banco}</td><td>${eq.tipo_ubicacion}</td><td>${eq.ubicacion}</td><td>${eq.ejecutivo || '<span style="color:#94a3b8;">—</span>'}</td><td><span style="color:${colorEst}; font-weight:bold;">${eq.estatus}</span></td><td>${eq.fecha}</td><td class="acciones-col"><button class="btn-tabla btn-editar" onclick="verHistorialSerial('${eq.serial}')">📜</button><button class="btn-tabla" style="background:#fe5000; color:white;" onclick="abrirModalTransferencia('${eq.serial}')">🔄</button></td>`;
-        tbody.appendChild(tr);
-    });
+    tbody.innerHTML = filtrados.slice(0, 200).map(item => `
+        <tr>
+            <td><b>${item.serial}</b></td><td>${item.modelo}</td><td>${item.operadora}</td><td>${item.banco || '—'}</td>
+            <td>${item.tipo_ubicacion}</td><td>${item.ubicacion}</td><td>${item.ejecutivo || '—'}</td>
+            <td><span style="font-weight:700; color:${item.estatus === 'DISPONIBLE' ? '#00bb31' : '#005eb8'};">${item.estatus}</span></td>
+            <td style="font-size:0.78rem;">${item.fecha}</td>
+            <td class="acciones-col">
+                <button type="button" class="btn-tabla btn-editar" onclick="abrirModalTransferencia('${item.serial}')" title="Transferir">🔄</button>
+                <button type="button" class="btn-tabla" onclick="verHistorialInventario('${item.serial}')" title="Historial">📜</button>
+            </td>
+        </tr>`).join('');
 }
 
-function abrirModalTransferencia(serialPrellenado) {
-    document.getElementById('form-transferencia').reset();
-    if (serialPrellenado) document.getElementById('trans_seriales').value = serialPrellenado;
-    document.getElementById('modal-transferencia').style.display = 'flex';
-}
+async function verificarSerialEnInventario(serial) {
+    const limpio = String(serial || '').trim().toUpperCase();
+    const alerta = document.getElementById('alerta-inventario-serial');
+    if (!alerta || limpio.length < 6) return;
 
-async function verHistorialSerial(serial) {
-    document.getElementById('titulo-historial-inv').innerText = `📜 Historial del Serial: ${serial}`;
-    document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Cargando... ⏳</p>';
-    document.getElementById('modal-historial-inv').style.display = 'flex';
     try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "consultar_serial_inventario", serial, incluir_historial: true }) });
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "consultar_serial_inventario", serial: limpio, incluir_historial: false })
+        });
         const data = await res.json();
-        if (data.status === "exito" && data.historial.length > 0) {
-            let html = '<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Origen</th><th>Destino</th><th>Obs.</th></tr></thead><tbody>';
-            data.historial.forEach(m => { html += `<tr><td>${m.fecha}</td><td><b>${m.tipo}</b></td><td>${m.origen}</td><td>${m.destino}</td><td>${m.observaciones}</td></tr>`; });
-            document.getElementById('contenido-historial-inv').innerHTML = html + '</tbody></table>';
-        } else document.getElementById('contenido-historial-inv').innerHTML = '<p style="text-align:center;">Sin movimientos.</p>';
-    } catch (e) { document.getElementById('contenido-historial-inv').innerHTML = '<p style="color:red; text-align:center;">Error al consultar.</p>'; }
+        if (data.status === "exito" && data.equipo) {
+            const eq = data.equipo;
+            alerta.style.display = 'block';
+            alerta.style.background = eq.estatus === 'DISPONIBLE' ? '#ecfdf5' : '#fef2f2';
+            alerta.style.border = `1px solid ${eq.estatus === 'DISPONIBLE' ? '#a7f3d0' : '#fecaca'}`;
+            alerta.style.color = eq.estatus === 'DISPONIBLE' ? '#065f46' : '#991b1b';
+            alerta.innerHTML = `📦 <b>Inventario:</b> ${eq.modelo} (${eq.operadora}) | Ubicación: <b>${eq.tipo_ubicacion} - ${eq.ubicacion}</b> | Estatus: <b>${eq.estatus}</b>`;
+            const origInput = document.getElementById('origen_venta');
+            if (origInput && !origInput.value) origInput.value = `${eq.tipo_ubicacion} - ${eq.ubicacion}`;
+        } else {
+            alerta.style.display = 'none';
+        }
+    } catch (e) {}
 }
 
-document.getElementById('form-despacho').addEventListener('submit', async (e) => {
+document.getElementById('form-despacho')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = document.getElementById('btn-guardar-despacho'); btn.innerText = "Guardando..."; btn.disabled = true;
+    const btn = document.getElementById('btn-guardar-despacho');
+    btn.innerText = "⏳ Registrando..."; btn.disabled = true;
     const seriales = document.getElementById('desp_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
     const payload = {
         accion: "despachar_inventario",
@@ -712,23 +481,34 @@ document.getElementById('form-despacho').addEventListener('submit', async (e) =>
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const data = await res.json();
-        if (data.status === "exito") { alert(`✅ Despachados: ${data.agregados}` + (data.duplicados.length ? `\n⚠️ Duplicados: ${data.duplicados.join(', ')}` : '')); document.getElementById('form-despacho').reset(); document.getElementById('modal-despacho').style.display = 'none'; cargarInventario(); } else alert("Error: " + data.mensaje);
+        if (data.status === "exito") {
+            alert(`✅ Despacho registrado: ${data.agregados} equipo(s).` + (data.duplicados?.length ? `\nDuplicados omitidos: ${data.duplicados.join(', ')}` : ''));
+            document.getElementById('form-despacho').reset();
+            document.getElementById('modal-despacho').style.display = 'none';
+            cargarInventario();
+        } else alert("Error: " + data.mensaje);
     } catch (err) { alert("Error de conexión."); }
-    btn.innerText = "💾 Registrar Despacho"; btn.disabled = false;
+    finally { btn.innerText = "💾 Registrar Despacho"; btn.disabled = false; }
 });
 
-document.getElementById('form-transferencia').addEventListener('submit', async (e) => {
+function abrirModalTransferencia(serial) {
+    document.getElementById('trans_seriales').value = serial || '';
+    document.getElementById('modal-transferencia').style.display = 'flex';
+}
+
+document.getElementById('form-transferencia')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = document.getElementById('btn-guardar-transferencia'); btn.innerText = "Procesando..."; btn.disabled = true;
+    const btn = document.getElementById('btn-guardar-transferencia');
+    btn.innerText = "⏳ Aplicando..."; btn.disabled = true;
     const seriales = document.getElementById('trans_seriales').value.split(/[\n,;]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
     const payload = {
         accion: "transferir_inventario",
         usuario_actual: SESSION.usuario,
         rol_actual: SESSION.rol,
         seriales,
-        banco: document.getElementById('trans_banco').value,
         tipo_ubicacion: document.getElementById('trans_tipo').value,
         estatus: document.getElementById('trans_estatus').value,
+        banco: document.getElementById('trans_banco').value,
         ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
         ejecutivo: document.getElementById('trans_ejecutivo').value,
         observaciones: document.getElementById('trans_obs').value.trim()
@@ -736,7 +516,322 @@ document.getElementById('form-transferencia').addEventListener('submit', async (
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
         const data = await res.json();
-        if (data.status === "exito") { alert(`✅ Actualizados: ${data.actualizados}` + (data.no_encontrados.length ? `\n⚠️ No encontrados: ${data.no_encontrados.join(', ')}` : '')); document.getElementById('modal-transferencia').style.display = 'none'; cargarInventario(); } else alert("Error: " + data.mensaje);
+        if (data.status === "exito") {
+            alert(`✅ Transferencia aplicada a ${data.actualizados} equipo(s).`);
+            document.getElementById('form-transferencia').reset();
+            document.getElementById('modal-transferencia').style.display = 'none';
+            cargarInventario();
+        } else alert("Error: " + data.mensaje);
     } catch (err) { alert("Error de conexión."); }
-    btn.innerText = "🔄 Aplicar Transferencia"; btn.disabled = false;
+    finally { btn.innerText = "🔄 Aplicar Transferencia"; btn.disabled = false; }
 });
+
+async function verHistorialInventario(serial) {
+    document.getElementById('titulo-historial-inv').innerText = `📜 Historial del Serial: ${serial}`;
+    const cont = document.getElementById('contenido-historial-inv');
+    cont.innerHTML = 'Cargando historial... ⏳';
+    document.getElementById('modal-historial-inv').style.display = 'flex';
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "consultar_serial_inventario", serial, incluir_historial: true })
+        });
+        const data = await res.json();
+        if (data.status === "exito" && Array.isArray(data.historial) && data.historial.length > 0) {
+            cont.innerHTML = data.historial.map(h => `
+                <div style="padding:8px; border-bottom:1px solid #e2e8f0; font-size:0.82rem;">
+                    <b>${h.fecha}</b> | <span style="color:#005eb8; font-weight:700;">${h.tipo}</span> (${h.usuario})<br>
+                    ${h.origen} ➔ <b>${h.destino}</b><br>
+                    <span style="color:#64748b;">${h.observaciones}</span>
+                </div>`).join('');
+        } else {
+            cont.innerHTML = '<p style="color:#64748b;">Sin movimientos registrados.</p>';
+        }
+    } catch (e) { cont.innerHTML = '<p style="color:#dc2626;">Error de conexión.</p>'; }
+}
+
+// ==========================================
+// ADMINISTRACIÓN (USUARIOS, COOPERADORES, EJECUTIVOS, LOGS)
+// ==========================================
+let ADMIN_USUARIOS = [];
+let ADMIN_TIPOS_VENTA = [];
+let ADMIN_EJECUTIVOS = [];
+let ADMIN_COOPERADORES = [];
+let ADMIN_LOGS = [];
+
+async function cargarAdmin() {
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "leer_admin", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol })
+        });
+        const data = await res.json();
+        if (data.status === "exito") {
+            ADMIN_USUARIOS = data.usuarios || [];
+            ADMIN_TIPOS_VENTA = data.tipos_venta || [];
+            ADMIN_EJECUTIVOS = data.ejecutivos || [];
+            ADMIN_COOPERADORES = data.cooperadores || [];
+            SESSION.cooperadores = ADMIN_COOPERADORES;
+            renderizarUsuariosAdmin();
+            renderizarTiposVentaAdmin();
+            renderizarCooperadoresAdmin();
+            renderizarEjecutivosAdmin();
+        }
+    } catch (e) {}
+    cargarLogs();
+}
+
+function renderizarUsuariosAdmin() {
+    const tbody = document.getElementById('tbody-admin-usuarios');
+    if (!tbody) return;
+    tbody.innerHTML = ADMIN_USUARIOS.map(u => {
+        const entBadge = u.entidad ? `<br><span style="font-size:0.72rem; color:#fe5000; font-weight:700;">🏢 ${u.entidad}</span>` : '';
+        return `
+            <tr>
+                <td><b>${u.usuario}</b>${entBadge}</td>
+                <td>${u.rol}</td>
+                <td style="font-size:0.78rem;">${(u.permisos || []).join(', ')}</td>
+                <td class="acciones-col">
+                    <button type="button" class="btn-tabla btn-editar" onclick="abrirModalUsuario('${u.usuario}')">✏️</button>
+                    <button type="button" class="btn-tabla btn-eliminar-tabla" onclick="eliminarUsuario('${u.usuario}')">🗑️</button>
+                </td>
+            </tr>`;
+    }).join('');
+}
+
+function toggleCampoEntidadUsuario() {
+    const rol = document.getElementById('adm_rol')?.value || 'operador';
+    const grupo = document.getElementById('grupo-adm-entidad');
+    if (grupo) grupo.style.display = (rol === 'externo') ? 'block' : 'none';
+}
+
+function abrirModalUsuario(nombreUsuario) {
+    const u = nombreUsuario ? ADMIN_USUARIOS.find(x => x.usuario === nombreUsuario) : null;
+    document.getElementById('titulo-modal-usuario').innerText = u ? `✏️ Editar Usuario: ${u.usuario}` : '👤 Nuevo Usuario';
+    document.getElementById('adm_user').value = u ? u.usuario : '';
+    document.getElementById('adm_user').readOnly = Boolean(u);
+    document.getElementById('adm_rol').value = u ? u.rol : 'operador';
+    document.getElementById('adm_entidad').value = u ? (u.entidad || '') : '';
+    document.getElementById('adm_pass').value = '';
+    document.getElementById('adm-pass-hint').innerText = u ? '(dejar vacío para mantener la actual)' : '(obligatoria)';
+
+    const perms = u ? (u.permisos || []) : ["dashboard", "carga", "consulta"];
+    document.querySelectorAll('.chk-perm').forEach(c => { c.checked = perms.includes(c.value); });
+    toggleCampoEntidadUsuario();
+    document.getElementById('modal-usuario').style.display = 'flex';
+}
+
+document.getElementById('form-usuario')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-guardar-usuario');
+    btn.innerText = "⏳ Guardando..."; btn.disabled = true;
+    const permisos = Array.from(document.querySelectorAll('.chk-perm:checked')).map(c => c.value);
+    const payload = {
+        accion: "guardar_usuario",
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol,
+        usuario: document.getElementById('adm_user').value.trim(),
+        clave: document.getElementById('adm_pass').value.trim(),
+        rol: document.getElementById('adm_rol').value,
+        entidad: document.getElementById('adm_entidad').value.trim().toUpperCase(),
+        permisos
+    };
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            document.getElementById('modal-usuario').style.display = 'none';
+            cargarAdmin();
+        } else alert("Error: " + data.mensaje);
+    } catch (err) { alert("Error de conexión."); }
+    finally { btn.innerText = "💾 Guardar Usuario"; btn.disabled = false; }
+});
+
+async function eliminarUsuario(usuario) {
+    if (!confirm(`¿Eliminar al usuario "${usuario}"?`)) return;
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "eliminar_usuario", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, usuario })
+        });
+        const data = await res.json();
+        if (data.status === "exito") cargarAdmin();
+        else alert("Error: " + data.mensaje);
+    } catch (e) { alert("Error de conexión."); }
+}
+
+function renderizarTiposVentaAdmin() {
+    const cont = document.getElementById('admin-lista-tipos');
+    if (!cont) return;
+    cont.innerHTML = ADMIN_TIPOS_VENTA.map((t, idx) => `
+        <span style="display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:#00205b; border:1px solid #bfdbfe; padding:4px 10px; border-radius:16px; font-size:0.8rem; font-weight:600; margin:3px;">
+            ${t} <button type="button" onclick="ADMIN_TIPOS_VENTA.splice(${idx},1); renderizarTiposVentaAdmin();" style="border:none; background:none; color:#dc2626; cursor:pointer; font-weight:bold;">×</button>
+        </span>`).join('');
+}
+
+function agregarTipoVentaLocal() {
+    const inp = document.getElementById('admin-nuevo-tipo');
+    const val = inp.value.trim().toUpperCase();
+    if (!val) return;
+    if (!ADMIN_TIPOS_VENTA.includes(val)) ADMIN_TIPOS_VENTA.push(val);
+    inp.value = '';
+    renderizarTiposVentaAdmin();
+}
+
+async function guardarTiposVentaBackend() {
+    const btn = document.getElementById('btn-guardar-tipos');
+    btn.innerText = "⏳ Guardando..."; btn.disabled = true;
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "guardar_tipos_venta", usuario_actual: SESSION.usuario, rol_actual: SESSION.rol, tipos_venta: ADMIN_TIPOS_VENTA })
+        });
+        const data = await res.json();
+        if (data.status === "exito") {
+            poblarTiposVenta(data.tipos_venta);
+            alert("✅ Tipos de venta actualizados.");
+        } else alert("Error: " + data.mensaje);
+    } catch (e) { alert("Error de conexión."); }
+    finally { btn.innerText = "💾 Guardar Tipos de Venta"; btn.disabled = false; }
+}
+
+// --- COOPERADORES Y ZONAS ---
+function renderizarCooperadoresAdmin() {
+    const tbody = document.getElementById('tbody-admin-cooperadores');
+    if (!tbody) return;
+    if (ADMIN_COOPERADORES.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748b;">No hay cooperadores registrados aún.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = ADMIN_COOPERADORES.map(c => `
+        <tr>
+            <td><b>${c.cooperador}</b></td>
+            <td style="font-size:0.8rem;">${(c.zonas || []).join(', ') || '—'}</td>
+            <td><span style="font-weight:700; color:${c.estatus === 'ACTIVO' ? '#00bb31' : '#dc2626'};">${c.estatus}</span></td>
+            <td class="acciones-col"><button type="button" class="btn-tabla btn-editar" onclick="abrirModalCooperador('${c.id}')">✏️</button></td>
+        </tr>`).join('');
+}
+
+function abrirModalCooperador(idCoop) {
+    const c = idCoop ? ADMIN_COOPERADORES.find(x => x.id === idCoop) : null;
+    document.getElementById('titulo-modal-cooperador').innerText = c ? `✏️ Editar Cooperador: ${c.cooperador}` : '🗺️ Nuevo Cooperador y Zonas';
+    document.getElementById('coop_id').value = c ? c.id : '';
+    document.getElementById('coop_nombre').value = c ? c.cooperador : '';
+    document.getElementById('coop_estatus').value = c ? c.estatus : 'ACTIVO';
+
+    const grid = document.getElementById('coop-zonas-grid');
+    const asignadas = c ? (c.zonas || []) : [];
+    grid.innerHTML = ZONAS_VENEZUELA.map(z => `
+        <label style="font-size:0.78rem;">
+            <input type="checkbox" class="chk-zona-coop" value="${z}" ${asignadas.includes(z) ? 'checked' : ''}> ${z}
+        </label>`).join('');
+
+    document.getElementById('modal-cooperador').style.display = 'flex';
+}
+
+document.getElementById('form-cooperador')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-guardar-cooperador');
+    btn.innerText = "⏳ Guardando..."; btn.disabled = true;
+    const zonas = Array.from(document.querySelectorAll('.chk-zona-coop:checked')).map(c => c.value);
+    const payload = {
+        accion: "guardar_cooperador",
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol,
+        id: document.getElementById('coop_id').value,
+        cooperador: document.getElementById('coop_nombre').value.trim().toUpperCase(),
+        zonas,
+        estatus: document.getElementById('coop_estatus').value
+    };
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            ADMIN_COOPERADORES = data.cooperadores || [];
+            SESSION.cooperadores = ADMIN_COOPERADORES;
+            renderizarCooperadoresAdmin();
+            document.getElementById('modal-cooperador').style.display = 'none';
+        } else alert("Error: " + data.mensaje);
+    } catch (err) { alert("Error de conexión."); }
+    finally { btn.innerText = "💾 Guardar"; btn.disabled = false; }
+});
+
+// --- EJECUTIVOS Y VENDEDORES ---
+function renderizarEjecutivosAdmin() {
+    const tbody = document.getElementById('tbody-admin-ejecutivos');
+    if (!tbody) return;
+    if (ADMIN_EJECUTIVOS.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Sin ejecutivos registrados.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = ADMIN_EJECUTIVOS.map(e => `
+        <tr>
+            <td><b>${e.nombre}</b></td><td>${e.tipo}</td><td>${e.ubicacion}</td>
+            <td><span style="font-weight:700; color:${e.estatus === 'ACTIVO' ? '#00bb31' : '#dc2626'};">${e.estatus}</span></td>
+            <td class="acciones-col"><button type="button" class="btn-tabla btn-editar" onclick="abrirModalEjecutivo('${e.id}')">✏️</button></td>
+        </tr>`).join('');
+}
+
+function abrirModalEjecutivo(idEj) {
+    const e = idEj ? ADMIN_EJECUTIVOS.find(x => x.id === idEj) : null;
+    document.getElementById('titulo-modal-ejecutivo').innerText = e ? `✏️ Editar Ejecutivo` : '👔 Nuevo Ejecutivo / Vendedor';
+    document.getElementById('ej_id').value = e ? e.id : '';
+    document.getElementById('ej_nombre').value = e ? e.nombre : '';
+    document.getElementById('ej_tipo').value = e ? e.tipo : 'COOPERADOR';
+    document.getElementById('ej_ubicacion').value = e ? e.ubicacion : '';
+    document.getElementById('ej_estatus').value = e ? e.estatus : 'ACTIVO';
+    document.getElementById('modal-ejecutivo').style.display = 'flex';
+}
+
+document.getElementById('form-ejecutivo')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn-guardar-ejecutivo');
+    btn.innerText = "⏳ Guardando..."; btn.disabled = true;
+    const payload = {
+        accion: "guardar_ejecutivo",
+        usuario_actual: SESSION.usuario,
+        rol_actual: SESSION.rol,
+        id: document.getElementById('ej_id').value,
+        nombre: document.getElementById('ej_nombre').value.trim().toUpperCase(),
+        tipo: document.getElementById('ej_tipo').value,
+        ubicacion: document.getElementById('ej_ubicacion').value.trim().toUpperCase(),
+        estatus: document.getElementById('ej_estatus').value
+    };
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (data.status === "exito") {
+            ADMIN_EJECUTIVOS = data.ejecutivos || [];
+            renderizarEjecutivosAdmin();
+            document.getElementById('modal-ejecutivo').style.display = 'none';
+        } else alert("Error: " + data.mensaje);
+    } catch (err) { alert("Error de conexión."); }
+    finally { btn.innerText = "💾 Guardar"; btn.disabled = false; }
+});
+
+// --- LOGS DE AUDITORÍA ---
+async function cargarLogs() {
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ accion: "leer_logs" }) });
+        const data = await res.json();
+        if (data.status === "exito") { ADMIN_LOGS = data.datos || []; renderizarLogs(); }
+    } catch (e) {}
+}
+
+function renderizarLogs() {
+    const tbody = document.getElementById('tbody-admin-logs');
+    if (!tbody) return;
+    const txt = (document.getElementById('log-filtro-buscar')?.value || '').toLowerCase();
+    const mod = document.getElementById('log-filtro-modulo')?.value || '';
+    const filtrados = ADMIN_LOGS.filter(l => {
+        if (mod && l.modulo !== mod) return false;
+        if (txt && !`${l.usuario} ${l.accion} ${l.referencia} ${l.detalle}`.toLowerCase().includes(txt)) return false;
+        return true;
+    });
+    tbody.innerHTML = filtrados.slice(0, 150).map(l => `
+        <tr>
+            <td style="font-size:0.76rem;">${l.fecha}</td><td><b>${l.usuario}</b></td><td>${l.rol}</td>
+            <td>${l.modulo}</td><td style="font-weight:600; color:#005eb8;">${l.accion}</td>
+            <td>${l.referencia}</td><td style="font-size:0.78rem;">${l.detalle}</td>
+        </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;">Sin registros.</td></tr>';
+}
