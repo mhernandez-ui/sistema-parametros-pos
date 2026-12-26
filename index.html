@@ -491,8 +491,8 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <h2 style="margin: 0; color: #00205b;">📦 Control de Inventario (Agencias y Cooperadores)</h2>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button onclick="document.getElementById('modal-despacho').style.display='flex'" class="btn-cpos-directo" style="padding:8px 14px;">➕ Despacho / Ingreso</button>
-                        <button onclick="abrirModalTransferencia('')" class="btn-principal" style="background:#fe5000; padding:8px 14px;">🔄 Transferir Equipos</button>
+                        <button id="btn-inv-despacho" onclick="poblarSelectoresZonasInv(); document.getElementById('modal-despacho').style.display='flex'" class="btn-cpos-directo" style="padding:8px 14px;">➕ Despacho / Ingreso</button>
+                        <button id="btn-inv-transferir" onclick="abrirModalTransferencia('')" class="btn-principal" style="background:#fe5000; padding:8px 14px;">🔄 Transferir Equipos</button>
                         <button onclick="cargarInventario()" class="btn-principal" style="padding:8px 14px;">↻ Actualizar</button>
                     </div>
                 </div>
@@ -502,7 +502,7 @@
                     <div class="kpi-card kpi-asig"><span>Asignados / Otros</span><span class="kpi-num" id="kpi-inv-asig">0</span></div>
                 </div>
                 <div class="filtros-container">
-                    <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación, Banco o Ejecutivo..." onkeyup="aplicarFiltrosInventario()">
+                    <input type="text" id="inv-filtro-buscar" placeholder="🔍 Buscar Serial, Ubicación, Zona, Banco o Ejecutivo..." onkeyup="aplicarFiltrosInventario()">
                     <select id="inv-filtro-estatus" onchange="aplicarFiltrosInventario()">
                         <option value="">Todos los Estatus</option>
                         <option value="DISPONIBLE">DISPONIBLE</option><option value="ASIGNADO">ASIGNADO</option>
@@ -511,6 +511,9 @@
                     <select id="inv-filtro-tipo" onchange="aplicarFiltrosInventario()">
                         <option value="">Todas las Ubicaciones</option>
                         <option value="AGENCIA">Agencia Bancaria</option><option value="COOPERADOR">Cooperador</option><option value="ALMACEN">Almacén Central</option>
+                    </select>
+                    <select id="inv-filtro-zona" onchange="aplicarFiltrosInventario()">
+                        <option value="">Todas las Zonas</option>
                     </select>
                     <select id="inv-filtro-operadora" onchange="aplicarFiltrosInventario()">
                         <option value="">Todas las Operadoras</option>
@@ -524,11 +527,11 @@
                     <thead>
                         <tr>
                             <th>Serial</th><th>Modelo</th><th>Operadora (SIM)</th><th>Banco</th>
-                            <th>Tipo</th><th>Ubicación Actual</th><th>Ejecutivo / Vendedor</th><th>Estatus</th><th>Última Act.</th><th>Acciones</th>
+                            <th>Tipo</th><th>Ubicación Actual</th><th>Zona</th><th>Ejecutivo / Vendedor</th><th>Estatus</th><th>Última Act.</th><th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tbody-inventario">
-                        <tr><td colspan="10" style="text-align:center;">Haz clic en Actualizar para cargar el inventario...</td></tr>
+                        <tr><td colspan="11" style="text-align:center;">Haz clic en Actualizar para cargar el inventario...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1087,6 +1090,12 @@
                 </div>
                 <div class="form-group"><label>Nombre de Agencia o Cooperador</label><input type="text" id="desp_ubicacion" placeholder="Ej: MEGAPOS / SERVINET / AGENCIA CHACAO" required></div>
                 <div class="form-group">
+                    <label>Zona</label>
+                    <select id="desp_zona" required>
+                        <option value="">Seleccione Zona...</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label>Ejecutivo / Vendedor Asignado (Opcional)</label>
                     <select id="desp_ejecutivo"><option value="">Sin asignar</option></select>
                 </div>
@@ -1127,6 +1136,12 @@
                 </div>
                 <div class="form-group"><label>Nueva Ubicación</label><input type="text" id="trans_ubicacion" required></div>
                 <div class="form-group">
+                    <label>Zona (Opcional - asignar o cambiar)</label>
+                    <select id="trans_zona">
+                        <option value="">Mantener zona actual</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label>Ejecutivo / Vendedor</label>
                     <select id="trans_ejecutivo">
                         <option value="">Mantener ejecutivo actual</option>
@@ -1153,8 +1168,8 @@
     </div>
 
     <script src="app-core.js?v=17"></script>
-    <script src="app-solicitudes.js?v=20"></script>
-    <script src="app-operaciones.js?v=17"></script>
+    <script src="app-solicitudes.js?v=21"></script>
+    <script src="app-operaciones.js?v=18"></script>
     <script src="app-parametros.js?v=18"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
