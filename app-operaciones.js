@@ -143,30 +143,168 @@ function actualizarReportes() {
 function generarReporteWhatsApp() {
     const box = document.getElementById('reporte-preview');
     if (!box) return;
-    const datos = obtenerDatosFiltradosReporte();
-    const desde = document.getElementById('rep-desde')?.value || '';
-    const hasta = document.getElementById('rep-hasta')?.value || '';
+
+    const desdeStr = document.getElementById('rep-desde')?.value || '';
+    const hastaStr = document.getElementById('rep-hasta')?.value || '';
     const proc = document.getElementById('rep-procesadora')?.value || 'TODAS';
 
-    if (datos.length === 0) {
-        box.innerText = "No hay solicitudes registradas en el rango seleccionado.";
-        return;
-    }
+    // Filtramos solo instalaciones (ventas) dentro del rango y procesadora
+    const datosRango = obtenerDatosFiltradosReporte().filter(r => r.fuente === 'INSTALACIONES');
 
-    const porBanco = {};
-    datos.forEach(r => {
-        const b = r.banco || 'SIN BANCO';
-        porBanco[b] = (porBanco[b] || 0) + 1;
+    // Fecha visible del reporte
+    const fmtFecha = (iso) => {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+    };
+    const fechaLabel = (desdeStr && hastaStr && desdeStr !== hastaStr)
+        ? `${fmtFecha(desdeStr)} al ${fmtFecha(hastaStr)}`
+        : fmtFecha(hastaStr || desdeStr);
+
+    // Total ventas del mes (basado en el mes de la fecha "Hasta")
+    const refDate = hastaStr ? new Date(hastaStr + 'T12:00:00') : new Date();
+    const anioMes = refDate.getFullYear();
+    const mesRef = refDate.getMonth();
+    const totalMes = DATA_METRICAS.filter(r => {
+        if (r.fuente !== 'INSTALACIONES') return false;
+        const f = parseFechaDDMMYYYY(r.fecha);
+        if (!f || f.getFullYear() !== anioMes || f.getMonth() !== mesRef) return false;
+        const b = String(r.banco || '').toUpperCase();
+        const pReg = (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD';
+        if (proc !== 'TODAS' && pReg !== proc) return false;
+        return !String(r.tipo_venta || '').toUpperCase().includes('ASIGNACION');
+    }).length;
+
+    // Lista de bancos según procesadora
+    const bancosCredicard = [
+        { label: 'Bancaribe', key: 'BANCARIBE' },
+        { label: 'Exterior', key: 'EXTERIOR' },
+        { label: 'Del Sur', key: 'DEL SUR' },
+        { label: 'Activo', key: 'ACTIVO' },
+        { label: 'Caroní', key: 'CARONI' },
+        { label: 'Bancrecer', key: 'BANCRECER' },
+        { label: 'Banplus', key: 'BANPLUS' },
+        { label: 'R4', key: 'R4' },
+        { label: 'Venezuela', key: 'VENEZUELA' },
+        { label: 'Plaza', key: 'PLAZA' }
+    ];
+    const bancosPlatco = [
+        { label: 'Mercantil', key: 'MERCANTIL' },
+        { label: 'Provincial', key: 'PROVINCIAL' }
+    ];
+    const listaBancos = proc === 'PLATCO' ? bancosPlatco : (proc === 'CREDICARD' ? bancosCredicard : [...bancosCredicard, ...bancosPlatco]);
+
+    const bancosEspAsig = proc === 'PLATCO' ? bancosPlatco : [
+        { label: 'Bancaribe', key: 'BANCARIBE' },
+        { label: 'Banco Activo', key: 'ACTIVO' },
+        { label: 'Banco Del Sur', key: 'DEL SUR' },
+        { label: 'Bancrecer', key: 'BANCRECER' },
+        { label: 'Banco Caroní', key: 'CARONI' },
+        { label: 'Venezuela', key: 'VENEZUELA' },
+        { label: 'R4', key: 'R4' },
+        { label: 'Plaza', key: 'PLAZA' }
+    ];
+
+    // Cooperadores base + los configurados en Admin
+    const coopBase = [
+        'Megapos', 'Megapos Llanos', 'Servinet', 'Punto Pago',
+        'Punt Pago', 'Punto Pos', 'Tu punto +', 'Mbpos'
+    ];
+    const coopAdmin = (SESSION.cooperadores || []).map(c => c.cooperador).filter(Boolean);
+    const coopNombres = [...coopBase];
+    coopAdmin.forEach(ca => {
+        if (!coopNombres.some(cb => cb.toUpperCase() === ca.toUpperCase())) coopNombres.push(ca);
     });
 
-    let txt = `📊 *REPORTE OPERATIVO POS - VATC*\n`;
-    txt += `📅 Período: ${desde} al ${hasta}\n`;
-    txt += `🏦 Procesadora: ${proc}\n`;
-    txt += `📦 Total Solicitudes: *${datos.length}*\n\n`;
-    txt += `*Desglose por Banco:*\n`;
-    Object.entries(porBanco).sort((a, b) => b[1] - a[1]).forEach(([b, c]) => {
-        txt += `• ${b}: *${c}*\n`;
+    const matchBanco = (reg, key) => String(reg.banco || '').toUpperCase().includes(key);
+    const detectarCoop = (reg) => {
+        const ref = `${reg.cooperador || ''} ${reg.origen || ''}`.toUpperCase();
+        // Ordenar de más largo a más corto para distinguir "MEGAPOS LLANOS" de "MEGAPOS"
+        const ordenados = [...coopNombres].sort((a, b) => b.length - a.length);
+        for (const c of ordenados) {
+            if (ref.includes(c.toUpperCase())) return c;
+        }
+        return ref.includes('COOPERADOR') ? 'Otros Cooperadores' : null;
+    };
+
+    const asignaciones = [];
+    const procesoEspecial = [];
+    const cooperadoresRegs = [];
+    const procesoRegular = [];
+
+    datosRango.forEach(r => {
+        const tv = String(r.tipo_venta || '').toUpperCase();
+        if (tv.includes('ASIGNACION')) {
+            asignaciones.push(r);
+        } else if (tv.includes('ESPECIAL')) {
+            procesoEspecial.push(r);
+        } else if (detectarCoop(r)) {
+            cooperadoresRegs.push(r);
+        } else {
+            procesoRegular.push(r);
+        }
     });
+
+    const totalVentasDia = procesoRegular.length + cooperadoresRegs.length + procesoEspecial.length;
+    const tituloProc = proc === 'TODAS' ? 'GENERAL' : proc;
+
+    let txt = `RESUMEN BANCOS ${tituloProc}\n`;
+    txt += `${fechaLabel}\n`;
+    txt += `TOTAL VENTAS DEL DÍA: ${totalVentasDia}\n`;
+    txt += `TOTAL VENTAS DEL MES: ${totalMes}\n`;
+    txt += `TOTAL ASIGNACIONES: ${asignaciones.length}\n`;
+    txt += `_____________________________\n\n`;
+
+    // 1. Proceso Regular
+    txt += `Proceso Regular\n`;
+    listaBancos.forEach(b => {
+        const cant = procesoRegular.filter(r => matchBanco(r, b.key)).length;
+        txt += `${b.label}: ${cant}\n`;
+    });
+    txt += `Total ventas proceso regular: ${procesoRegular.length}\n`;
+    txt += `______________________________\n\n`;
+
+    // 2. Cooperadores
+    txt += `Cooperadores\n`;
+    const nombreCortoBanco = (bRaw) => {
+        const u = String(bRaw || '').toUpperCase();
+        const found = [...bancosCredicard, ...bancosPlatco].find(x => u.includes(x.key));
+        return found ? found.label : (bRaw || 'Otro');
+    };
+    coopNombres.forEach(cName => {
+        const regsCoop = cooperadoresRegs.filter(r => detectarCoop(r) === cName);
+        let desglose = '';
+        if (regsCoop.length > 0) {
+            const porB = {};
+            regsCoop.forEach(r => {
+                const bn = nombreCortoBanco(r.banco);
+                porB[bn] = (porB[bn] || 0) + 1;
+            });
+            const partes = Object.entries(porB).map(([bn, n]) => `${n} ${bn}`);
+            if (partes.length === 1) desglose = ` (${partes[0]})`;
+            else desglose = ` (${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]})`;
+        }
+        txt += `${cName}: ${regsCoop.length}${desglose}\n`;
+    });
+    txt += `Total ventas Cooperadores: ${cooperadoresRegs.length}\n`;
+    txt += `________________________________\n\n`;
+
+    // 3. Proceso Especial
+    txt += `Proceso Especial\n`;
+    bancosEspAsig.forEach(b => {
+        const cant = procesoEspecial.filter(r => matchBanco(r, b.key)).length;
+        txt += `${b.label}: ${cant}\n`;
+    });
+    txt += `Total ventas proceso especial: ${procesoEspecial.length}\n`;
+    txt += `________________________________\n\n`;
+
+    // 4. Asignaciones
+    txt += `Asignaciones\n`;
+    bancosEspAsig.forEach(b => {
+        const cant = asignaciones.filter(r => matchBanco(r, b.key)).length;
+        txt += `${b.label}: ${cant}\n`;
+    });
+    txt += `Total asignaciones: ${asignaciones.length}`;
 
     box.innerText = txt;
 }
