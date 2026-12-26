@@ -770,6 +770,18 @@
                     </div>
                 </div>
 
+                <!-- COOPERADORES Y ZONAS ASIGNADAS -->
+                <div class="dash-card" style="margin-top:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="margin:0; border:none; padding:0;">🗺️ Cooperadores y Zonas Asignadas</h3>
+                        <button onclick="abrirModalCooperador(null)" class="btn-cpos-directo" style="flex:none; padding:6px 12px; font-size:0.85rem;">➕ Nuevo Cooperador</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Cooperador</th><th>Zonas</th><th>Estatus</th><th>Acciones</th></tr></thead>
+                        <tbody id="tbody-admin-cooperadores"><tr><td colspan="4" style="text-align:center;">Cargando...</td></tr></tbody>
+                    </table>
+                </div>
+
                 <!-- DIRECTORIO DE EJECUTIVOS Y VENDEDORES -->
                 <div class="dash-card" style="margin-top:20px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -879,7 +891,18 @@
             <form id="form-usuario">
                 <div class="form-row" style="margin-bottom:12px;">
                     <div class="form-group"><label>Usuario</label><input type="text" id="adm_user" required></div>
-                    <div class="form-group"><label>Rol Base</label><select id="adm_rol"><option value="operador">Operador</option><option value="maestro">Maestro / Supervisor</option></select></div>
+                    <div class="form-group">
+                        <label>Rol Base</label>
+                        <select id="adm_rol" onchange="toggleCampoEntidadUsuario()">
+                            <option value="operador">Operador</option>
+                            <option value="maestro">Maestro / Supervisor</option>
+                            <option value="externo">Externo (Cooperador / Vendedor)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="grupo-adm-entidad" style="display:none;">
+                    <label>Entidad / Almacén Asignado (Ej: MEGAPOS o KILVER AGUILAR)</label>
+                    <input type="text" id="adm_entidad" placeholder="Nombre exacto del Cooperador o Vendedor">
                 </div>
                 <div class="form-group"><label>Contraseña <span id="adm-pass-hint" style="font-weight:normal; color:#64748b;"></span></label><input type="password" id="adm_pass" placeholder="••••••••"></div>
                 <div class="form-group">
@@ -898,6 +921,27 @@
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" id="btn-guardar-usuario" class="btn-cpos-directo">💾 Guardar Usuario</button>
                     <button type="button" class="btn-secundario" onclick="document.getElementById('modal-usuario').style.display='none'">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-cooperador" class="modal-overlay">
+        <div class="modal-content" style="width:520px;">
+            <h3 id="titulo-modal-cooperador">🗺️ Gestionar Cooperador y Zonas</h3>
+            <form id="form-cooperador">
+                <input type="hidden" id="coop_id">
+                <div class="form-row" style="margin-bottom:12px;">
+                    <div class="form-group" style="flex:2;"><label>Nombre del Cooperador</label><input type="text" id="coop_nombre" placeholder="Ej: MEGAPOS" required></div>
+                    <div class="form-group" style="flex:1;"><label>Estatus</label><select id="coop_estatus"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select></div>
+                </div>
+                <div class="form-group">
+                    <label>Zonas Asignadas (selecciona una o varias):</label>
+                    <div id="coop-zonas-grid" class="perm-grid" style="max-height:220px; overflow-y:auto; grid-template-columns:repeat(3, 1fr);"></div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" id="btn-guardar-cooperador" class="btn-cpos-directo">💾 Guardar</button>
+                    <button type="button" class="btn-secundario" onclick="document.getElementById('modal-cooperador').style.display='none'">Cancelar</button>
                 </div>
             </form>
         </div>
@@ -1108,9 +1152,9 @@
         </div>
     </div>
 
-    <script src="app-core.js?v=16"></script>
+    <script src="app-core.js?v=17"></script>
     <script src="app-solicitudes.js?v=20"></script>
-    <script src="app-operaciones.js?v=15"></script>
+    <script src="app-operaciones.js?v=16"></script>
     <script src="app-parametros.js?v=18"></script>
     <script>if (window.lucide) lucide.createIcons();</script>
 </body>
