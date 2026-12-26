@@ -163,44 +163,6 @@
                         </div>
                     </div>
 
-                    <div class="form-section-title">Datos Comerciales y Zona</div>
-                    <div class="form-row" style="margin-bottom:10px;">
-                        <div class="form-group">
-                            <label>Zona *</label>
-                            <select id="zona_venta" required onchange="actualizarCooperadorPorZona('zona_venta', 'cooperador_venta', 'zona-coop-hint')">
-                                <option value="">Seleccione Zona...</option>
-                            </select>
-                            <div id="zona-coop-hint" style="font-size:0.75rem; margin-top:3px; font-weight:600;"></div>
-                        </div>
-                        <div class="form-group">
-                            <label>Canal Comercial</label>
-                            <select id="canal_comercial">
-                                <option value="DIRECTA BANCO">Directa Banco</option>
-                                <option value="DIRECTA COOPERADOR">Directa Cooperador</option>
-                                <option value="COMPARTIDA">Venta Compartida (Banco + Cooperador)</option>
-                                <option value="VENDEDOR CARACAS">Vendedor Caracas</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-row" style="margin-bottom:10px;">
-                        <div class="form-group">
-                            <label>Cooperador Involucrado</label>
-                            <select id="cooperador_venta">
-                                <option value="">Ninguno / Directo Banco</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Vendedor Externo (Opcional)</label>
-                            <input type="text" id="vendedor_externo" list="lista-vendedores-externos" placeholder="Ej: KILVER AGUILAR">
-                            <datalist id="lista-vendedores-externos"></datalist>
-                        </div>
-                    </div>
-                    <div class="form-group" style="margin-bottom:12px;">
-                        <label>Ejecutivo de Banco (Bancaribe / Agencias)</label>
-                        <input type="text" id="ejecutivo_banco" list="lista-ejecutivos-banco" placeholder="Nombre del ejecutivo de agencia...">
-                        <datalist id="lista-ejecutivos-banco"></datalist>
-                    </div>
-
                     <div class="form-section-title">Datos del RIF</div>
                     <div class="form-group" style="margin-bottom:12px;">
                         <label>Nombre del Comercio / Razón Social</label>
@@ -319,6 +281,44 @@
                             <label>Operadora</label>
                             <select id="operadora" required><option value="DIGITEL">Digitel</option><option value="MOVISTAR">Movistar</option><option value="MOVILNET">Movilnet</option></select>
                         </div>
+                    </div>
+
+                    <div class="form-section-title">Datos Comerciales y Zona</div>
+                    <div class="form-row" style="margin-bottom:10px;">
+                        <div class="form-group">
+                            <label>Zona *</label>
+                            <select id="zona_venta" required onchange="actualizarCooperadorPorZona('zona_venta', 'cooperador_venta', 'zona-coop-hint')">
+                                <option value="">Seleccione Zona...</option>
+                            </select>
+                            <div id="zona-coop-hint" style="font-size:0.75rem; margin-top:3px; font-weight:600;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Canal Comercial</label>
+                            <select id="canal_comercial">
+                                <option value="DIRECTA BANCO">Directa Banco</option>
+                                <option value="DIRECTA COOPERADOR">Directa Cooperador</option>
+                                <option value="COMPARTIDA">Venta Compartida (Banco + Cooperador)</option>
+                                <option value="VENDEDOR CARACAS">Vendedor Caracas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row" style="margin-bottom:10px;">
+                        <div class="form-group">
+                            <label>Cooperador Involucrado</label>
+                            <select id="cooperador_venta">
+                                <option value="">Ninguno / Directo Banco</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Vendedor Externo (Opcional)</label>
+                            <input type="text" id="vendedor_externo" list="lista-vendedores-externos" placeholder="Ej: KILVER AGUILAR">
+                            <datalist id="lista-vendedores-externos"></datalist>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:12px;">
+                        <label>Ejecutivo de Banco (Bancaribe / Agencias)</label>
+                        <input type="text" id="ejecutivo_banco" list="lista-ejecutivos-banco" placeholder="Nombre del ejecutivo de agencia...">
+                        <datalist id="lista-ejecutivos-banco"></datalist>
                     </div>
 
                     <div class="form-section-title">Datos del Cobro (Opcional)</div>
