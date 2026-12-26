@@ -30,7 +30,8 @@ let SESSION = {
     entidad: "",
     permisos: [],
     tipos_venta: [],
-    cooperadores: []
+    cooperadores: [],
+    ejecutivos: []
 };
 
 let DATA_SOLICITUDES = [];
@@ -92,7 +93,8 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
                 entidad: data.entidad || "",
                 permisos: data.permisos || [],
                 tipos_venta: data.tipos_venta || [],
-                cooperadores: data.cooperadores || []
+                cooperadores: data.cooperadores || [],
+                ejecutivos: data.ejecutivos || []
             };
             localStorage.setItem('vatc_session', JSON.stringify(SESSION));
             iniciarApp();
@@ -129,6 +131,7 @@ function iniciarApp() {
     });
 
     poblarTiposVenta(SESSION.tipos_venta);
+    poblarDatosComercialesCarga();
     actualizarBancosCobro();
 
     if (primeraVista) {
@@ -175,6 +178,71 @@ window.addEventListener('DOMContentLoaded', () => {
         } catch (e) { localStorage.removeItem('vatc_session'); }
     }
 });
+
+// ==========================================
+// UTILIDADES COMERCIALES (ZONAS, COOPERADORES, EJECUTIVOS)
+// ==========================================
+function poblarDatosComercialesCarga() {
+    const llenarZonas = (idSel) => {
+        const sel = document.getElementById(idSel);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Seleccione Zona...</option>';
+        ZONAS_VENEZUELA.forEach(z => { sel.innerHTML += `<option value="${z}">${z}</option>`; });
+        if (prev) sel.value = prev;
+    };
+    llenarZonas('zona_venta');
+    llenarZonas('edit_zona');
+
+    const coopsActivos = (SESSION.cooperadores || []).filter(c => c.estatus === 'ACTIVO');
+    const llenarCoops = (idSel) => {
+        const sel = document.getElementById(idSel);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Ninguno / Directo Banco</option>';
+        coopsActivos.forEach(c => { sel.innerHTML += `<option value="${c.cooperador}">${c.cooperador}</option>`; });
+        if (prev) sel.value = prev;
+    };
+    llenarCoops('cooperador_venta');
+    llenarCoops('edit_cooperador');
+
+    const ejsActivos = (SESSION.ejecutivos || []).filter(e => e.estatus === 'ACTIVO');
+    const dlVend = document.getElementById('lista-vendedores-externos');
+    const dlBanco = document.getElementById('lista-ejecutivos-banco');
+    if (dlVend) {
+        dlVend.innerHTML = '';
+        ejsActivos.forEach(e => {
+            dlVend.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.tipo} - ${e.ubicacion})</option>`;
+        });
+    }
+    if (dlBanco) {
+        dlBanco.innerHTML = '';
+        ejsActivos.filter(e => e.tipo === 'AGENCIA').forEach(e => {
+            dlBanco.innerHTML += `<option value="${e.nombre}">${e.nombre} (${e.ubicacion})</option>`;
+        });
+    }
+}
+
+function actualizarCooperadorPorZona(idZona, idCoop, idHint) {
+    const zonaSel = (document.getElementById(idZona)?.value || '').trim().toUpperCase();
+    const selCoop = document.getElementById(idCoop);
+    const hint = idHint ? document.getElementById(idHint) : null;
+    if (!selCoop) return;
+
+    const coopsZona = (SESSION.cooperadores || [])
+        .filter(c => c.estatus === 'ACTIVO' && Array.isArray(c.zonas) && c.zonas.includes(zonaSel));
+
+    if (coopsZona.length === 1) {
+        selCoop.value = coopsZona[0].cooperador;
+        if (hint) { hint.innerText = `Zona cubierta por ${coopsZona[0].cooperador}`; hint.style.color = '#00bb31'; }
+    } else if (coopsZona.length > 1) {
+        if (!coopsZona.some(c => c.cooperador === selCoop.value)) selCoop.value = '';
+        const nombres = coopsZona.map(c => c.cooperador).join(' / ');
+        if (hint) { hint.innerText = `⚠️ Zona compartida (${nombres}) — selecciona el cooperador`; hint.style.color = '#d97706'; }
+    } else {
+        if (hint) { hint.innerText = zonaSel ? 'Sin cooperador asignado a esta zona' : ''; hint.style.color = '#64748b'; }
+    }
+}
 
 // ==========================================
 // UTILIDADES COMPARTIDAS
