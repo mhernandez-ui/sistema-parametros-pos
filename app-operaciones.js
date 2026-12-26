@@ -5,6 +5,10 @@ let DATA_METRICAS = [];
 let REPORTE_RESUMEN_CACHE = [];
 let REPORTE_DETALLE_CACHE = [];
 
+let DATA_RELACION_VENTAS = [];
+let RV_RESUMEN_CACHE = [];
+let RV_DETALLE_CACHE = [];
+
 async function cargarMetricas(esDash = true) {
     const mesInput = document.getElementById('dash-mes');
     if (mesInput && !mesInput.value) {
@@ -95,12 +99,30 @@ function renderizarDashboard() {
 }
 
 function cambiarTabReporte(tab) {
-    const esDet = (tab === 'detalle');
-    document.getElementById('panel-rep-whatsapp').style.display = esDet ? 'none' : 'block';
-    document.getElementById('panel-rep-detalle').style.display = esDet ? 'block' : 'none';
-    document.getElementById('tab-rep-whatsapp').className = esDet ? 'btn-secundario' : 'btn-principal';
-    document.getElementById('tab-rep-detalle').className = esDet ? 'btn-principal' : 'btn-secundario';
-    actualizarReportes();
+    const panels = {
+        whatsapp: 'panel-rep-whatsapp',
+        detalle: 'panel-rep-detalle',
+        ventas: 'panel-rep-ventas'
+    };
+    const tabs = {
+        whatsapp: 'tab-rep-whatsapp',
+        detalle: 'tab-rep-detalle',
+        ventas: 'tab-rep-ventas'
+    };
+
+    Object.keys(panels).forEach(k => {
+        const p = document.getElementById(panels[k]);
+        const b = document.getElementById(tabs[k]);
+        if (p) p.style.display = (k === tab) ? 'block' : 'none';
+        if (b) b.className = (k === tab) ? 'btn-principal' : 'btn-secundario';
+    });
+
+    if (tab === 'ventas') {
+        if (DATA_RELACION_VENTAS.length === 0) cargarRelacionVentas();
+        else renderizarRelacionVentas();
+    } else {
+        actualizarReportes();
+    }
 }
 
 function poblarFiltroTiposReporte() {
@@ -138,6 +160,10 @@ function obtenerDatosFiltradosReporte() {
 function actualizarReportes() {
     generarReporteWhatsApp();
     generarReporteDetalle();
+    const panelVentas = document.getElementById('panel-rep-ventas');
+    if (panelVentas && panelVentas.style.display !== 'none') {
+        renderizarRelacionVentas();
+    }
 }
 
 function generarReporteWhatsApp() {
@@ -368,6 +394,233 @@ function descargarReporteExcel(modo) {
     XLSX.utils.book_append_sheet(wb, ws, modo === 'resumen' ? "Resumen" : "Detalle");
     const stamp = new Date().toISOString().slice(0, 10);
     XLSX.writeFile(wb, `Reporte_${modo}_${stamp}.xlsx`);
+}
+
+// ==========================================
+// RELACIÓN DE VENTAS (FASE 4 - PROCESADO / VENTA NUEVA)
+// ==========================================
+async function cargarRelacionVentas() {
+    const tbody = document.getElementById('tbody-rv-detalle');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;">Cargando Relación de Ventas e historial de inventario... ⏳</td></tr>';
+
+    const selZona = document.getElementById('rv-filtro-zona');
+    if (selZona && selZona.options.length <= 1) {
+        selZona.innerHTML = '<option value="">Todas las Zonas</option>';
+        ZONAS_VENEZUELA.forEach(z => { selZona.innerHTML += `<option value="${z}">${z}</option>`; });
+    }
+
+    try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ accion: "leer_relacion_ventas", usuario_actual: SESSION.usuario, rol: SESSION.rol })
+        });
+        const data = await res.json();
+        if (data.status === "exito") {
+            DATA_RELACION_VENTAS = data.datos || [];
+            if (Array.isArray(data.cooperadores)) SESSION.cooperadores = data.cooperadores;
+            renderizarRelacionVentas();
+        } else {
+            if (tbody) tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; color:#dc2626;">${data.mensaje}</td></tr>`;
+        }
+    } catch (e) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; color:#dc2626;">Error de conexión.</td></tr>';
+    }
+}
+
+function renderizarRelacionVentas() {
+    const desdeStr = document.getElementById('rep-desde')?.value || '';
+    const hastaStr = document.getElementById('rep-hasta')?.value || '';
+    const proc = document.getElementById('rep-procesadora')?.value || 'TODAS';
+    const banco = document.getElementById('rep-banco')?.value || '';
+
+    const agruparPor = document.getElementById('rv-filtro-agrupar')?.value || 'COOPERADOR';
+    const canalF = document.getElementById('rv-filtro-canal')?.value || '';
+    const zonaF = document.getElementById('rv-filtro-zona')?.value || '';
+    const txt = (document.getElementById('rv-filtro-buscar')?.value || '').toLowerCase();
+
+    const dDesde = desdeStr ? new Date(desdeStr + 'T00:00:00') : null;
+    const dHasta = hastaStr ? new Date(hastaStr + 'T23:59:59') : null;
+
+    // Corte estricto por FECHA DE PROCESADO
+    const filtrados = DATA_RELACION_VENTAS.filter(r => {
+        const fProc = parseFechaDDMMYYYY(r.fecha_procesado);
+        if (dDesde && (!fProc || fProc < dDesde)) return false;
+        if (dHasta && (!fProc || fProc > dHasta)) return false;
+
+        const b = String(r.banco || '').toUpperCase();
+        const pReg = (b.includes('MERCANTIL') || b.includes('PROVINCIAL')) ? 'PLATCO' : 'CREDICARD';
+        if (proc !== 'TODAS' && pReg !== proc) return false;
+        if (banco && !b.includes(banco)) return false;
+        if (canalF && r.canal_comercial !== canalF) return false;
+        if (zonaF && r.zona !== zonaF) return false;
+
+        if (txt) {
+            const hay = `${r.serial} ${r.comercio} ${r.rif} ${r.banco} ${r.zona} ${r.cooperador} ${r.cooperadores_zona} ${r.vendedor_externo} ${r.ejecutivo_banco}`.toLowerCase();
+            if (!hay.includes(txt)) return false;
+        }
+        return true;
+    });
+
+    RV_DETALLE_CACHE = filtrados;
+
+    // KPIs
+    const kpiTot = document.getElementById('rv-kpi-total');
+    const kpiComp = document.getElementById('rv-kpi-compartidas');
+    const kpiVend = document.getElementById('rv-kpi-vendedores');
+    const kpiEj = document.getElementById('rv-kpi-ejecutivos');
+    if (kpiTot) kpiTot.innerText = filtrados.length;
+    if (kpiComp) kpiComp.innerText = filtrados.filter(r => r.canal_comercial === 'COMPARTIDA').length;
+    if (kpiVend) kpiVend.innerText = filtrados.filter(r => Boolean(r.vendedor_externo)).length;
+    if (kpiEj) kpiEj.innerText = filtrados.filter(r => Boolean(r.ejecutivo_banco)).length;
+
+    const contDet = document.getElementById('rv-detalle-contador');
+    if (contDet) contDet.innerText = `${filtrados.length} venta(s) nueva(s) procesada(s)`;
+
+    // Resumen Agrupado según vista seleccionada
+    const theadRes = document.getElementById('thead-rv-resumen');
+    const tbodyRes = document.getElementById('tbody-rv-resumen');
+    RV_RESUMEN_CACHE = [];
+
+    if (agruparPor === 'COOPERADOR') {
+        const mapa = {};
+        const asegurar = (nombre) => {
+            if (!mapa[nombre]) mapa[nombre] = { Cooperador: nombre, Ventas_Directas: 0, Ventas_Compartidas: 0, Total_Por_Zona: 0 };
+            return mapa[nombre];
+        };
+
+        filtrados.forEach(r => {
+            if (r.cooperador) {
+                const entry = asegurar(r.cooperador);
+                if (r.canal_comercial === 'COMPARTIDA') entry.Ventas_Compartidas++;
+                else if (r.canal_comercial === 'DIRECTA COOPERADOR') entry.Ventas_Directas++;
+            }
+            const coopsDeZona = String(r.cooperadores_zona || '').split('/').map(s => s.trim()).filter(Boolean);
+            if (coopsDeZona.length === 1) {
+                asegurar(coopsDeZona[0]).Total_Por_Zona++;
+            } else if (coopsDeZona.length > 1) {
+                if (r.cooperador && coopsDeZona.includes(r.cooperador)) {
+                    asegurar(r.cooperador).Total_Por_Zona++;
+                } else {
+                    asegurar(`ZONA COMPARTIDA (${coopsDeZona.join(' / ')})`).Total_Por_Zona++;
+                }
+            }
+        });
+
+        RV_RESUMEN_CACHE = Object.values(mapa).sort((a, b) => (b.Total_Por_Zona + b.Ventas_Directas) - (a.Total_Por_Zona + a.Ventas_Directas));
+        if (theadRes) theadRes.innerHTML = '<tr><th>Cooperador</th><th>Ventas Directas</th><th>Ventas Compartidas</th><th>Total Ventas en su Zona</th></tr>';
+        if (tbodyRes) {
+            tbodyRes.innerHTML = RV_RESUMEN_CACHE.length === 0
+                ? '<tr><td colspan="4" style="text-align:center;">Sin datos en el período.</td></tr>'
+                : RV_RESUMEN_CACHE.map(x => `<tr><td><b>${x.Cooperador}</b></td><td>${x.Ventas_Directas}</td><td style="color:#d97706; font-weight:600;">${x.Ventas_Compartidas}</td><td style="color:#005eb8; font-weight:700;">${x.Total_Por_Zona}</td></tr>`).join('');
+        }
+    } else if (agruparPor === 'BANCO') {
+        const mapa = {};
+        filtrados.forEach(r => {
+            const k = r.banco || 'SIN BANCO';
+            if (!mapa[k]) mapa[k] = { Banco: k, Directa_Banco: 0, Directa_Cooperador: 0, Compartida: 0, Vendedor_Caracas: 0, Total: 0 };
+            mapa[k].Total++;
+            if (r.canal_comercial === 'DIRECTA BANCO') mapa[k].Directa_Banco++;
+            else if (r.canal_comercial === 'DIRECTA COOPERADOR') mapa[k].Directa_Cooperador++;
+            else if (r.canal_comercial === 'COMPARTIDA') mapa[k].Compartida++;
+            else if (r.canal_comercial === 'VENDEDOR CARACAS') mapa[k].Vendedor_Caracas++;
+        });
+        RV_RESUMEN_CACHE = Object.values(mapa).sort((a, b) => b.Total - a.Total);
+        if (theadRes) theadRes.innerHTML = '<tr><th>Banco</th><th>Directa Banco</th><th>Directa Coop.</th><th>Compartida</th><th>Vendedor Caracas</th><th>Total</th></tr>';
+        if (tbodyRes) {
+            tbodyRes.innerHTML = RV_RESUMEN_CACHE.length === 0
+                ? '<tr><td colspan="6" style="text-align:center;">Sin datos en el período.</td></tr>'
+                : RV_RESUMEN_CACHE.map(x => `<tr><td><b>${x.Banco}</b></td><td>${x.Directa_Banco}</td><td>${x.Directa_Cooperador}</td><td>${x.Compartida}</td><td>${x.Vendedor_Caracas}</td><td><b>${x.Total}</b></td></tr>`).join('');
+        }
+    } else if (agruparPor === 'VENDEDOR') {
+        const mapa = {};
+        filtrados.filter(r => r.vendedor_externo).forEach(r => {
+            const k = r.vendedor_externo;
+            if (!mapa[k]) mapa[k] = { Vendedor: k, Ventas_Propias: 0, Colaboraciones_Agencia: 0, Total: 0 };
+            mapa[k].Total++;
+            if (r.ejecutivo_banco || r.canal_comercial === 'DIRECTA BANCO') mapa[k].Colaboraciones_Agencia++;
+            else mapa[k].Ventas_Propias++;
+        });
+        RV_RESUMEN_CACHE = Object.values(mapa).sort((a, b) => b.Total - a.Total);
+        if (theadRes) theadRes.innerHTML = '<tr><th>Vendedor Externo</th><th>Ventas Propias</th><th>Colaboraciones con Agencia</th><th>Total Participaciones</th></tr>';
+        if (tbodyRes) {
+            tbodyRes.innerHTML = RV_RESUMEN_CACHE.length === 0
+                ? '<tr><td colspan="4" style="text-align:center;">No hay ventas con Vendedor Externo en el período.</td></tr>'
+                : RV_RESUMEN_CACHE.map(x => `<tr><td><b>${x.Vendedor}</b></td><td>${x.Ventas_Propias}</td><td>${x.Colaboraciones_Agencia}</td><td><b>${x.Total}</b></td></tr>`).join('');
+        }
+    } else {
+        // EJECUTIVO DE BANCO
+        const mapa = {};
+        filtrados.filter(r => r.ejecutivo_banco).forEach(r => {
+            const k = `${r.ejecutivo_banco}||${r.banco}`;
+            if (!mapa[k]) mapa[k] = { Ejecutivo_Banco: r.ejecutivo_banco, Banco: r.banco, Total_Ventas: 0 };
+            mapa[k].Total_Ventas++;
+        });
+        RV_RESUMEN_CACHE = Object.values(mapa).sort((a, b) => b.Total_Ventas - a.Total_Ventas);
+        if (theadRes) theadRes.innerHTML = '<tr><th>Ejecutivo de Banco</th><th>Banco</th><th>Total Ventas Procesadas</th></tr>';
+        if (tbodyRes) {
+            tbodyRes.innerHTML = RV_RESUMEN_CACHE.length === 0
+                ? '<tr><td colspan="3" style="text-align:center;">No hay ventas con Ejecutivo de Banco en el período.</td></tr>'
+                : RV_RESUMEN_CACHE.map(x => `<tr><td><b>${x.Ejecutivo_Banco}</b></td><td>${x.Banco}</td><td><b>${x.Total_Ventas}</b></td></tr>`).join('');
+        }
+    }
+
+    // Tabla Detalle (Serial como columna principal + Historial de Inventario)
+    const tbodyDet = document.getElementById('tbody-rv-detalle');
+    if (tbodyDet) {
+        tbodyDet.innerHTML = filtrados.length === 0
+            ? '<tr><td colspan="12" style="text-align:center;">No se encontraron ventas nuevas procesadas en este rango.</td></tr>'
+            : filtrados.map(r => `
+                <tr>
+                    <td style="font-weight:700; color:#00205b;">${r.serial}</td>
+                    <td>${r.fecha_procesado || '—'}</td>
+                    <td>${r.banco}</td>
+                    <td>${r.comercio}<br><span style="font-size:0.72rem; color:#64748b;">${r.rif}</span></td>
+                    <td>${r.zona || '—'}</td>
+                    <td style="font-size:0.78rem; font-weight:600; color:${r.canal_comercial === 'COMPARTIDA' ? '#d97706' : '#005eb8'};">${r.canal_comercial || '—'}</td>
+                    <td>${r.cooperador || '—'}</td>
+                    <td style="font-size:0.76rem; color:#475569;">${r.cooperadores_zona || '—'}</td>
+                    <td>${r.vendedor_externo || '—'}</td>
+                    <td>${r.ejecutivo_banco || '—'}</td>
+                    <td>${r.tipo_venta}</td>
+                    <td style="font-size:0.72rem; max-width:260px; color:#334155;">${r.historial_inventario}</td>
+                </tr>`).join('');
+    }
+}
+
+function descargarRelacionVentasExcel(modo) {
+    if (typeof XLSX === 'undefined') return alert("Librería Excel no disponible.");
+    let rows = [];
+    if (modo === 'resumen') {
+        rows = RV_RESUMEN_CACHE;
+    } else {
+        rows = RV_DETALLE_CACHE.map(r => ({
+            Serial: r.serial,
+            Fecha_Procesado: r.fecha_procesado,
+            Fecha_Creacion: r.fecha_creacion,
+            Banco: r.banco,
+            Comercio: r.comercio,
+            RIF: r.rif,
+            Afiliado: r.afiliado,
+            Modelo: r.modelo,
+            Tipo_Venta: r.tipo_venta,
+            Zona: r.zona,
+            Canal_Comercial: r.canal_comercial,
+            Cooperador_Involucrado: r.cooperador,
+            Cobertura_Zona: r.cooperadores_zona,
+            Vendedor_Externo: r.vendedor_externo,
+            Ejecutivo_Banco: r.ejecutivo_banco,
+            Origen_Registro: r.origen,
+            Usuario: r.usuario,
+            Historial_Inventario: r.historial_inventario
+        }));
+    }
+
+    if (!rows || rows.length === 0) return alert("No hay datos para exportar.");
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, modo === 'resumen' ? "Resumen_Ventas" : "Relacion_Ventas");
+    const stamp = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `Relacion_Ventas_${modo}_${stamp}.xlsx`);
 }
 
 // ==========================================
@@ -740,6 +993,7 @@ async function cargarAdmin() {
             ADMIN_EJECUTIVOS = data.ejecutivos || [];
             ADMIN_COOPERADORES = data.cooperadores || [];
             SESSION.cooperadores = ADMIN_COOPERADORES;
+            SESSION.ejecutivos = ADMIN_EJECUTIVOS;
             renderizarUsuariosAdmin();
             renderizarTiposVentaAdmin();
             renderizarCooperadoresAdmin();
@@ -917,6 +1171,7 @@ document.getElementById('form-cooperador')?.addEventListener('submit', async (e)
         if (data.status === "exito") {
             ADMIN_COOPERADORES = data.cooperadores || [];
             SESSION.cooperadores = ADMIN_COOPERADORES;
+            if (typeof poblarDatosComercialesCarga === 'function') poblarDatosComercialesCarga();
             renderizarCooperadoresAdmin();
             document.getElementById('modal-cooperador').style.display = 'none';
         } else alert("Error: " + data.mensaje);
@@ -970,6 +1225,8 @@ document.getElementById('form-ejecutivo')?.addEventListener('submit', async (e) 
         const data = await res.json();
         if (data.status === "exito") {
             ADMIN_EJECUTIVOS = data.ejecutivos || [];
+            SESSION.ejecutivos = ADMIN_EJECUTIVOS;
+            if (typeof poblarDatosComercialesCarga === 'function') poblarDatosComercialesCarga();
             renderizarEjecutivosAdmin();
             document.getElementById('modal-ejecutivo').style.display = 'none';
         } else alert("Error: " + data.mensaje);
