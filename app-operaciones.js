@@ -148,10 +148,8 @@ function generarReporteWhatsApp() {
     const hastaStr = document.getElementById('rep-hasta')?.value || '';
     const proc = document.getElementById('rep-procesadora')?.value || 'TODAS';
 
-    // Filtramos solo instalaciones (ventas) dentro del rango y procesadora
     const datosRango = obtenerDatosFiltradosReporte().filter(r => r.fuente === 'INSTALACIONES');
 
-    // Fecha visible del reporte
     const fmtFecha = (iso) => {
         if (!iso) return '';
         const [y, m, d] = iso.split('-');
@@ -161,7 +159,6 @@ function generarReporteWhatsApp() {
         ? `${fmtFecha(desdeStr)} al ${fmtFecha(hastaStr)}`
         : fmtFecha(hastaStr || desdeStr);
 
-    // Total ventas del mes (basado en el mes de la fecha "Hasta")
     const refDate = hastaStr ? new Date(hastaStr + 'T12:00:00') : new Date();
     const anioMes = refDate.getFullYear();
     const mesRef = refDate.getMonth();
@@ -175,7 +172,6 @@ function generarReporteWhatsApp() {
         return !String(r.tipo_venta || '').toUpperCase().includes('ASIGNACION');
     }).length;
 
-    // Lista de bancos según procesadora
     const bancosCredicard = [
         { label: 'Bancaribe', key: 'BANCARIBE' },
         { label: 'Exterior', key: 'EXTERIOR' },
@@ -205,7 +201,6 @@ function generarReporteWhatsApp() {
         { label: 'Plaza', key: 'PLAZA' }
     ];
 
-    // Cooperadores base + los configurados en Admin
     const coopBase = [
         'Megapos', 'Megapos Llanos', 'Servinet', 'Punto Pago',
         'Punt Pago', 'Punto Pos', 'Tu punto +', 'Mbpos'
@@ -219,7 +214,6 @@ function generarReporteWhatsApp() {
     const matchBanco = (reg, key) => String(reg.banco || '').toUpperCase().includes(key);
     const detectarCoop = (reg) => {
         const ref = `${reg.cooperador || ''} ${reg.origen || ''}`.toUpperCase();
-        // Ordenar de más largo a más corto para distinguir "MEGAPOS LLANOS" de "MEGAPOS"
         const ordenados = [...coopNombres].sort((a, b) => b.length - a.length);
         for (const c of ordenados) {
             if (ref.includes(c.toUpperCase())) return c;
@@ -255,7 +249,6 @@ function generarReporteWhatsApp() {
     txt += `TOTAL ASIGNACIONES: ${asignaciones.length}\n`;
     txt += `_____________________________\n\n`;
 
-    // 1. Proceso Regular
     txt += `Proceso Regular\n`;
     listaBancos.forEach(b => {
         const cant = procesoRegular.filter(r => matchBanco(r, b.key)).length;
@@ -264,7 +257,6 @@ function generarReporteWhatsApp() {
     txt += `Total ventas proceso regular: ${procesoRegular.length}\n`;
     txt += `______________________________\n\n`;
 
-    // 2. Cooperadores
     txt += `Cooperadores\n`;
     const nombreCortoBanco = (bRaw) => {
         const u = String(bRaw || '').toUpperCase();
@@ -289,7 +281,6 @@ function generarReporteWhatsApp() {
     txt += `Total ventas Cooperadores: ${cooperadoresRegs.length}\n`;
     txt += `________________________________\n\n`;
 
-    // 3. Proceso Especial
     txt += `Proceso Especial\n`;
     bancosEspAsig.forEach(b => {
         const cant = procesoEspecial.filter(r => matchBanco(r, b.key)).length;
@@ -298,7 +289,6 @@ function generarReporteWhatsApp() {
     txt += `Total ventas proceso especial: ${procesoEspecial.length}\n`;
     txt += `________________________________\n\n`;
 
-    // 4. Asignaciones
     txt += `Asignaciones\n`;
     bancosEspAsig.forEach(b => {
         const cant = asignaciones.filter(r => matchBanco(r, b.key)).length;
@@ -484,28 +474,35 @@ document.getElementById('form-guardar-tcrs')?.addEventListener('submit', async (
 });
 
 // ==========================================
-// MÓDULO DE INVENTARIO
+// MÓDULO DE INVENTARIO (CON ZONA Y AISLAMIENTO EXTERNOS)
 // ==========================================
 let DATA_INVENTARIO = [];
 let DATA_EJECUTIVOS_INV = [];
 
 async function cargarInventario() {
+    const esExterno = (SESSION.rol === 'externo');
+    const btnDesp = document.getElementById('btn-inv-despacho');
+    const btnTrans = document.getElementById('btn-inv-transferir');
+    if (btnDesp) btnDesp.style.display = esExterno ? 'none' : 'inline-block';
+    if (btnTrans) btnTrans.style.display = esExterno ? 'none' : 'inline-block';
+
     const tbody = document.getElementById('tbody-inventario');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;">Cargando inventario... ⏳</td></tr>';
     try {
         const res = await fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
-            body: JSON.stringify({ accion: "leer_inventario", usuario_actual: SESSION.usuario, rol: SESSION.rol })
+            body: JSON.stringify({ accion: "leer_inventario", usuario_actual: SESSION.usuario, rol: SESSION.rol, entidad: SESSION.entidad })
         });
         const data = await res.json();
         if (data.status === "exito") {
             DATA_INVENTARIO = data.datos || [];
             DATA_EJECUTIVOS_INV = data.ejecutivos || [];
             poblarSelectoresEjecutivosInv();
+            poblarSelectoresZonasInv();
             aplicarFiltrosInventario();
         }
     } catch (e) {
-        if (tbody) tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#dc2626;">Error de conexión.</td></tr>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#dc2626;">Error de conexión.</td></tr>';
     }
 }
 
@@ -529,18 +526,41 @@ function poblarSelectoresEjecutivosInv() {
     }
 }
 
+function poblarSelectoresZonasInv() {
+    const selFiltro = document.getElementById('inv-filtro-zona');
+    const selDesp = document.getElementById('desp_zona');
+    const selTrans = document.getElementById('trans_zona');
+
+    if (selFiltro) {
+        const prev = selFiltro.value;
+        selFiltro.innerHTML = '<option value="">Todas las Zonas</option>';
+        ZONAS_VENEZUELA.forEach(z => { selFiltro.innerHTML += `<option value="${z}">${z}</option>`; });
+        if (prev) selFiltro.value = prev;
+    }
+    if (selDesp && selDesp.options.length <= 1) {
+        selDesp.innerHTML = '<option value="">Seleccione Zona...</option>';
+        ZONAS_VENEZUELA.forEach(z => { selDesp.innerHTML += `<option value="${z}">${z}</option>`; });
+    }
+    if (selTrans && selTrans.options.length <= 1) {
+        selTrans.innerHTML = '<option value="">Mantener zona actual</option>';
+        ZONAS_VENEZUELA.forEach(z => { selTrans.innerHTML += `<option value="${z}">${z}</option>`; });
+    }
+}
+
 function aplicarFiltrosInventario() {
     const txt = (document.getElementById('inv-filtro-buscar')?.value || '').toLowerCase();
     const est = document.getElementById('inv-filtro-estatus')?.value || '';
     const tipo = document.getElementById('inv-filtro-tipo')?.value || '';
     const op = document.getElementById('inv-filtro-operadora')?.value || '';
     const ej = document.getElementById('inv-filtro-ejecutivo')?.value || '';
+    const zona = document.getElementById('inv-filtro-zona')?.value || '';
 
     const filtrados = DATA_INVENTARIO.filter(item => {
         if (est && item.estatus !== est) return false;
         if (tipo && item.tipo_ubicacion !== tipo) return false;
         if (op && item.operadora !== op) return false;
         if (ej && item.ejecutivo !== ej) return false;
+        if (zona && item.zona !== zona) return false;
         if (txt) {
             const hay = `${item.serial} ${item.ubicacion} ${item.banco} ${item.ejecutivo} ${item.zona || ''}`.toLowerCase();
             if (!hay.includes(txt)) return false;
@@ -555,21 +575,28 @@ function aplicarFiltrosInventario() {
     const tbody = document.getElementById('tbody-inventario');
     if (!tbody) return;
     if (filtrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">No se encontraron equipos.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;">No se encontraron equipos.</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtrados.slice(0, 200).map(item => `
+    const esExterno = (SESSION.rol === 'externo');
+
+    tbody.innerHTML = filtrados.slice(0, 200).map(item => {
+        const btnTransFila = esExterno
+            ? ''
+            : `<button type="button" class="btn-tabla btn-editar" onclick="abrirModalTransferencia('${item.serial}')" title="Transferir">🔄</button>`;
+        return `
         <tr>
             <td><b>${item.serial}</b></td><td>${item.modelo}</td><td>${item.operadora}</td><td>${item.banco || '—'}</td>
-            <td>${item.tipo_ubicacion}</td><td>${item.ubicacion}</td><td>${item.ejecutivo || '—'}</td>
+            <td>${item.tipo_ubicacion}</td><td>${item.ubicacion}</td><td>${item.zona || '—'}</td><td>${item.ejecutivo || '—'}</td>
             <td><span style="font-weight:700; color:${item.estatus === 'DISPONIBLE' ? '#00bb31' : '#005eb8'};">${item.estatus}</span></td>
             <td style="font-size:0.78rem;">${item.fecha}</td>
             <td class="acciones-col">
-                <button type="button" class="btn-tabla btn-editar" onclick="abrirModalTransferencia('${item.serial}')" title="Transferir">🔄</button>
+                ${btnTransFila}
                 <button type="button" class="btn-tabla" onclick="verHistorialInventario('${item.serial}')" title="Historial">📜</button>
             </td>
-        </tr>`).join('');
+        </tr>`;
+    }).join('');
 }
 
 async function verificarSerialEnInventario(serial) {
@@ -589,7 +616,7 @@ async function verificarSerialEnInventario(serial) {
             alerta.style.background = eq.estatus === 'DISPONIBLE' ? '#ecfdf5' : '#fef2f2';
             alerta.style.border = `1px solid ${eq.estatus === 'DISPONIBLE' ? '#a7f3d0' : '#fecaca'}`;
             alerta.style.color = eq.estatus === 'DISPONIBLE' ? '#065f46' : '#991b1b';
-            alerta.innerHTML = `📦 <b>Inventario:</b> ${eq.modelo} (${eq.operadora}) | Ubicación: <b>${eq.tipo_ubicacion} - ${eq.ubicacion}</b> | Estatus: <b>${eq.estatus}</b>`;
+            alerta.innerHTML = `📦 <b>Inventario:</b> ${eq.modelo} (${eq.operadora}) | Ubicación: <b>${eq.tipo_ubicacion} - ${eq.ubicacion}</b>${eq.zona ? ` (${eq.zona})` : ''} | Estatus: <b>${eq.estatus}</b>`;
             const origInput = document.getElementById('origen_venta');
             if (origInput && !origInput.value) origInput.value = `${eq.tipo_ubicacion} - ${eq.ubicacion}`;
         } else {
@@ -613,6 +640,7 @@ document.getElementById('form-despacho')?.addEventListener('submit', async (e) =
         tipo_ubicacion: document.getElementById('desp_tipo').value,
         banco: document.getElementById('desp_banco').value,
         ubicacion: document.getElementById('desp_ubicacion').value.trim().toUpperCase(),
+        zona: document.getElementById('desp_zona').value,
         ejecutivo: document.getElementById('desp_ejecutivo').value,
         observaciones: document.getElementById('desp_obs').value.trim()
     };
@@ -631,6 +659,7 @@ document.getElementById('form-despacho')?.addEventListener('submit', async (e) =
 
 function abrirModalTransferencia(serial) {
     document.getElementById('trans_seriales').value = serial || '';
+    poblarSelectoresZonasInv();
     document.getElementById('modal-transferencia').style.display = 'flex';
 }
 
@@ -648,6 +677,7 @@ document.getElementById('form-transferencia')?.addEventListener('submit', async 
         estatus: document.getElementById('trans_estatus').value,
         banco: document.getElementById('trans_banco').value,
         ubicacion: document.getElementById('trans_ubicacion').value.trim().toUpperCase(),
+        zona: document.getElementById('trans_zona').value,
         ejecutivo: document.getElementById('trans_ejecutivo').value,
         observaciones: document.getElementById('trans_obs').value.trim()
     };
