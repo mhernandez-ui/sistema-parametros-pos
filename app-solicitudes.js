@@ -323,7 +323,7 @@ function aplicarFiltros() {
     const expF = document.getElementById('filtro-expediente').value;
     const bnc = document.getElementById('filtro-banco').value, usu = document.getElementById('filtro-usuario').value, fch = document.getElementById('filtro-fecha').value;
     DATOS_FILTRADOS = DATA_SOLICITUDES.filter(reg => {
-        let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.terminal || '').toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt);
+        let matchTxt = !txt || String(reg.comercio).toLowerCase().includes(txt) || String(reg.rif).toLowerCase().includes(txt) || String(reg.serial).toLowerCase().includes(txt) || String(reg.afiliado).toLowerCase().includes(txt) || String(reg.terminal || '').toLowerCase().includes(txt) || String(reg.tipo_solicitud).toLowerCase().includes(txt) || String(reg.zona || '').toLowerCase().includes(txt);
         let matchFch = true;
         if (fch) { const [y, m, d] = fch.split('-'); matchFch = reg.fecha.split(' ')[0] === `${d}/${m}/${y}`; }
         let matchExp = true;
@@ -504,12 +504,26 @@ function verDetalleYEditar(idUnico) {
     const esPropia = String(reg.usuario || '').trim().toLowerCase() === SESSION.usuario.toLowerCase();
     const soloLectura = esValidado || (!isMaestro && !esPropia);
 
+    poblarDatosComercialesCarga();
+
     document.getElementById('modal-titulo').innerText = soloLectura ? "👁️ Detalle de Solicitud (Solo Lectura)" : "📝 Editar Solicitud";
     ['id','comercio','rif','afiliado','terminal','banco','cuenta','modelo','comunicacion','operadora','contacto_nombre','contacto_cedula','telefono','correo','actividad','contribuyente','direccion'].forEach(k => { document.getElementById('edit_' + k).value = reg[k] || ''; });
     document.getElementById('edit_serial').value = reg.serial !== 'undefined' ? reg.serial : '';
     document.getElementById('edit_const_tomo').value = reg.const_tomo || '';
     document.getElementById('edit_const_numero').value = reg.const_numero || '';
     document.getElementById('edit_const_expediente').value = reg.const_expediente || '';
+
+    // Datos comerciales (Fase 3)
+    const elEditZona = document.getElementById('edit_zona');
+    if (elEditZona) elEditZona.value = reg.zona || '';
+    const elEditCanal = document.getElementById('edit_canal_comercial');
+    if (elEditCanal) elEditCanal.value = reg.canal_comercial || '';
+    const elEditCoop = document.getElementById('edit_cooperador');
+    if (elEditCoop) elEditCoop.value = reg.cooperador || '';
+    const elEditVend = document.getElementById('edit_vendedor_externo');
+    if (elEditVend) elEditVend.value = reg.vendedor_externo || '';
+    const elEditEj = document.getElementById('edit_ejecutivo_banco');
+    if (elEditEj) elEditEj.value = reg.ejecutivo_banco || '';
 
     document.getElementById('edit_cobro_moneda').value = reg.cobro_moneda || 'Bolívares';
     actualizarBancosCobroEdit(true);
@@ -604,6 +618,11 @@ document.getElementById('form-edicion').addEventListener('submit', async (e) => 
         contribuyente: document.getElementById('edit_contribuyente').value, direccion: document.getElementById('edit_direccion').value,
         const_tomo: document.getElementById('edit_const_tomo').value, const_numero: document.getElementById('edit_const_numero').value,
         const_expediente: document.getElementById('edit_const_expediente').value,
+        zona: document.getElementById('edit_zona')?.value || '',
+        canal_comercial: document.getElementById('edit_canal_comercial')?.value || '',
+        cooperador: document.getElementById('edit_cooperador')?.value || '',
+        vendedor_externo: document.getElementById('edit_vendedor_externo')?.value.trim().toUpperCase() || '',
+        ejecutivo_banco: document.getElementById('edit_ejecutivo_banco')?.value.trim().toUpperCase() || '',
         cobro_moneda: document.getElementById('edit_cobro_moneda').value,
         cobro_tipo: document.getElementById('edit_cobro_tipo').value,
         cobro_fecha: document.getElementById('edit_cobro_fecha').value,
@@ -671,6 +690,8 @@ function limpiarFormularioCarga() {
     document.getElementById('id_tramite_vinculado').value = "";
     document.getElementById('banner-tramite-vinculado').style.display = "none";
     document.getElementById('tipo_venta').value = tipoVentaActual;
+    const hintZona = document.getElementById('zona-coop-hint');
+    if (hintZona) hintZona.innerText = '';
     actualizarBancosCobro();
     document.getElementById('alerta-inventario-serial').style.display = 'none';
     document.getElementById('btn-extraer-pdf').style.display = 'none';
@@ -1092,6 +1113,10 @@ function validarDatos() {
     let rifInput = document.getElementById('rif'); rifInput.value = rifInput.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
     let cuentaInput = document.getElementById('cuenta'); cuentaInput.value = cuentaInput.value.replace(/\D/g, '');
     let errores = [];
+
+    const zonaSel = document.getElementById('zona_venta');
+    if (zonaSel && !zonaSel.value) { zonaSel.classList.add('input-error'); errores.push("Debes seleccionar la Zona de la venta."); }
+
     if (!/^[JGVE]\d{8,9}$/.test(rifInput.value)) { rifInput.classList.add('input-error'); errores.push("RIF inválido."); }
 
     let equiposValidos = 0;
@@ -1207,10 +1232,16 @@ btnProcesar.addEventListener('click', async (e) => {
         id_tramite: document.getElementById('id_tramite_vinculado').value,
         tipo_venta: document.getElementById('tipo_venta').value,
         origen: document.getElementById('origen_venta').value.trim().toUpperCase(),
+        zona: document.getElementById('zona_venta')?.value || '',
+        canal_comercial: document.getElementById('canal_comercial')?.value || '',
+        cooperador: document.getElementById('cooperador_venta')?.value || '',
+        vendedor_externo: document.getElementById('vendedor_externo')?.value.trim().toUpperCase() || '',
+        ejecutivo_banco: document.getElementById('ejecutivo_banco')?.value.trim().toUpperCase() || '',
         estatus_expediente: checkExp.estatus,
         docs_cargados: checkExp.cargados,
         usuario_actual: SESSION.usuario,
         rol_actual: SESSION.rol,
+        entidad: SESSION.entidad,
         comercio: document.getElementById('comercio').value,
         direccion: document.getElementById('direccion').value, rif: document.getElementById('rif').value,
         contribuyente: document.getElementById('contribuyente').value, contacto_nombre: document.getElementById('contacto_nombre').value,
